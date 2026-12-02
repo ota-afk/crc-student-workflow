@@ -28,7 +28,7 @@ from .flyover_appointments import (
     visit_hours,
 )
 from .flyover_art import ASSETS, banner, flight_map, flight_scene, logo, svg_asset
-from .flyover_checklist import document_groups, task_actions
+from .flyover_checklist import document_groups, phone_link, task_actions
 from .flyover_scenario import (
     DEMO_PROFILE,
     SCENARIO_AS_OF,
@@ -87,8 +87,8 @@ PROFESSIONALS = {
                        'Which documents should I bring?',
                        'What are my next steps and deadlines?'],
 }
-VISIT_FACTS = [('Hours', 'hours'), ('Fees', 'fees'), ('Appointments', 'appointment_rules'),
-               ('Phone', 'phone')]
+VISIT_FACTS = [('How to book', 'appointment_rules'), ('Phone', 'phone'), ('Fees', 'fees'),
+               ('Hours', 'hours')]
 OTHER_OFFICE = 'Another office'  # the preset that asks for its own office name
 OFFICE_NAME_MAX = 80
 # Airshow's voice: fixed lines chosen by code from what the API answered. The model never
@@ -1085,9 +1085,10 @@ def _task_action_links(task: dict) -> None:
             st.caption(action['note'])
 
 
-def _visit_fact(task: dict, label: str, field: str, value: str) -> None:
-    """A visit fact as sourced, with its evidence one click away (never a repeated badge)."""
-    st.markdown(f'**{label}:** {value}' + _fact_tags(task, field, value),
+def _visit_fact(task: dict, label: str, field: str, value: str, shown: str | None = None) -> None:
+    """A visit fact as sourced, with its evidence one click away (never a repeated badge).
+    `shown` is how to display it (a phone number as a call link); sources match `value`."""
+    st.markdown(f'**{label}:** {shown or value}' + _fact_tags(task, field, value),
                 unsafe_allow_html=True)
 
 
@@ -1117,66 +1118,73 @@ def _registration_info(task: dict) -> None:
 
 
 def _checklist(data: dict, task: dict, api_url: str) -> None:
-    """The full checklist: status by the title, then documents, step actions, office hours."""
+    """One task, in the order a student uses it: what to do, what to bring, how to contact
+    and book. Every fact appears once, with its source beside it."""
     title_col, status_col = st.columns([2.4, 1], vertical_alignment='bottom')
     with title_col:
         st.markdown('### ' + task['title'])
         st.html(f'<div class="fly-card-meta">{_priority_chip(task)}'
                 f'{_due_badge(task, data["as_of"])}</div>')
     with status_col:
-        # The shared status control (Edit status, Reopen); its key is the Checklist's own.
+        # The shared status control (Mark as done, waiting switch, Undo); the Checklist's keys.
         _status_control(data, task, api_url, 'flyover_checklist_status')
-    _registration_info(task)
-    if note := due_note(task, data['as_of']):
-        getattr(st, note[0])(note[1] + _due_links(task))
-    for blocker in task.get('blockers') or []:
-        st.warning(blocker['explanation'])
-        if blocker.get('unlocks_on'):
-            st.caption('Listed unlock date: ' + blocker['unlocks_on'])
     guide = task.get('before_you_go') or {}
-    documents = list(dict.fromkeys(guide.get('required_documents') or []))
-    # {document: on hand?} per task ID, so a check stays with the task it was made on.
-    selected = st.session_state.setdefault('documents_on_hand', {}).setdefault(task['id'], {})
-    st.markdown('#### Documents')
-    for document in documents:
-        key = f'flyover_doc:{task["id"]}:{document}'
-        if key not in st.session_state:
-            st.session_state[key] = selected.get(document, False)
-        selected[document] = st.checkbox(document + _fact_links(task, 'required_documents', document),
-                                         key=key)
-    if documents:
-        st.caption('Checked documents are your inventory, not a readiness or eligibility decision.')
-    else:
-        st.html('<p class="fly-note">No document list on file yet. Ask the office what to bring.</p>')
-    st.markdown('#### Next action')
-    _task_action_links(task)
-    _resolve_section(task, api_url)
-    if task['status'] in ('Ready', 'In Progress') and st.button(
-            'Mark this step completed', key='flyover_detail_complete', type='primary'):
-        try:
-            result = client.change_status(api_url, data, task['id'], 'Completed')
-        except (requests.RequestException, ValueError):
-            st.error('Could not update this step. Your progress has been kept. Try again.')
+
+    with st.container(key='fly_cl_todo'):
+        st.markdown('#### What to do')
+        if note := due_note(task, data['as_of']):
+            getattr(st, note[0])(note[1] + _due_links(task))
+        for blocker in task.get('blockers') or []:
+            st.warning(blocker['explanation'])
+        _registration_info(task)
+        steps = list(dict.fromkeys(guide.get('warnings') or []))
+        if steps:
+            st.markdown('\n'.join(f'- {step}{_fact_links(task, "warnings", step)}'
+                                   for step in steps))
+        elif not task.get('blockers'):
+            st.caption('No step-by-step guidance on file yet. Check the official page below.')
+        _resolve_section(task, api_url)
+
+    with st.container(key='fly_cl_bring'):
+        st.markdown('#### Bring with you')
+        documents = list(dict.fromkeys(guide.get('required_documents') or []))
+        # {document: on hand?} per task ID, so a check stays with the task it was made on.
+        selected = st.session_state.setdefault('documents_on_hand', {}).setdefault(task['id'], {})
+        for document in documents:
+            key = f'flyover_doc:{task["id"]}:{document}'
+            if key not in st.session_state:
+                st.session_state[key] = selected.get(document, False)
+            selected[document] = st.checkbox(
+                document + _fact_links(task, 'required_documents', document), key=key)
+        if documents:
+            st.caption('Tick what you have ready. This is your own list, not an eligibility '
+                       'decision.')
         else:
-            # Same feedback as the status selector, drawn on this page by _status_feedback;
-            # the chosen task and this tab stay put (no jump back to page 1).
-            _record_update(task, result, api_url)
-            st.rerun()
+            st.caption('No document list on file yet. Ask the office what to bring.')
+
+    with st.container(key='fly_cl_contact'):
+        st.markdown('#### Contact and book')
+        missing = []
+        for label, field in VISIT_FACTS:
+            if not (value := guide.get(field)):
+                missing.append(label)
+                continue
+            # A phone number is itself the call link, so it appears once, with its source.
+            tel = phone_link(value) if field == 'phone' else None
+            _visit_fact(task, label, field, value, f'[{value}]({tel})' if tel else None)
+        # Web pages to act on; the phone number above is already a call link.
+        for action in task_actions(task, source_label):
+            if action['url'].startswith('tel:'):
+                continue
+            st.link_button(action['label'], action['url'], type='primary', width='stretch')
+            if action['note']:
+                st.caption(action['note'])
+        _office_hours(task, data['as_of'])
+        if missing:
+            # One quiet line for everything not on file.
+            st.caption(f'Not listed yet: {", ".join(missing)}. Ask the office.')
+
     _reminder_section(data, task, api_url)
-    st.markdown('#### Before you visit')
-    missing = []
-    for label, field in VISIT_FACTS:
-        if not (value := guide.get(field)):
-            missing.append(label)
-            continue
-        _visit_fact(task, label, field, value)
-    _office_hours(task, data['as_of'])
-    if missing:
-        # One line for everything not on file, instead of the same warning four times.
-        st.html(f'<p class="fly-note">Not on file yet: {esc(", ".join(missing))}. '
-                'Confirm with the office.</p>')
-    for warning in guide.get('warnings') or []:
-        st.warning(warning + _fact_links(task, 'warnings', warning))
 
 
 PACIFIC = ZoneInfo('America/Los_Angeles')

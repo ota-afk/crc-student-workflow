@@ -514,3 +514,9 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 }
 .stApp a.fly-source-tag:hover { text-decoration:underline; border-color:#3D6350; }
 .stApp a.fly-source-tag:focus-visible { outline:3px solid #3D6350; outline-offset:2px; }
+
+/* ---- One task (Checklist tab): What to do, Bring with you, Contact and book ---- */
+.st-key-fly_cl_todo, .st-key-fly_cl_bring, .st-key-fly_cl_contact { background:var(--flyover-card);
+  border:1px solid var(--flyover-line); border-radius:20px; padding:18px 22px; margin-top:14px; }
+.st-key-fly_cl_todo h4, .st-key-fly_cl_bring h4, .st-key-fly_cl_contact h4 { color:var(--flyover-deep); padding-top:0; }
+.st-key-fly_cl_todo li { margin-bottom:6px; }

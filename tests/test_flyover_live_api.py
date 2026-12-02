@@ -77,7 +77,7 @@ def test_airshow_answer_follows_resolve_and_mark_done(live):
     assert 'Task status: Blocked.' in ask(app, 'Why is my ID blocked?')
     app.button(key='flyover_resolve:' + DMV).click().run()
     app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert status_of(app, DMV) == 'Ready'
     app = open_checklist(app, DMV)
     # The same kind of question now gets the new status, not the old one.
@@ -116,7 +116,7 @@ def confetti_shown(app: AppTest) -> bool:
 
 def test_checklist_completion_celebrates_once_like_the_status_selector(live):
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not app.exception
     assert status_of(app, RESIDENCY) == 'Completed'  # the API's answer, not the click
     assert app.session_state['flyover_page'] in ('workflow', 'checklist')
@@ -136,7 +136,7 @@ def test_failed_checklist_completion_does_not_celebrate(live, monkeypatch):
         return real_post(url, **kwargs)
 
     monkeypatch.setattr(requests, 'post', refuse)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not app.exception
     assert status_of(app, RESIDENCY) != 'Completed'
     assert not confetti_shown(app)
@@ -147,7 +147,7 @@ def test_reduce_motion_completion_shows_the_message_without_confetti(live):
     app = signed_in_app(APP)
     app.session_state['flyover_reduce_motion'] = True
     app = open_checklist(app, RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not confetti_shown(app)
     assert any('completed. Next:' in v for v in values(app.success))
 
@@ -297,7 +297,7 @@ def page_html(app: AppTest) -> str:
 def test_completion_shows_the_boarding_board_once(live):
     from student_workflow.flyover_state import active_task
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     upcoming = active_task(app.session_state['flyover_data']['workflow'])
     html = page_html(app)
     assert 'class="fly-board" role="status"' in html
@@ -323,7 +323,7 @@ def test_no_board_or_flip_without_a_confirmed_completion(live, monkeypatch):
         return real_post(url, **kwargs)
 
     monkeypatch.setattr(requests, 'post', refuse)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert 'class="fly-board"' not in page_html(app)
 
 
@@ -331,7 +331,7 @@ def test_step_number_counts_progress_not_file_position(live):
     app = signed_in_app(APP)
     assert 'Step 01 of 08 · Now boarding' in page_html(app)
     app = open_checklist(app, RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     go_to(app, 'workflow')
     app.button(key='flyover_take_next').click().run()  # take the offered next step
     assert 'Step 02 of 08 · Now boarding' in page_html(app)
@@ -427,8 +427,8 @@ def test_generating_a_new_profile_clears_free_times(live):
 def test_a_task_with_no_visit_details_says_so_once(live):
     app = open_checklist(signed_in_app(APP),
                          'task_crc_fee_payment')
-    notes = [v for v in values(app.get('html')) if 'Not on file yet' in str(v)]
-    assert len(notes) == 1 and 'Hours, Fees, Appointments, Phone' in str(notes[0])
+    notes = [v for v in values(app.caption) if v.startswith('Not listed yet')]
+    assert notes == ['Not listed yet: How to book, Phone, Fees, Hours. Ask the office.']
     assert not any(v.startswith('Hours: Not verified') for v in values(app.markdown))
 
 
@@ -485,7 +485,7 @@ def test_profile_dashboard_shows_this_sessions_answers(live):
 
 def test_profile_progress_counts_follow_the_api(live):
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()  # stays on the checklist
+    app.button(key='flyover_checklist_status:done').click().run()  # stays on the checklist
     app = open_profile(go_to(app, 'workflow'))
     metrics = {m.label: m.value for m in app.metric}
     assert metrics['Completed'] == '1'
@@ -524,7 +524,8 @@ def test_phone_links_to_its_exact_official_source_without_a_separate_panel(live)
     app = open_checklist(signed_in_app(APP), 'task_school_checkin')
     shown = values(app.markdown)
     phone = next(value for value in shown if value.startswith('**Phone:**'))
-    assert '(916) 691-7411' in phone
+    assert '[(916) 691-7411](tel:' in phone  # the number is the call link, shown once
+    assert not [b for b in app.get('link_button') if b.label.startswith('Call to schedule')]
     assert 'fly-source-tag' in phone and 'Source ↗</a>' in phone
     task = next(t for t in app.session_state['flyover_data']['workflow']
                 if t['id'] == 'task_school_checkin')
