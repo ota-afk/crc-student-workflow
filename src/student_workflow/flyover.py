@@ -16,19 +16,11 @@ import streamlit as st
 from . import flyover_client as client
 from . import handoff_ai
 from .flyover_appointments import (
-    DAYS,
     HOURS_NOT_CONFIRMED,
-    NO_HOURS_NOTE,
-    TIMEZONE_LABEL,
     appointment_check,
     clock,
     day_status,
-    describe_windows,
-    first_with_guidance,
     hours_summary,
-    match_line,
-    normalize_windows,
-    notice_key,
     upcoming_closures,
     visit_hours,
 )
@@ -488,8 +480,7 @@ def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, dr
     for key in (TASK_KEY, 'flyover_handoff',
                 'flyover_map_done', 'flyover_celebrate', 'flyover_status_error',
                 'flyover_email', 'flyover_resolve_error', 'flyover_popup_history',
-                'flyover_chat_error', 'flyover_preferences',
-                'flyover_appt_dismissed', 'flyover_next_offer',
+                'flyover_chat_error', WAITING_KEY, 'flyover_next_offer',
                 'flyover_reopen_block', 'flyover_boarding',
                 'flyover_profile_draft', 'flyover_profile_saved', EDITING_KEY):
         st.session_state.pop(key, None)
@@ -725,57 +716,6 @@ def _board(title: str, changing: bool) -> str:
             + words + '</div>')
 
 
-def _windows() -> list[dict]:
-    """The student's weekly free times: this browser session only, never sent anywhere."""
-    return st.session_state.setdefault('flyover_preferences', {}).setdefault('availability', [])
-
-
-def _add_window() -> None:
-    """Form callback: validate and merge the new free time, or say what is wrong."""
-    st.session_state.pop('flyover_avail_error', None)
-    new = {'day': st.session_state['fly_avail_day'], 'start': st.session_state['fly_avail_start'],
-           'end': st.session_state['fly_avail_end']}
-    try:
-        merged = normalize_windows([*_windows(), new])
-    except ValueError as error:
-        st.session_state['flyover_avail_error'] = str(error).capitalize() + '.'
-        return
-    st.session_state['flyover_preferences']['availability'] = merged
-
-
-def _remove_window(index: int) -> None:
-    windows = _windows()
-    if 0 <= index < len(windows):
-        del windows[index]
-
-
-def _dismiss_notice(key: str) -> None:
-    st.session_state.setdefault('flyover_appt_dismissed', []).append(key)
-
-
-def _availability_editor() -> None:
-    st.caption(f'{TIMEZONE_LABEL}. Kept in this browser session only and never sent anywhere. '
-               'This plans your visit; it does not book an appointment.')
-    with st.form('fly_avail_form', border=False):
-        day, start, end = st.columns([1.4, 1, 1])
-        with day:
-            st.selectbox('Day', DAYS, key='fly_avail_day')
-        with start:
-            st.time_input('From', value=time(9, 0), step=900, key='fly_avail_start')
-        with end:
-            st.time_input('To', value=time(12, 0), step=900, key='fly_avail_end')
-        st.form_submit_button('Add free time', on_click=_add_window)
-    if error := st.session_state.pop('flyover_avail_error', None):
-        st.error(error)
-    for index, window in enumerate(_windows()):
-        label, remove = st.columns([4, 1], vertical_alignment='center')
-        with label:
-            st.write(describe_windows([window]))
-        with remove:
-            st.button('Remove', key=f'fly_avail_rm:{index}', on_click=_remove_window,
-                      args=(index,), type='tertiary')
-
-
 def _office_link(office: dict) -> str:
     """'View <office> hours source': the office's own page from the rules file, underlined.
 
@@ -786,38 +726,6 @@ def _office_link(office: dict) -> str:
         return (f'<a class="fly-office-src" href="{esc(link)}" target="_blank" '
                 f'rel="noopener noreferrer">{label}</a>')
     return f'<span class="fly-office-src">{label}</span>'
-
-
-def _appointment_notice(tasks: list[dict], as_of: str) -> None:
-    """In-app notice when the current or next step has sourced appointment guidance."""
-    guidance = first_with_guidance(task_queue(tasks))
-    if guidance is None:
-        return
-    windows = _windows()
-    key = notice_key(guidance, windows)
-    if key in st.session_state.get('flyover_appt_dismissed', []):
-        return  # dismissed; the same text stays in the task's checklist under Visit details
-    task = next((t for t in tasks if t['id'] == guidance['task_id']), {})
-    with st.container(key='fly_appt_notice'):
-        st.markdown(f'**Appointment information for your next step:** {guidance["title"]}')
-        _visit_fact(task, 'Appointments', 'appointment_rules', guidance['text'])
-        # The same action links as the checklist, named for where they go.
-        _task_action_links(task)
-        if windows:
-            st.caption(f'Your free times: {describe_windows(windows)}.')
-            # One line per office on file (rules.json offices), else the honest no-hours note.
-            # A time is only suggested from hours confirmed for the workflow's date; otherwise
-            # the line says so and the office's own page follows it.
-            for office in task.get('offices') or []:
-                st.caption(match_line(office, windows, as_of))
-                if not visit_hours(office, as_of)['confirmed']:
-                    st.html(f'<div class="fly-sheet">{_office_link(office)}</div>')
-            if not task.get('offices'):
-                st.caption(NO_HOURS_NOTE)
-        with st.expander('Your free times (optional)'):
-            _availability_editor()
-        st.button('Dismiss', key='fly_appt_dismiss', on_click=_dismiss_notice, args=(key,),
-                  type='tertiary')
 
 
 def _step_label(task: dict, tasks: list[dict]) -> str:
@@ -899,18 +807,58 @@ def _stop_extras(task: dict) -> str:
     return chips
 
 
-def _stop_hint(task: dict, by_id: dict, badge: str) -> str:
-    """The one line of status under a collapsed stop, in the student's words."""
-    if task['status'] == 'Completed':
-        return ''  # the ✓ Done label says it
-    missing = [by_id[key]['title'] for key in task.get('missing_prerequisites') or []
-               if key in by_id]
-    if missing:
-        return '🔒 Do “' + '”, “'.join(missing) + '” first'
+# A wait a rule asks for after another step, which no date in the profile can give yet:
+# SSA suggests waiting 48 hours after reporting to school before applying for an SSN.
+WAIT_AFTER = {'rule_ssa_f1_ssn_wait': ('task_school_checkin', '2 days after you report to school')}
+DUE_NEEDS = {'program_start_date': 'Due: add your I-20 program start date in Profile',
+             'enrollment_term': 'Due: choose your enrollment term in Profile',
+             'enrollment_date': 'Due: add your enrollment date in Profile'}
+
+
+def _start_text(task: dict, by_id: dict) -> tuple[str, str]:
+    """(css, words) for when a step can start, only from the API's blockers and our rules."""
+    missing = [key for key in task.get('missing_prerequisites') or [] if key in by_id]
+    cited = {source['rule_id'] for source in task.get('sources') or []}
+    wait = next((WAIT_AFTER[rule] for rule in WAIT_AFTER if rule in cited), None)
     unlocks = [b['unlocks_on'] for b in task.get('blockers') or [] if b.get('unlocks_on')]
+    when = ''
     if unlocks:
-        return '🔒 Opens ' + long_date(max(unlocks))
-    return ''  # To do needs no words; Waiting on office has its own label
+        day = date.fromisoformat(max(unlocks))
+        when = f'{day:%b} {day.day}'
+    if wait and wait[0] in missing:
+        after = f'2 days after “{by_id[wait[0]]["title"]}”'
+        missing = [key for key in missing if key != wait[0]]
+        names = [after] + [f'after “{by_id[key]["title"]}”' for key in missing]
+        return 'locked', '🔒 Start ' + ', '.join(([when] if when else []) + names)
+    if missing or when:
+        names = ([when] if when else []) + (
+            ['after “' + '”, “'.join(by_id[key]['title'] for key in missing) + '”']
+            if missing else [])
+        return 'locked', '🔒 Start ' + ', '.join(names)
+    if task['status'] == 'Blocked':
+        return 'locked', '🔒 Not yet. The checklist says what comes first'
+    if wait:
+        return 'now', 'Start ' + wait[1]
+    return 'now', '▶ Start now'
+
+
+def _due_text(task: dict, as_of: str) -> str:
+    """The due date as a badge, what to add to see it, or "No set deadline" (none on file)."""
+    if badge := _due_badge(task, as_of):
+        return badge
+    needs = (task.get('due') or {}).get('needs')
+    return f'<span class="due-none">{esc(DUE_NEEDS.get(needs, "No set deadline"))}</span>'
+
+
+def _when_line(task: dict, by_id: dict, as_of: str) -> str:
+    """'▶ Start now · Due Aug 24' under a step; '' for a done or skipped step."""
+    if task['status'] == 'Completed' or task.get('skipped'):
+        return ''
+    start = ''
+    if task['status'] != 'In Progress':  # a step waiting on an office has already started
+        css, words = _start_text(task, by_id)
+        start = f'<span class="start {css}">{esc(words)}</span><span class="sep">·</span>'
+    return f'<div class="fly-when">{start}{_due_text(task, as_of)}</div>'
 
 
 def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> None:
@@ -937,14 +885,11 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
         if task['id'] != selected_task_id(tasks):
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
-                badge = _due_badge(task, data['as_of'])
-                hint = _stop_hint(task, by_id, badge)
                 st.html(f'<div class="fly-stop" {marker}>'
                         f'<div><b>{esc(task["title"])}</b><div class="meta">'
                         f'{_category_chip(task)}{_priority_chip(task)}{_state_chip(task)}'
-                        f'{badge}{_stop_extras(task)}'
-                        + (f'<span class="hint">{esc(hint)}</span>' if hint else '')
-                        + '</div></div></div>')
+                        f'{_stop_extras(task)}</div>'
+                        f'{_when_line(task, by_id, data["as_of"])}</div></div>')
             with action:
                 st.button('Open', key=f'fly_open:{task["id"]}', type='tertiary',
                           icon=':material/expand_more:', on_click=_select_task, args=(task['id'],))
@@ -956,8 +901,9 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
                     + _board(task['title'], changing)
                     + f'<div class="fly-gate-meta">{_category_chip(task)}{_priority_chip(task)}'
-                    + f'{_state_chip(task)}{_due_badge(task, data["as_of"])}'
-                    + f'{_stop_extras(task)}{_status_mark(task, "flyover_status")}</div>')
+                    + f'{_state_chip(task)}{_stop_extras(task)}'
+                    + f'{_status_mark(task, "flyover_status")}</div>'
+                    + _when_line(task, by_id, data['as_of']))
             with st.container(key='fly_gate_notes'):
                 if note := due_note(task, data['as_of']):
                     getattr(st, note[0])(note[1] + _due_links(task))
@@ -1040,7 +986,6 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
                         + (f'<p class="fly-route-note">{esc(note)}</p>' if note else ''))
                 for task in items:
                     _route_stop(data, task, api_url, boarding)
-        _appointment_notice(tasks, data['as_of'])
     by_id = {task['id']: task for task in tasks}
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
         _prereq_dialog(by_id[opened], by_id)
@@ -1055,7 +1000,6 @@ def _office_hours(task: dict, as_of: str) -> None:
     offices = task.get('offices') or []
     if not offices:
         return
-    windows = _windows()
     st.markdown('#### Office hours')
     for office in offices:
         with st.container():  # unkeyed: the preview and checklist may show the same task
@@ -1069,8 +1013,6 @@ def _office_hours(task: dict, as_of: str) -> None:
                 st.caption(office['period_note'])
                 for closure in upcoming_closures(office, as_of):
                     st.caption('Listed closure · ' + closure)
-                if windows:
-                    st.caption(match_line(office, windows, as_of))
             elif check['reason'] == 'no_hours':
                 st.markdown('**No hours published**')
                 st.caption(check['detail'] + ' Check the official office page before visiting.')
@@ -1383,8 +1325,9 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
     and book. Every fact appears once, with its source beside it."""
     st.markdown('### ' + task['title'])
     st.html(f'<div class="fly-card-meta">{_category_chip(task)}{_priority_chip(task)}'
-            f'{_state_chip(task)}{_due_badge(task, data["as_of"])}{_stop_extras(task)}'
-            f'{_status_mark(task, "flyover_checklist_status")}</div>')
+            f'{_state_chip(task)}{_stop_extras(task)}'
+            f'{_status_mark(task, "flyover_checklist_status")}</div>'
+            + _when_line(task, {t['id']: t for t in data['workflow']}, data['as_of']))
     # The shared status buttons (Mark as done, Waiting on office, Undo); the Checklist's keys.
     _status_control(data, task, api_url, 'flyover_checklist_status')
     guide = task.get('before_you_go') or {}
@@ -1911,10 +1854,7 @@ def _profile_page(data: dict) -> None:
         else:
             st.success('Every step is completed.')
     with st.container(key='fly_profile_more'):
-        st.subheader('Free times and handoffs')
-        windows = _windows()
-        st.write('Free times: ' + (describe_windows(windows) if windows else
-                                   'none yet. Add them under the appointment notice on page 1.'))
+        st.subheader('Handoffs')
         # Streamlit forgets a widget's value once it's off screen, so the choice is copied to
         # its own key (like Settings' toggles) and survives going back to the other pages.
         st.toggle('Include my email in handoffs', key='flyover_handoff_email_widget',

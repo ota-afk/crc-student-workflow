@@ -13,7 +13,6 @@ from streamlit.testing.v1 import AppTest
 from test_flyover_app import (
     go_to,
     open_checklist,
-    profile_step_two,
     route,
     signed_in_app,
 )
@@ -328,83 +327,12 @@ def test_last_task_board_says_arrived():
     assert '<div aria-hidden="true">' in html  # the flipping letters aren't read out
 
 
-def add_free_time(app: AppTest, day: str, start: tuple, end: tuple) -> AppTest:
-    from datetime import time
-    app.selectbox(key='fly_avail_day').select(day)
-    app.time_input(key='fly_avail_start').set_value(time(*start))
-    app.time_input(key='fly_avail_end').set_value(time(*end))
-    next(b for b in app.button if b.label == 'Add free time').click().run()
-    return app
-
-
-def notice_shown(app: AppTest) -> bool:
-    return any(v.startswith('**Appointment information for your next step:**')
-               for v in values(app.markdown))
-
-
-def test_appointment_notice_shows_sourced_text_for_the_next_step(live):
+def test_the_route_has_no_appointment_notice(live):
+    # Appointment details live in each step's checklist; the route doesn't repeat them.
     app = signed_in_app(APP)
-    # School check-in is first (Required) and has CRC's appointment guidance.
-    assert notice_shown(app)
-    assert any('schedule an in-person or phone appointment' in v for v in values(app.markdown))
-    assert not any('Not verified' in v for v in values(app.caption))
-    assert not any('required' in v.lower() and 'appointment' in v.lower()
-                   for v in values(app.markdown))  # never claims an appointment is required
-
-
-def test_free_times_never_match_hours_that_are_not_confirmed(live):
-    app = add_free_time(signed_in_app(APP), 'Monday', (7, 0), (9, 30))
-    captions = values(app.caption)
-    assert 'Your free times: Monday 7:00 AM–9:30 AM.' in captions
-    # Admissions & Records' front-desk hours are not advisor availability (and not verified).
-    assert any(c.startswith("CRC Admissions and Records Office: Hours for this date aren't "
-                            'confirmed.') and 'International Student Advisor' in c
-               for c in captions)
-    # The International Students Office publishes none, and the notice says so.
-    assert any(c.startswith("CRC International Students Office: Hours for this date aren't "
-                            'confirmed.') for c in captions)
-    assert not any('overlap' in c for c in captions)
-    # Each office's own page is offered instead.
-    assert ('<a class="fly-office-src" href="https://crc.losrios.edu/student-resources/'
-            'support-services/international-students-office" target="_blank" rel="noopener '
-            'noreferrer">View CRC International Students Office hours source</a>'
-            ) in page_html(app)
-
-
-def test_a_backwards_free_time_is_refused(live):
-    app = add_free_time(signed_in_app(APP),
-                        'Monday', (14, 0), (9, 0))
-    assert any('start before it ends' in v for v in values(app.error))
-    assert app.session_state['flyover_preferences']['availability'] == []
-
-
-def test_dismissed_notice_stays_dismissed_on_rerun(live):
-    app = signed_in_app(APP)
-    app.button(key='fly_appt_dismiss').click().run()
-    assert not notice_shown(app)
-    app.run()
-    assert not notice_shown(app)
-
-
-def test_free_times_are_never_sent_to_the_api(live):
-    app = add_free_time(signed_in_app(APP),
-                        'Wednesday', (13, 0), (15, 0))
-    ask(app, 'What next?')
-    app = open_checklist(app, DMV)
-    app.button(key='flyover_resolve:' + DMV).click().run()
-    sent = str([body for _, body in live.posts()])
-    assert 'Wednesday' not in sent and 'availability' not in sent
-
-
-def test_generating_a_new_profile_clears_free_times(live):
-    app = add_free_time(signed_in_app(APP),
-                        'Monday', (9, 0), (12, 0))
-    assert app.session_state['flyover_preferences']['availability']
-    profile_step_two(app)
-    next(b for b in app.button if b.label == 'Generate workflow').click().run()
-    assert not app.exception
-    assert 'flyover_preferences' not in app.session_state or not app.session_state[
-        'flyover_preferences'].get('availability')
+    assert not any(v.startswith('**Appointment information for your next step:**')
+                   for v in values(app.markdown))
+    assert not any(b.key == 'fly_appt_dismiss' for b in app.button)
 
 
 def test_a_task_with_no_visit_details_says_so_once(live):

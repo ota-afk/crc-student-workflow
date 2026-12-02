@@ -209,6 +209,12 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .fly-state { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.82rem; font-weight:800; white-space:nowrap; }
 .fly-state.waiting { background:#FBEBC8; color:#6B4A0E; border:1px dashed #C99A2E; }
 .fly-state.done { background:#DDEBE2; color:#2F513F; }
+/* When a step can start and when it is due, one line under its labels */
+.fly-when { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin-top:8px; font-size:.86rem; font-weight:700; color:var(--flyover-soft); }
+.fly-when .start.now { color:var(--flyover-deep); }
+.fly-when .start.locked { color:#8F3B24; }
+.fly-when .sep { color:var(--flyover-line); }
+.fly-card-meta + .fly-when { margin:-2px 0 12px; }
 .fly-sr { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 /* One row of actions under the open step: Mark as done, Waiting, Skip … View checklist */
 .st-key-flyover_status_row { margin-top:6px; padding-top:16px; border-top:1px solid var(--flyover-line); row-gap:10px; }
@@ -413,9 +419,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 @media(max-width:760px) { .fly-board-row { flex-direction:column; gap:2px; } .fly-board-label { width:auto; } }
 
 /* ---- Appointment notice (STU-D06-FE-appointment-notices). Twilight edge is 3.6:1 on ivory. ---- */
-.st-key-fly_appt_notice { background:var(--flyover-card); border:1px solid var(--flyover-line);
-  border-left:5px solid var(--flyover-sky); border-radius:18px; padding:16px 20px; margin-top:14px; max-width:760px; }
-
 /* A quiet note in place of Streamlit's blue info box (STU-D07-FE-checklist-text).
    Charcoal on the light peach is well above 4.5:1. */
 .fly-note { margin:4px 0 8px; padding:10px 14px; border-radius:12px; background:#F6EEE8;

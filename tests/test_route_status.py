@@ -92,3 +92,34 @@ def test_a_completed_or_dateless_step_has_no_badge():
     assert _due_badge({'status': 'Ready', 'due': None}, '2026-08-14') == ''
     later = {'status': 'Ready', 'due': {'due_on': '2026-09-04'}}
     assert 'Due Sep 4' in _due_badge(later, '2026-08-14')
+
+
+def test_every_open_step_says_when_it_can_start_and_when_it_is_due(live):  # noqa: F811
+    html = page(signed_in_app(APP))
+    assert '▶ Start now</span><span class="sep">·</span><span class="fly-due soon">Due today' in html
+    assert 'Due: add your I-20 program start date in Profile' in html  # check-in, no date yet
+    assert 'due-none">No set deadline' in html
+    assert '🔒 Start after “Gather residency evidence for California REAL ID”' in html
+
+
+def test_start_text_comes_from_blockers_prerequisites_and_waits():
+    from student_workflow.flyover import _start_text
+    checkin = {'id': 'task_school_checkin', 'title': 'Report to school', 'status': 'Ready'}
+    by_id = {'task_school_checkin': checkin}
+    ssn = {'id': 'task_ssn_application', 'status': 'Blocked',
+           'missing_prerequisites': ['task_school_checkin'],
+           'sources': [{'rule_id': 'rule_ssa_f1_ssn_wait'}]}
+    assert _start_text(ssn, by_id) == ('locked', '🔒 Start 2 days after “Report to school”')
+    ready_ssn = {**ssn, 'status': 'Ready', 'missing_prerequisites': []}
+    assert _start_text(ready_ssn, by_id) == ('now', 'Start 2 days after you report to school')
+    license_ = {'id': 'task_dmv_driver_license', 'status': 'Blocked',
+                'missing_prerequisites': ['task_school_checkin'],
+                'blockers': [{'unlocks_on': '2026-08-21'}]}
+    assert _start_text(license_, by_id) == ('locked', '🔒 Start Aug 21, after “Report to school”')
+    assert _start_text({'id': 'x', 'status': 'Ready'}, by_id) == ('now', '▶ Start now')
+
+
+def test_done_and_skipped_steps_have_no_time_line():
+    from student_workflow.flyover import _when_line
+    assert _when_line({'id': 'x', 'status': 'Completed'}, {}, '2026-08-14') == ''
+    assert _when_line({'id': 'x', 'status': 'Ready', 'skipped': True}, {}, '2026-08-14') == ''

@@ -112,38 +112,15 @@ def test_actions_chat_and_profile_changes_all_keep_the_scenario_date(live):
     assert app.session_state['flyover_data']['as_of'] == SCENARIO
 
 
-def test_august_dmv_calendar_links_the_office_without_a_november_time(live):
+def test_august_dmv_calendar_shows_regular_hours_and_links_the_office(live):
     app = checklist(demo(), DMV)
     shown = values(app.markdown)
-    # The calendar opens on the demo's date; DMV's hours are undated, so not confirmed.
+    # The calendar opens on the demo's date; DMV's hours are undated: its regular hours.
     assert '**Friday, August 14 · today**' in shown
-    detail = next(v for v in shown if v.startswith('The office page shows 8:00 AM to 5:00 PM'))
-    assert 'may not apply on this day' in detail
+    detail = next(v for v in shown if v.startswith('Open 8:00 AM to 5:00 PM'))
+    assert "regular hours" in detail
     assert any('href="https://www.dmv.ca.gov/portal/field-office/sacramento-south/"' in value
                and 'fly-source-tag' in value for value in shown)
-
-
-def test_august_dmv_notice_and_checklist_suggest_no_time_for_free_times(live):
-    app = demo()
-    # A synthetic student two steps from DMV, so DMV's appointment notice is on page 1.
-    others = [t['id'] for t in app.session_state['flyover_data']['workflow']
-              if t['id'] not in (DMV, RESIDENCY, 'task_bank_account')]
-    profile = {**app.session_state['flyover_data']['student_profile'], 'completed_tasks': others}
-    reply = live.client.post('/workflow', json={'student_profile': profile, 'as_of': SCENARIO},
-                             headers={'X-API-Key': KEY})
-    app.session_state['flyover_data'] = reply.json()
-    app.run()
-    from datetime import time
-    app.selectbox(key='fly_avail_day').select('Monday')
-    app.time_input(key='fly_avail_start').set_value(time(10, 0))
-    app.time_input(key='fly_avail_end').set_value(time(11, 0))
-    next(b for b in app.button if b.label == 'Add free time').click().run()
-    notice = values(app.caption)
-    assert any(c.startswith("California DMV, Sacramento South: Hours for this date aren't "
-                            'confirmed.') for c in notice)
-    assert not any('overlap' in c for c in notice)
-    app = checklist(app, DMV)
-    assert not any('overlap' in c or '10:00 AM' in c for c in values(app.caption))
 
 
 def test_the_demo_notice_is_on_every_page_and_in_settings(live):

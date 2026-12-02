@@ -28,7 +28,7 @@ def office(office_id: str) -> dict:
     ('crc_admissions_records', '2027-02-03', 'unknown', '?'),        # after its Fall period
     ('crc_international_students', '2026-08-14', 'unknown', '–'),   # publishes no hours
     ('crc_international_students', '2026-11-11', 'closed', 'Closed'),
-    ('dmv_sacramento', '2026-08-14', 'unknown', '8–5?'),             # undated hours
+    ('dmv_sacramento', '2026-08-14', 'open', '8–5'),                 # undated: regular hours
     ('dmv_sacramento', '2026-12-25', 'closed', 'Closed'),            # DMV holiday
 ])
 def test_each_day_comes_only_from_the_offices_sources(office_id, day, kind, short):

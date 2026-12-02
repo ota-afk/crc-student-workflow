@@ -7,8 +7,9 @@ What this does and deliberately does not do:
 - Free times are optional weekly windows the student types in, kept in this browser session
   only. They are never sent to the API or the model.
 - Matching free times against an office needs structured, sourced office hours that are
-  confirmed for the workflow's date (visit_hours). Anything less (no hours, hours for another
-  period or with no dates, unverified hours, another service's hours, a listed closure) is
+  confirmed for the workflow's date (visit_hours). Undated hours are the office's regular
+  hours. Anything less (no hours, hours for another period, unverified hours, another
+  service's hours, a listed closure) is
   "Hours for this date aren't confirmed" plus the office's own page, never a suggested time.
   Never invent hours, slots, bookings or verification dates.
 """
@@ -174,7 +175,8 @@ def visit_hours(office: dict, as_of) -> dict:
 
     Confirmed only when the office publishes in-person hours, they are for the visit's own
     service, the office is not listed as closed that day, the source's dates cover as_of
-    (in_effect True; None = no dates, so not confirmed) and our team verified them.
+    (in_effect True; None = no dates: the office's regular hours, so they apply) and our
+    team verified them.
     Phone or virtual hours never count as visit hours (in_person_hours drops them).
     """
     day = _day(as_of)
@@ -192,10 +194,6 @@ def visit_hours(office: dict, as_of) -> dict:
     if office.get('in_effect') is False:
         return {'confirmed': False, 'reason': 'other_period',
                 'detail': f'The published hours are for another period, not {when}.'}
-    if office.get('in_effect') is None:
-        return {'confirmed': False, 'reason': 'undated',
-                'detail': f'The published hours have no date range, so they may not apply on '
-                          f'{when}.'}
     if office.get('verification_status') != 'verified':
         return {'confirmed': False, 'reason': 'unverified',
                 'detail': "Our team hasn't double-checked these hours with the office yet."}
@@ -241,8 +239,9 @@ def day_status(office: dict, day) -> dict:
 
     {'kind': 'open' | 'closed' | 'weekend' | 'unknown', 'short': cell text,
      'detail': one or two sentences, 'source': the page that says so (or None)}.
-    A listed closure always wins. Hours count as open only on a day the source's own dates
-    cover; undated hours and days outside their period are 'unknown', never guessed.
+    A listed closure always wins. Undated hours are the office's regular hours, so they count
+    as open; dated hours count only on a day their dates cover, and days outside that period
+    are 'unknown', never guessed.
     """
     day = _day(day)
     source = office.get('source_url')
@@ -266,16 +265,15 @@ def day_status(office: dict, day) -> dict:
     span = f'{clock(today["open"])} to {clock(today["close"])}'
     short = f'{short_clock(today["open"])}–{short_clock(today["close"])}'
     start, end = office.get('valid_from'), office.get('valid_to')
-    if start is None and end is None:
-        return {'kind': 'unknown', 'short': short + '?', 'source': source,
-                'detail': (f'The office page shows {span} on {weekday}s, with no dates, so '
-                           'it may not apply on this day. Check the official page first.')}
+    # Hours with no dates are the office's regular hours: open, unless a closure is listed.
     if (start and day < _day(start)) or (end and day > _day(end)):
         return {'kind': 'unknown', 'short': '?', 'source': source,
                 'detail': (f'Not confirmed for this day. {office.get("period_note", "")} '
                            'Check the official page first.').replace('  ', ' ')}
     detail = f'Open {span} (Pacific time), in person'
     detail += f' at {office["address"]}.' if office.get('address') else '.'
+    if start is None and end is None:
+        detail += " These are the office's regular hours."
     if office['office_id'] in OTHER_SERVICE:
         detail += ' ' + OTHER_SERVICE[office['office_id']]
     if office.get('verification_status') != 'verified':
