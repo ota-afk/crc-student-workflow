@@ -122,11 +122,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   background-size:100% 100%; background-position:center; background-repeat:no-repeat; }
 .st-key-flyover_gate { background:rgba(255,253,249,.82); border:1px solid var(--flyover-line); border-radius:28px;
   padding:26px 28px; margin:6px 0 4px; box-shadow:0 10px 30px rgba(40,50,60,.06); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(2) { text-align:center; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(2) [data-testid="stWidgetLabel"] { justify-content:center; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(2) [data-testid="stSelectbox"] { max-width:220px; margin:0 auto; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) { display:flex; justify-content:flex-end; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) [data-testid="stVerticalBlock"] { align-items:flex-end; }
 .st-key-flyover_checklist button { font-size:1.05rem; text-decoration:underline; text-decoration-color:rgba(61,99,80,.35);
   text-decoration-thickness:2px; text-underline-offset:5px; }
 .st-key-flyover_checklist button p { font-weight:800; }
@@ -139,7 +134,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 @keyframes fly-flap { 0% {transform:perspective(320px) rotateX(-96deg); opacity:0; color:var(--flyover-sage)}
   60% {transform:perspective(320px) rotateX(14deg); opacity:1} 100% {transform:none; opacity:1} }
 .gate-priority { display:inline-block; margin-top:10px; padding:3px 10px; border-radius:99px; background:#E4EFE7; color:var(--flyover-deep); font-size:.78rem; font-weight:800; }
-.st-key-flyover_gate [data-testid="stWidgetLabel"] p { font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--flyover-soft); }
 .st-key-fly_gate_notes { max-width:760px; }
 .st-key-flyover_next { margin-top:18px; }
 /* Charcoal label: deep sage on peach is 4.44:1, just under the 4.5:1 minimum. */
@@ -205,6 +199,20 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .fly-stop .meta { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:6px; }
 .fly-stop .meta .gate-priority { margin-top:0; }
 .fly-stop .hint { color:var(--flyover-soft); font-size:.86rem; }
+/* What a step is about (category) and, only when it says something, its status */
+.fly-cat { display:inline-block; padding:3px 10px; border-radius:8px; font-size:.8rem; font-weight:800; white-space:nowrap; }
+.fly-cat.school { background:#E2EAF6; color:#23456E; }
+.fly-cat.immigration { background:#ECE4F4; color:#4F2D6B; }
+.fly-cat.dmv { background:#DFF0EC; color:#1E584C; }
+.fly-cat.bank { background:#F5E6EC; color:#74304A; }
+.fly-cat.ssn_work { background:#EDE7DD; color:#5A4126; }
+.fly-state { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.82rem; font-weight:800; white-space:nowrap; }
+.fly-state.waiting { background:#FBEBC8; color:#6B4A0E; border:1px dashed #C99A2E; }
+.fly-state.done { background:#DDEBE2; color:#2F513F; }
+.fly-sr { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+/* One row of actions under the open step: Mark as done, Waiting, Skip … View checklist */
+.st-key-flyover_status_row { margin-top:6px; padding-top:16px; border-top:1px solid var(--flyover-line); row-gap:10px; }
+.st-key-flyover_checklist_status_row { margin:2px 0 8px; row-gap:10px; }
 
 /* ---- Page 2: readiness and before-you-take-off tables (task left, status centre, prerequisite right) ---- */
 .st-key-fly_scroll, [data-testid="stLayoutWrapper"]:has(> .st-key-fly_scroll),
@@ -360,10 +368,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   .flyover-slide { background-position:65% center; }
   .st-key-flyover_workflow { padding:26px 0; }
   .st-key-flyover_gate { padding:22px 18px; }
-  .st-key-flyover_gate [data-testid="stHorizontalBlock"] { flex-wrap:wrap; gap:18px; }
-  .st-key-flyover_gate [data-testid="stColumn"] { min-width:100%!important; }
-  .st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) { justify-content:center; }
-  .st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) [data-testid="stVerticalBlock"] { align-items:center; }
   .flight-map { background-size:100% auto; background-position:center bottom; opacity:.85; }
   .st-key-flyover_next button { width:100%; }
   .fly-thead, [class*="st-key-fly_row_"] { padding-left:14px; padding-right:14px; }

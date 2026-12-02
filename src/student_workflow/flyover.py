@@ -74,6 +74,11 @@ PILLS = {'Completed': ('done', '✓'), 'In Progress': ('progress', '◐'),
 # What the student reads for each API status. The API's names stay as they are.
 STATUS_LABELS = {'Ready': 'To do', 'In Progress': 'Waiting on office', 'Blocked': 'Locked',
                  'Completed': 'Done'}
+# The label beside each step, from the task's `category` (none = no label).
+CATEGORIES = {'school': ('🏫', 'School'), 'immigration': ('🛂', 'Immigration'),
+              'dmv': ('🚗', 'DMV'), 'bank': ('🏦', 'Bank'), 'ssn_work': ('💼', 'SSN & work')}
+# {task id: ISO date} the day a step started waiting on an office, in this session only.
+WAITING_KEY = 'flyover_waiting_since'
 PROFESSIONALS = {
     'DMV clerk': ['Which documents do you accept as proof of California residency for a student?',
                   'Do my passport, I-20 and I-94 cover identity and lawful presence?',
@@ -499,7 +504,7 @@ SAVE_FAILED = 'Could not update this step. Your progress has been kept. Try agai
 
 
 def _set_status(api_url: str, task_id: str, desired: str) -> None:
-    """The shared status callback ("Mark as done" and the waiting switch); it always targets
+    """The shared status callback ("Mark as done" and the waiting button); it always targets
     `task_id`. Success and failure both leave the selected task and the page as they were.
     """
     data = st.session_state['flyover_data']
@@ -512,10 +517,6 @@ def _set_status(api_url: str, task_id: str, desired: str) -> None:
         st.session_state['flyover_status_error'] = SAVE_FAILED  # the old status stays shown
         return
     _record_update(task, result, api_url)
-
-
-def _toggle_waiting(api_url: str, task_id: str, toggle: str) -> None:
-    _set_status(api_url, task_id, 'In Progress' if st.session_state.get(toggle) else 'Ready')
 
 
 def _reopen(api_url: str, task_id: str) -> None:
@@ -539,6 +540,21 @@ def _reopen(api_url: str, task_id: str) -> None:
     _record_update(task, result, api_url)
 
 
+def _note_waiting(result: dict) -> None:
+    """Remember the day each step started waiting on an office ("Waiting since Dec 2").
+
+    Call it before the new answer replaces st.session_state['flyover_data']. Only a change
+    made in this session gets a date; a step that was already waiting shows no date.
+    """
+    since = st.session_state.setdefault(WAITING_KEY, {})
+    before = {t['id']: t['status'] for t in st.session_state['flyover_data']['workflow']}
+    for item in result['workflow']:
+        if item['status'] != 'In Progress':
+            since.pop(item['id'], None)
+        elif before.get(item['id']) != 'In Progress':
+            since[item['id']] = result['as_of']
+
+
 def _record_update(task: dict, result: dict, api_url: str | None = None) -> dict:
     """The one success path for every status control: keep the API's answer, then celebrate.
 
@@ -547,6 +563,7 @@ def _record_update(task: dict, result: dict, api_url: str | None = None) -> dict
     click alone. The flags are consumed once by _status_feedback, and reduce motion keeps the
     message. The selected task never changes here: the next suggested task is only offered.
     """
+    _note_waiting(result)
     st.session_state['flyover_data'] = result
     st.session_state.pop('flyover_status_error', None)
     returned = next((item for item in result['workflow'] if item['id'] == task['id']), task)
@@ -575,42 +592,47 @@ def _record_update(task: dict, result: dict, api_url: str | None = None) -> dict
 
 
 def _status_control(data: dict, task: dict, api_url: str, widget: str, *,
-                    resolve: bool = False, checklist_link: bool = False) -> None:
-    """The status control every surface uses (the open stop and the Checklist tab), each with
-    its own widget keys. It always shows the API's status, in the student's words.
+                    resolve: bool = False, checklist_link: bool = False,
+                    trailing=None) -> None:
+    """The status buttons every surface uses (the open stop and the Checklist tab), in one
+    row, each surface with its own widget keys. The status itself is shown as a label beside
+    the title (_state_chip), not here; `trailing` adds the surface's own buttons at the end.
 
-    To do / Waiting on office: "Mark as done" and the "Waiting on an office" switch.
+    To do / Waiting on office: "Mark as done" and "Waiting on office" (or "Waiting · Undo").
     Locked: which step comes first (and the blocker action when resolve=True).
     Done: Undo, which reopens the step.
     """
     status = task['status']
-    css, symbol = PILLS.get(status, ('neutral', '?'))
-    st.html(f'<div class="fly-status {css}" data-widget="{esc(widget)}" '
-            f'data-status="{esc(status)}">{symbol} {esc(STATUS_LABELS.get(status, status))}</div>')
-    if status in ('Ready', 'In Progress'):
-        st.button('Mark as done', key=widget + ':done', type='primary', icon=':material/check:',
-                  on_click=_set_status, args=(api_url, task['id'], 'Completed'),
-                  help='Completion is self-reported; prerequisites are enforced by the API.')
-        toggle = widget + ':waiting'
-        st.session_state[toggle] = status == 'In Progress'  # mirror the API, never a stale pick
-        st.toggle('Waiting on an office', key=toggle, on_change=_toggle_waiting,
-                  args=(api_url, task['id'], toggle),
-                  help='Turn this on after you contact the office and are waiting for a reply.')
-    elif status == 'Blocked':
-        by_id = {item['id']: item for item in data['workflow']}
-        needs = [by_id[key]['title'] for key in task.get('prerequisites') or []
-                 if key in by_id and by_id[key]['status'] != 'Completed']
-        st.caption('Do “' + '”, “'.join(needs) + '” first.' if needs
-                   else 'Something has to happen first. The checklist says what.')
-        if checklist_link:
-            st.button('Open checklist', key=widget + ':open', type='tertiary',
-                      icon=':material/checklist:', on_click=go, args=('checklist', task['id']))
-        if resolve:
-            _resolve_section(task, api_url, where=':' + widget)
-    else:
-        st.button('Undo', key=widget + ':reopen', icon=':material/undo:',
-                  on_click=_reopen, args=(api_url, task['id']),
-                  help='Moves this step back out of your completed list.')
+    with st.container(key=widget + '_row', horizontal=True, vertical_alignment='center'):
+        if status in ('Ready', 'In Progress'):
+            st.button('Mark as done', key=widget + ':done', type='primary',
+                      icon=':material/check:', on_click=_set_status,
+                      args=(api_url, task['id'], 'Completed'),
+                      help='Completion is self-reported; prerequisites are enforced by the API.')
+            waiting = status == 'In Progress'
+            st.button('Waiting · Undo' if waiting else 'Waiting on office', key=widget + ':wait',
+                      icon=':material/undo:' if waiting else ':material/hourglass_top:',
+                      on_click=_set_status,
+                      args=(api_url, task['id'], 'Ready' if waiting else 'In Progress'),
+                      help=('Moves this step back to To do.' if waiting else
+                            'Press this after you contact the office and are waiting for a reply.'))
+        elif status == 'Blocked':
+            by_id = {item['id']: item for item in data['workflow']}
+            needs = [by_id[key]['title'] for key in task.get('prerequisites') or []
+                     if key in by_id and by_id[key]['status'] != 'Completed']
+            st.caption('Do “' + '”, “'.join(needs) + '” first.' if needs
+                       else 'Something has to happen first. The checklist says what.')
+            if checklist_link:
+                st.button('Open checklist', key=widget + ':open', type='tertiary',
+                          icon=':material/checklist:', on_click=go, args=('checklist', task['id']))
+        else:
+            st.button('Undo', key=widget + ':reopen', icon=':material/undo:',
+                      on_click=_reopen, args=(api_url, task['id']),
+                      help='Moves this step back out of your completed list.')
+        if trailing:
+            trailing()
+    if resolve and status == 'Blocked':
+        _resolve_section(task, api_url, where=':' + widget)
 
 
 def _status_feedback(data: dict, boarding: dict | None) -> None:
@@ -880,7 +902,7 @@ def _stop_extras(task: dict) -> str:
 def _stop_hint(task: dict, by_id: dict, badge: str) -> str:
     """The one line of status under a collapsed stop, in the student's words."""
     if task['status'] == 'Completed':
-        return 'Done'
+        return ''  # the ✓ Done label says it
     missing = [by_id[key]['title'] for key in task.get('missing_prerequisites') or []
                if key in by_id]
     if missing:
@@ -888,9 +910,7 @@ def _stop_hint(task: dict, by_id: dict, badge: str) -> str:
     unlocks = [b['unlocks_on'] for b in task.get('blockers') or [] if b.get('unlocks_on')]
     if unlocks:
         return '🔒 Opens ' + long_date(max(unlocks))
-    if task['status'] == 'In Progress':
-        return 'Waiting on office'
-    return '' if badge else 'To do'
+    return ''  # To do needs no words; Waiting on office has its own label
 
 
 def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> None:
@@ -906,7 +926,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             with text:
                 st.html(f'<div class="fly-stop" {marker}>'
                         f'<div><b>{esc(task["title"])}</b><div class="meta">'
-                        f'{_priority_chip(task)}'
+                        f'{_category_chip(task)}{_priority_chip(task)}'
                         '<span class="hint">Skipped · not counted in your progress</span>'
                         '</div></div></div>')
             with action:
@@ -921,7 +941,8 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                 hint = _stop_hint(task, by_id, badge)
                 st.html(f'<div class="fly-stop" {marker}>'
                         f'<div><b>{esc(task["title"])}</b><div class="meta">'
-                        f'{_priority_chip(task)}{badge}{_stop_extras(task)}'
+                        f'{_category_chip(task)}{_priority_chip(task)}{_state_chip(task)}'
+                        f'{badge}{_stop_extras(task)}'
                         + (f'<span class="hint">{esc(hint)}</span>' if hint else '')
                         + '</div></div></div>')
             with action:
@@ -932,18 +953,11 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
         # the student merely opened another stop.
         changing = bool(boarding) and boarding.get('next_id') == task['id']
         with st.container(key='flyover_gate'):
-            title_col, status_col, action_col = st.columns([2.6, 1.3, 1.1], gap='large',
-                                                           vertical_alignment='center')
-            with title_col:
-                st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
-                        + _board(task['title'], changing)
-                        + f'<div class="fly-gate-meta">{_priority_chip(task)}'
-                        + f'{_due_badge(task, data["as_of"])}{_stop_extras(task)}</div>')
-            with status_col:
-                _status_control(data, task, api_url, 'flyover_status')
-            with action_col:
-                st.button('View checklist', key='flyover_checklist', on_click=go, type='tertiary',
-                          args=('checklist', task['id']), icon=':material/checklist:')
+            st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
+                    + _board(task['title'], changing)
+                    + f'<div class="fly-gate-meta">{_category_chip(task)}{_priority_chip(task)}'
+                    + f'{_state_chip(task)}{_due_badge(task, data["as_of"])}'
+                    + f'{_stop_extras(task)}{_status_mark(task, "flyover_status")}</div>')
             with st.container(key='fly_gate_notes'):
                 if note := due_note(task, data['as_of']):
                     getattr(st, note[0])(note[1] + _due_links(task))
@@ -959,12 +973,19 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                               args=(task['id'],))
                 if task['status'] == 'Blocked':
                     _resolve_section(task, api_url)
+
+            def gate_trailing() -> None:
                 if task['priority'] != 'Required' and task['status'] != 'Completed':
                     reason = client.skip_blocker(data, task['id'])
                     st.button('Skip this step', key='flyover_skip', type='tertiary',
                               icon=':material/do_not_disturb_on:', disabled=bool(reason),
                               help=reason or SKIP_HELP, on_click=_skip,
                               args=(api_url, task['id'], True))
+                st.space('stretch')
+                st.button('View checklist', key='flyover_checklist', on_click=go, type='tertiary',
+                          args=('checklist', task['id']), icon=':material/checklist:')
+
+            _status_control(data, task, api_url, 'flyover_status', trailing=gate_trailing)
 
 
 def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
@@ -1360,14 +1381,12 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
 def _checklist(data: dict, task: dict, api_url: str) -> None:
     """One task, in the order a student uses it: what to do, what to bring, how to contact
     and book. Every fact appears once, with its source beside it."""
-    title_col, status_col = st.columns([2.4, 1], vertical_alignment='bottom')
-    with title_col:
-        st.markdown('### ' + task['title'])
-        st.html(f'<div class="fly-card-meta">{_priority_chip(task)}'
-                f'{_due_badge(task, data["as_of"])}{_stop_extras(task)}</div>')
-    with status_col:
-        # The shared status control (Mark as done, waiting switch, Undo); the Checklist's keys.
-        _status_control(data, task, api_url, 'flyover_checklist_status')
+    st.markdown('### ' + task['title'])
+    st.html(f'<div class="fly-card-meta">{_category_chip(task)}{_priority_chip(task)}'
+            f'{_state_chip(task)}{_due_badge(task, data["as_of"])}{_stop_extras(task)}'
+            f'{_status_mark(task, "flyover_checklist_status")}</div>')
+    # The shared status buttons (Mark as done, Waiting on office, Undo); the Checklist's keys.
+    _status_control(data, task, api_url, 'flyover_checklist_status')
     guide = task.get('before_you_go') or {}
 
     with st.container(key='fly_cl_todo'):
@@ -1553,6 +1572,7 @@ def _resolve(api_url: str, task_id: str) -> None:
         # Nothing changed on screen; the API's own reason text stays out of the page.
         st.session_state['flyover_resolve_error'] = task_id
         return
+    _note_waiting(result)
     st.session_state['flyover_data'] = result
     # None = the API had no draft for this blocker; the step still moved to "waiting on an office".
     st.session_state['flyover_email'] = {'task_id': task_id, 'draft': draft}
@@ -1591,6 +1611,35 @@ def _priority_chip(task: dict) -> str:
     if task.get('priority') == 'Required':
         return '<span class="gate-priority must">Must do</span>'
     return f'<span class="fly-soft">{esc(task.get("priority") or "")}</span>'
+
+
+def _category_chip(task: dict) -> str:
+    """🏫 School, 🛂 Immigration, 🚗 DMV, 🏦 Bank or 💼 SSN & work; '' = no category."""
+    category = task.get('category') or ''
+    if category not in CATEGORIES:
+        return ''
+    icon, label = CATEGORIES[category]
+    return f'<span class="fly-cat {category}">{icon} {esc(label)}</span>'
+
+
+def _state_chip(task: dict) -> str:
+    """A label only when the status says something: waiting on an office, or done."""
+    if task['status'] == 'Completed':
+        return '<span class="fly-state done">✓ Done</span>'
+    if task['status'] != 'In Progress' or task.get('skipped'):
+        return ''
+    since = (st.session_state.get(WAITING_KEY) or {}).get(task['id'])
+    if since:
+        day = date.fromisoformat(since)
+        return f'<span class="fly-state waiting">⏳ Waiting since {day:%b} {day.day}</span>'
+    return '<span class="fly-state waiting">⏳ Waiting on office</span>'
+
+
+def _status_mark(task: dict, widget: str) -> str:
+    """The status in words for screen readers (the labels and buttons show it to everyone)."""
+    status = task['status']
+    return (f'<span class="fly-sr" data-widget="{esc(widget)}" data-status="{esc(status)}">'
+            f'Status: {esc(STATUS_LABELS.get(status, status))}</span>')
 
 
 def _days_left(task: dict, as_of: str) -> int | None:

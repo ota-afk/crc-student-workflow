@@ -16,6 +16,7 @@ from .contract import (
     Priority,
     RegistrationPriority,
     StudentType,
+    TaskCategory,
 )
 
 # extra='forbid': an unknown key (a typo like "timming") is an error, not silently ignored.
@@ -327,6 +328,8 @@ class RuleTask(BaseModel):
     id: str
     title: str
     priority: Priority
+    # None = not grouped yet; the route then shows no category label.
+    category: TaskCategory | None = None
     prerequisites: list[str] = []
     # min_length=1: every task needs a source. Unfinished research still cites a rule,
     # marked needs_verification, so it shows as "Not verified" instead of looking sourced.

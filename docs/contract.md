@@ -115,6 +115,7 @@ list of allowed values.
 | `title` | string | Required |
 | `status` | string: `Blocked`, `Ready`, `In Progress`, or `Completed` | Required |
 | `priority` | string: `Required`, `Recommended`, or `Optional` | Required |
+| `category` | string: `school`, `immigration`, `dmv`, `bank`, or `ssn_work`; or null | `null` |
 | `prerequisites` | array of strings (task IDs) | `[]` |
 | `missing_prerequisites` | array of strings (task IDs) | `[]` |
 | `next_action` | NextAction object or null | `null` |
@@ -841,6 +842,7 @@ The file has two lists: `tasks` and `rules`.
 | `id` | string, unique | Required |
 | `title` | string | Required |
 | `priority` | string: `Required`, `Recommended`, or `Optional` | Required |
+| `category` | string: `school`, `immigration`, `dmv`, `bank`, or `ssn_work`; or null (no label) | `null` |
 | `prerequisites` | array of task IDs from this file | `[]` |
 | `rule_ids` | array of rule IDs from this file, at least one | Required |
 | `before_you_go` | object or null (in review, STU-D05-BE-before-you-go) | `null` |
@@ -1055,6 +1057,9 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-02, hayley/profile-improvements (local): task `category` in the rules file and the
+  response, for the route's labels. Additive; `null` = no label.
 
 - 2026-12-02, hayley/profile-improvements (local): `POST /handoff` (Talk to the office). New
   route; the template handoff page it replaces had no API.

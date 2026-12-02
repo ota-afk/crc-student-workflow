@@ -29,15 +29,42 @@ def test_statuses_read_as_the_students_words():
                              'Blocked': 'Locked', 'Completed': 'Done'}
 
 
-def test_the_open_stop_checks_off_and_has_a_waiting_switch(live):  # noqa: F811
+def test_the_open_stop_has_one_row_of_buttons_and_a_waiting_label(live):  # noqa: F811
     app = choose(signed_in_app(APP), BANK)
-    assert can_change(app) and '○ To do' in page(app)
+    assert can_change(app) and shown_status(app) == 'Ready'
+    assert 'fly-state' not in page(app).split('fly-gate-meta')[1].split('</div>')[0]  # no "To do"
+    assert app.button(key='flyover_status:wait').label == 'Waiting on office'
     set_waiting(app)
-    assert shown_status(app) == 'In Progress' and '◐ Waiting on office' in page(app)
+    assert shown_status(app) == 'In Progress'
+    # The demo's date is Aug 14, 2026: the label says when the waiting started.
+    assert 'fly-state waiting">⏳ Waiting since Aug 14' in page(app)
+    assert app.button(key='flyover_status:wait').label == 'Waiting · Undo'
     set_waiting(app, False)
-    assert shown_status(app) == 'Ready'
+    assert shown_status(app) == 'Ready' and 'Waiting since' not in page(app)
     mark_done(app)
     assert shown_status(app) == 'Completed' and app.button(key='flyover_status:reopen').label == 'Undo'
+    assert 'fly-state done">✓ Done' in page(app)
+
+
+def test_the_status_buttons_skip_and_view_checklist_share_one_row(live):  # noqa: F811
+    app = choose(signed_in_app(APP), BANK)
+    keys = [b.key for b in app.button]
+    wanted = ['flyover_status:done', 'flyover_status:wait', 'flyover_skip', 'flyover_checklist']
+    assert [k for k in keys if k in wanted] == wanted  # in this order, left to right
+    assert not any(t.key == 'flyover_status:waiting' for t in app.toggle)  # the old switch
+
+
+def test_every_step_has_a_category_label(live):  # noqa: F811
+    html = page(signed_in_app(APP))
+    for label in ('🏫 School', '🛂 Immigration', '🚗 DMV', '🏦 Bank'):
+        assert label in html
+    assert '<span class="hint">To do</span>' not in html  # To do needs no words
+
+
+def test_a_step_already_waiting_shows_no_date():
+    from student_workflow.flyover import _state_chip
+    assert '⏳ Waiting on office' in _state_chip({'id': 'x', 'status': 'In Progress'})
+    assert _state_chip({'id': 'x', 'status': 'Ready'}) == ''
 
 
 def test_only_required_steps_say_must_do(live):  # noqa: F811

@@ -420,6 +420,7 @@ def _task(
         title=task.title,
         status=status,
         priority=task.priority,
+        category=task.category,
         prerequisites=task.prerequisites,
         missing_prerequisites=missing or [],
         next_action=next_action,

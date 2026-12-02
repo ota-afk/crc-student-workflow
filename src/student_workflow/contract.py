@@ -14,6 +14,8 @@ MAX_ASSISTANT_QUESTION_CHARS = 500
 
 Status = Literal['Blocked', 'Ready', 'In Progress', 'Completed']
 Priority = Literal['Required', 'Recommended', 'Optional']
+# What a task is about, for its label on the route (School, Immigration, DMV, Bank, SSN & work).
+TaskCategory = Literal['school', 'immigration', 'dmv', 'bank', 'ssn_work']
 EnrollmentTerm = Literal['fall_2026', 'spring_2027']
 # 'new' = an initial F-1 student just admitted to the U.S.; 'transfer' = a SEVIS transfer
 # from another U.S. school. None = not answered; the workflow then treats it as 'new'.
@@ -147,6 +149,8 @@ class Task(BaseModel):
     title: str
     status: Status
     priority: Priority
+    # None = no category on file for this task.
+    category: TaskCategory | None = None
     prerequisites: list[str] = []
     missing_prerequisites: list[str] = []
     next_action: NextAction | None = None

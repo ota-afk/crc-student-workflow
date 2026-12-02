@@ -27,7 +27,7 @@ TOUR_STEPS = [
      'opens later. Done steps fold away at the bottom; open any stop to see what it needs.'),
      'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
-     ('The open stop is the one to act on. Turn on Waiting on an office while you wait for a '
+     ('The open stop is the one to act on. Press Waiting on office while you wait for a '
      'reply, and press Mark as done when it is done. Completion is self-reported.'), 'rounded'),
     ('.st-key-flyover_checklist', 'Open the checklist',
      ('See the documents to bring and visit details with a source link beside each detail. '

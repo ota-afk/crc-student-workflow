@@ -136,3 +136,13 @@ def test_dmv_dependency_does_not_turn_the_dso_advisory_into_a_block(as_of):
         for task in tasks.values()
         for source in task.sources
     )
+
+
+def test_every_task_has_a_category_and_the_response_carries_it():
+    rules = load_rules(ROOT / "data/rules/rules.json")
+    allowed = {"school", "immigration", "dmv", "bank", "ssn_work"}
+    assert all(task.category in allowed for task in rules.tasks)
+    by_id = {task.id: task.category for task in rules.tasks}
+    assert by_id["task_school_checkin"] == "school" and by_id["task_dmv_id"] == "dmv"
+    assert by_id["task_ssn_application"] == "ssn_work"
+    assert all(task.category == by_id[task.id] for task in workflow().workflow)

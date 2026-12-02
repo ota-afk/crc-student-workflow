@@ -37,7 +37,10 @@ def mark_done(app: AppTest, widget: str = 'flyover_status') -> AppTest:
 
 
 def set_waiting(app: AppTest, on: bool = True, widget: str = 'flyover_status') -> AppTest:
-    return app.toggle(key=f'{widget}:waiting').set_value(on).run()
+    """Press "Waiting on office" (on) or "Waiting · Undo" (off), unless it is already so."""
+    if (shown_status(app, widget) == 'In Progress') == on:
+        return app
+    return app.button(key=f'{widget}:wait').click().run()
 
 
 def route_groups(app: AppTest) -> list[tuple[str, str]]:
