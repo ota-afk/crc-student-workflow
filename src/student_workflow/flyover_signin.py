@@ -17,7 +17,8 @@ import streamlit as st
 
 from . import flyover_client as client
 from .flyover_art import banner, logo
-from .flyover_scenario import DEMO_PROFILE, SCENARIO_AS_OF, long_date
+from .flyover_i18n import language_picker, long_day, t
+from .flyover_scenario import DEMO_PROFILE, SCENARIO_AS_OF
 
 # One @, something before it, a dot after it, no spaces: catches typos, not a full RFC check.
 EMAIL_SHAPE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
@@ -59,34 +60,35 @@ def arrival_fields(prefix: str, saved: dict, default_arrival: str) -> dict:
     """
     first, second = st.columns(2)
     with first:
-        arrival = st.date_input('Arrival date', key=f'{prefix}_arrival',
+        arrival = st.date_input(t('Arrival date'), key=f'{prefix}_arrival',
                                 value=date.fromisoformat(saved.get('arrival_date') or default_arrival))
     with second:
         start = saved.get('program_start_date')
         program_start = st.date_input(
-            'Program start date (optional)', key=f'{prefix}_program_start',
+            t('Program start date (optional)'), key=f'{prefix}_program_start',
             value=date.fromisoformat(start) if start else None,
-            help='The program start date printed on your Form I-20. Used to work out your '
-                 'check-in deadline.')
+            help=t('The program start date printed on your Form I-20. Used to work out your '
+                 'check-in deadline.'))
     student_type = st.radio(
-        'Are you new to the U.S. or transferring?', list(STUDENT_TYPES), horizontal=True,
+        t('Are you new to the U.S. or transferring?'), list(STUDENT_TYPES), horizontal=True,
         index=list(STUDENT_TYPES).index(saved.get('student_type') or 'new'),
-        format_func=STUDENT_TYPES.get, key=f'{prefix}_student_type',
-        help='Transferring means moving your F-1 record from another U.S. school. Your '
-             'check-in deadline is different.')
-    ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
+        format_func=lambda key: t(STUDENT_TYPES[key]), key=f'{prefix}_student_type',
+        help=t('Transferring means moving your F-1 record from another U.S. school. Your '
+             'check-in deadline is different.'))
+    ssn = st.radio(t('Do you have an SSN?'), ['No', 'Yes'], horizontal=True, format_func=t,
                    index=int(bool(saved.get('has_ssn'))), key=f'{prefix}_ssn',
-                   help='Yes or no only. Never enter the number.')
-    job = st.radio('Do you have an on-campus job or job offer?', ['No', 'Yes'], horizontal=True,
+                   help=t('Yes or no only. Never enter the number.'))
+    job = st.radio(t('Do you have an on-campus job or job offer?'), ['No', 'Yes'], horizontal=True,
+                   format_func=t,
                    index=int(bool(saved.get('has_campus_job'))), key=f'{prefix}_campus_job',
-                   help='F-1 students can usually get an SSN only with a job. With one and no '
-                        'SSN yet, Flyover adds the SSN application step.')
+                   help=t('F-1 students can usually get an SSN only with a job. With one and no '
+                        'SSN yet, Flyover adds the SSN application step.'))
     goal = saved.get('dmv_goal')
     dmv_goal = st.selectbox(
-        'What do you need from the DMV?', list(DMV_GOALS),
+        t('What do you need from the DMV?'), list(DMV_GOALS),
         index=list(DMV_GOALS).index(goal if goal in DMV_GOALS else None),
-        format_func=DMV_GOALS.get, key=f'{prefix}_dmv_goal',
-        help='A driver’s license adds the driving steps; an ID card is for identification only.')
+        format_func=lambda key: t(DMV_GOALS[key]), key=f'{prefix}_dmv_goal',
+        help=t('A driver’s license adds the driving steps; an ID card is for identification only.'))
     return {'arrival_date': arrival, 'program_start_date': program_start,
             'student_type': student_type, 'has_ssn': ssn == 'Yes',
             'has_campus_job': job == 'Yes', 'dmv_goal': dmv_goal}
@@ -109,44 +111,44 @@ def profile_answers(draft: dict) -> dict:
 
 
 def step_label(step: int, title: str) -> None:
-    st.caption(f'Step {step} of 2 · {title}')
+    st.caption(t('Step {step} of 2 · {title}', step=step, title=t(title)))
 
 
 def arrival_summary(draft: dict, institution: str) -> None:
     """Step 1's answers, shown above step 2 so the student sees what they chose."""
-    ssn = 'has an SSN' if draft['has_ssn'] else 'no SSN yet'
-    kind = STUDENT_TYPES[draft.get('student_type') or 'new'].lower()
-    st.caption(f'{institution} · {draft["visa_type"]} · {kind} · arrives '
-               f'{long_date(draft["arrival_date"])} · {ssn}')
+    ssn = t('has an SSN') if draft['has_ssn'] else t('no SSN yet')
+    kind = t(STUDENT_TYPES[draft.get('student_type') or 'new']).lower()
+    st.caption(f'{institution} · {draft["visa_type"]} · {kind} · '
+               + t('arrives {date}', date=long_day(draft['arrival_date'])) + f' · {ssn}')
 
 
 def enrollment_fields(prefix: str, school_id: str | None, institution: str,
                       defaults: dict) -> tuple:
     """Step 2's questions, which depend on the school. Returns (term, priority, enrolled)."""
     if not has_enrollment_info(school_id):
-        st.info(f'Flyover doesn’t have enrollment terms or priority dates for {institution} '
-                'yet. Check your school’s registration page or ask its international student '
-                'office. You can still build your workflow.')
+        st.info(t('Flyover doesn’t have enrollment terms or priority dates for {school} yet. '
+                  'Check your school’s registration page or ask its international student '
+                  'office. You can still build your workflow.', school=institution))
         return None, None, None
     term_default = defaults.get('enrollment_term')
     priority_default = defaults.get('enrollment_priority')
     term = st.selectbox(
-        'Enrollment term', list(ENROLLMENT_TERMS),
+        t('Enrollment term'), list(ENROLLMENT_TERMS),
         index=list(ENROLLMENT_TERMS).index(term_default if term_default in ENROLLMENT_TERMS else None),
-        format_func=ENROLLMENT_TERMS.get, key=f'{prefix}_term',
-        help='Choose the semester these classes belong to.')
+        format_func=lambda key: t(ENROLLMENT_TERMS[key]), key=f'{prefix}_term',
+        help=t('Choose the semester these classes belong to.'))
     priority = st.selectbox(
-        'Enrollment priority', list(ENROLLMENT_PRIORITIES),
+        t('Enrollment priority'), list(ENROLLMENT_PRIORITIES),
         index=list(ENROLLMENT_PRIORITIES).index(
             priority_default if priority_default in ENROLLMENT_PRIORITIES else None),
-        format_func=ENROLLMENT_PRIORITIES.get, key=f'{prefix}_priority',
-        help='Use the priority listed in eServices. We show your group’s date range; '
-             'check eServices for your exact appointment.')
+        format_func=lambda key: t(ENROLLMENT_PRIORITIES[key]), key=f'{prefix}_priority',
+        help=t('Use the priority listed in eServices. We show your group’s date range; '
+             'check eServices for your exact appointment.'))
     enrolled = st.date_input(
-        'Enrollment date (optional)', key=f'{prefix}_enrollment',
+        t('Enrollment date (optional)'), key=f'{prefix}_enrollment',
         value=date.fromisoformat(defaults['enrollment_date'])
         if defaults.get('enrollment_date') else None,
-        help='The day you enrolled in classes. Only used to work out your tuition deadline.')
+        help=t('The day you enrolled in classes. Only used to work out your tuition deadline.'))
     return term, priority, enrolled
 
 
@@ -182,32 +184,34 @@ def render_signin(api_url: str) -> None:
         left, _ = st.columns([1, 1.15], gap='large')
         with left, st.container(key='flyover_signin'):
             st.image(logo(), width=200)
-            st.subheader('Welcome aboard')
-            st.caption('See how Flyover plans an international student’s first weeks at '
-                       'Cosumnes River College. No account or password needed.')
+            language_picker('_signin')
+            st.subheader(t('Welcome aboard'))
+            st.caption(t('See how Flyover plans an international student’s first weeks at '
+                       'Cosumnes River College. No account or password needed.'))
             # The primary action comes before the school list, so it still works if the
             # school directory is down.
-            if st.button('Try the CRC demo', key='flyover_try_demo', type='primary',
+            if st.button(t('Try the CRC demo'), key='flyover_try_demo', type='primary',
                          icon=':material/flight_takeoff:', width='stretch'):
                 _start_demo(api_url)
-            st.caption(f'A sample F-1 student who arrived {long_date(DEMO_PROFILE["arrival_date"])} '
-                       f'and enrolled {long_date(DEMO_PROFILE["enrollment_date"])}, with no steps '
-                       'done yet. Nothing to type.')
-            with st.expander('Or use your own details'):
+            st.caption(t('A sample F-1 student who arrived {arrived} and enrolled {enrolled}, '
+                         'with no steps done yet. Nothing to type.',
+                         arrived=long_day(DEMO_PROFILE['arrival_date']),
+                         enrolled=long_day(DEMO_PROFILE['enrollment_date'])))
+            with st.expander(t('Or use your own details')):
                 _own_details_form(api_url)
 
 
 def _start_demo(api_url: str) -> None:
     """Build the synthetic CRC student's workflow on the scenario date."""
     try:
-        with st.spinner('Building the demo workflow…'):
+        with st.spinner(t('Building the demo workflow…')):
             workflow = client.start_demo(api_url, DEMO_PROFILE, SCENARIO_AS_OF.isoformat())
     except (requests.RequestException, ValueError):
-        st.error('Could not start the demo. Try again in a moment.')
+        st.error(t('Could not start the demo. Try again in a moment.'))
         return
     st.session_state['flyover_demo'] = True
     st.session_state['flyover_data'] = workflow
-    st.session_state['flyover_flash'] = 'Welcome aboard! The demo workflow is ready.'
+    st.session_state['flyover_flash'] = t('Welcome aboard! The demo workflow is ready.')
     st.rerun()
 
 
@@ -216,15 +220,15 @@ def _own_details_form(api_url: str) -> None:
         try:
             st.session_state['flyover_schools'] = client.fetch_schools(api_url)
         except (requests.RequestException, ValueError):
-            st.error('The school list is unavailable right now. Try again in a minute, or try '
-                     'the CRC demo above.')
-            st.button('Retry', key='flyover_signin_retry')
+            st.error(t('The school list is unavailable right now. Try again in a minute, or try '
+                     'the CRC demo above.'))
+            st.button(t('Retry'), key='flyover_signin_retry')
             return
     schools = {s['school_id']: s for s in st.session_state['flyover_schools']}
     options = list(schools) + [None]
     default = options.index('crc') if 'crc' in options else len(options) - 1
-    st.caption(f'Your plan is still worked out as of {long_date(SCENARIO_AS_OF)}, the demo’s '
-               'date, so it matches the rest of this walkthrough.')
+    st.caption(t('Your plan is still worked out as of {date}, the demo’s date, so it matches '
+                 'the rest of this walkthrough.', date=long_day(SCENARIO_AS_OF)))
     draft = st.session_state.get('flyover_signin_draft')
     if draft is None:
         _signin_step_one(schools, options, default)
@@ -237,28 +241,28 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
     saved = st.session_state.get('flyover_signin_saved', {})
     with st.form('flyover_signin_form', border=False):
         step_label(1, 'About your arrival')
-        st.caption(F1_ONLY)
-        email = st.text_input('Email', key='flyover_signin_email', max_chars=EMAIL_MAX,
-                              value=saved.get('email', ''), placeholder='you@example.com',
-                              help='Used only for reminders you ask for. Kept in this '
-                                   'browser session; never sent to the AI.')
+        st.caption(t(F1_ONLY))
+        email = st.text_input(t('Email'), key='flyover_signin_email', max_chars=EMAIL_MAX,
+                              value=saved.get('email', ''), placeholder=t('you@example.com'),
+                              help=t('Used only for reminders you ask for. Kept in this '
+                                   'browser session; never sent to the AI.'))
         school_id = st.selectbox(
-            'School', options, key='flyover_signin_school',
+            t('School'), options, key='flyover_signin_school',
             index=options.index(saved['school_id'])
             if 'school_id' in saved and saved['school_id'] in options else default,
             format_func=lambda key: schools[key]['institution'] if key
-            else 'My school is not listed')
+            else t('My school is not listed'))
         # The demo's arrival date by default: the walkthrough is set in August 2026.
         answers = arrival_fields('flyover_signin', saved, DEMO_PROFILE['arrival_date'])
-        submitted = st.form_submit_button('Next', width='stretch', icon=':material/arrow_forward:')
-    st.caption('No names, document numbers, passwords or uploads.')
+        submitted = st.form_submit_button(t('Next'), width='stretch', icon=':material/arrow_forward:')
+    st.caption(t('No names, document numbers, passwords or uploads.'))
     if submitted:
         email = email.strip()
         if not valid_email(email):
-            st.error('Enter a real email address, like you@example.com.')
+            st.error(t('Enter a real email address, like you@example.com.'))
             return
         if answers['arrival_date'] is None:
-            st.error('Choose your arrival date.')
+            st.error(t('Choose your arrival date.'))
             return
         draft = {'email': email, 'school_id': school_id, 'visa_type': VISA_TYPE,
                  **arrival_draft(answers)}
@@ -269,19 +273,19 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
 def _signin_step_two(api_url: str, draft: dict, schools: dict) -> None:
     """The school's own enrollment questions, then build the workflow."""
     school_id = draft['school_id']
-    institution = schools[school_id]['institution'] if school_id in schools else 'School not listed'
+    institution = schools[school_id]['institution'] if school_id in schools else t('School not listed')
     with st.form('flyover_signin_enrollment_form', border=False):
         step_label(2, 'School enrollment')
         arrival_summary(draft, institution)
         term, priority, enrolled = enrollment_fields('flyover_signin', school_id, institution, {})
         back, start = st.columns([1, 2])
         with back:
-            went_back = st.form_submit_button('Back', width='stretch',
+            went_back = st.form_submit_button(t('Back'), width='stretch',
                                               icon=':material/arrow_back:')
         with start:
-            submitted = st.form_submit_button('Start with my details', type='primary',
+            submitted = st.form_submit_button(t('Start with my details'), type='primary',
                                               width='stretch')
-    st.caption('No names, document numbers, passwords or uploads.')
+    st.caption(t('No names, document numbers, passwords or uploads.'))
     if went_back:
         st.session_state.pop('flyover_signin_draft', None)
         st.rerun()
@@ -297,15 +301,15 @@ def _sign_in(api_url: str, draft: dict, institution: str, enrolled=None, term=No
                'enrollment_date': enrolled.isoformat() if enrolled else None,
                'enrollment_term': term, 'enrollment_priority': priority}
     try:
-        with st.spinner('Building your workflow…'):
+        with st.spinner(t('Building your workflow…')):
             # The scenario date, never the API's "today": the reproduction this fixes showed
             # an August profile computed on November 17 and marked "Past due".
             workflow = client.generate_workflow(api_url, {}, changes,
                                                 as_of=SCENARIO_AS_OF.isoformat())
     except (requests.RequestException, ValueError):
-        st.error('Could not build your workflow. Try again in a moment.')
+        st.error(t('Could not build your workflow. Try again in a moment.'))
         return
     st.session_state['flyover_account'] = {'email': email}
     st.session_state['flyover_data'] = workflow
-    st.session_state['flyover_flash'] = 'Welcome aboard! Your workflow is ready.'
+    st.session_state['flyover_flash'] = t('Welcome aboard! Your workflow is ready.')
     st.rerun()

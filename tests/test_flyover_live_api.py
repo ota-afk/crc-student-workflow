@@ -399,7 +399,7 @@ def test_profile_progress_counts_follow_the_api(live):
     app.button(key='flyover_checklist_status:done').click().run()  # stays on the checklist
     app = open_profile(go_to(app, 'workflow'))
     metrics = {m.label: m.value for m in app.metric}
-    assert metrics['Completed'] == '1'
+    assert metrics['Done'] == '1'  # the student's words for Completed
     assert sum(int(v) for v in metrics.values()) == 8
 
 
@@ -409,7 +409,7 @@ def test_checklist_has_a_calendar_for_each_of_the_tasks_offices(live):
     assert '#### Office calendar' in shown
     assert any(v.startswith('**California DMV, Sacramento South**') and 'fly-source-tag' in v
                for v in shown)
-    picker = app.get('button_group')[0]
+    picker = next(g for g in app.get('button_group') if g.key.startswith('fly_cal_office'))
     assert picker.options and len(picker.options) == 2
     # DMV's holiday list closes every office on Labor Day.
     app.button(key='fly_cal_next').click().run()
@@ -462,7 +462,7 @@ def test_an_office_without_hours_gets_no_calendar_and_says_why(live):
             'calendar for it. Call or email the office to book a time before you go.'
             in values(app.caption))
     # Only Admissions and Records has a calendar, so there is nothing to switch between.
-    assert not app.get('button_group')
+    assert not any(g.key.startswith('fly_cal_office') for g in app.get('button_group'))
     assert any(v.startswith('**CRC Admissions and Records Office**') and 'fly-source-tag' in v
                for v in values(app.markdown))
 

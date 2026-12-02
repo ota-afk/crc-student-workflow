@@ -27,6 +27,21 @@ from .flyover_appointments import (
 from .flyover_art import ASSETS, banner, flight_map, flight_scene, logo, svg_asset
 from .flyover_calendar import calendar_file
 from .flyover_checklist import document_groups, phone_link, task_actions
+from .flyover_i18n import (
+    LANGUAGES,
+    day_heading,
+    lang,
+    language_picker,
+    long_day,
+    medium_day,
+    month_year,
+    short_day,
+    step_text,
+    t,
+    task_title,
+    translation_note,
+    weekday,
+)
 from .flyover_scenario import (
     DEMO_PROFILE,
     SCENARIO_AS_OF,
@@ -171,38 +186,43 @@ def _replay_tour() -> None:
     st.session_state['flyover_page'] = 'home'
 
 
-@st.dialog('Flight settings')
 def settings() -> None:
+    st.dialog(t('Flight settings'))(_settings_body)()
+
+
+def _settings_body() -> None:
     st.html(notice_html())  # the dialog covers the page, so it carries the notice too
-    st.caption('Make this space comfortable for you.')
+    st.caption(t('Make this space comfortable for you.'))
     def keep_preference(widget: str, preference: str) -> None:
         st.session_state[preference] = st.session_state[widget]
-    st.toggle('Reduce motion', key='flyover_motion_widget',
+    st.markdown('**' + t('Language') + '**')
+    language_picker('_settings')
+    st.toggle(t('Reduce motion'), key='flyover_motion_widget',
               value=st.session_state.get('flyover_reduce_motion', False),
               on_change=keep_preference, args=('flyover_motion_widget', 'flyover_reduce_motion'),
-              help='Turn off fades, banner crossfades, departure-board flips, the flight and map transitions.')
-    st.toggle('Pause travel banner', key='flyover_pause_widget',
+              help=t('Turn off fades, banner crossfades, departure-board flips, the flight and map transitions.'))
+    st.toggle(t('Pause travel banner'), key='flyover_pause_widget',
               value=st.session_state.get('flyover_pause_banner', False),
               on_change=keep_preference, args=('flyover_pause_widget', 'flyover_pause_banner'))
-    st.caption('Your profile and checklist stay in this browser session. Nothing is uploaded.')
+    st.caption(t('Your profile and checklist stay in this browser session. Nothing is uploaded.'))
     # The callback sets the flags (it runs however the dialog is redrawn); the rerun then
     # redraws the whole page, closing the dialog, so the tour can find page 1's controls.
-    if st.button('Replay tutorial', key='flyover_tour_replay_btn', icon=':material/school:',
+    if st.button(t('Replay tutorial'), key='flyover_tour_replay_btn', icon=':material/school:',
                  on_click=_replay_tour):
         st.rerun()
     account = st.session_state.get('flyover_account')
-    st.caption('Signed in as ' + masked(account['email']) if account
-               else 'Demo visitor · no account, nothing saved after you leave')
-    if st.button('Your profile', key='flyover_settings_profile', icon=':material/badge:',
+    st.caption(t('Signed in as {email}', email=masked(account['email'])) if account
+               else t('Demo visitor · no account, nothing saved after you leave'))
+    if st.button(t('Your profile'), key='flyover_settings_profile', icon=':material/badge:',
                  on_click=go, args=('profile',)):
         st.rerun()
-    if st.button('Updates and credits', key='flyover_settings_updates', icon=':material/info:',
+    if st.button(t('Updates and credits'), key='flyover_settings_updates', icon=':material/info:',
                  on_click=go, args=('updates',)):
         st.rerun()
-    if st.button('Sign out' if account else 'Leave the demo', key='flyover_sign_out',
+    if st.button(t('Sign out') if account else t('Leave the demo'), key='flyover_sign_out',
                  on_click=sign_out):
         st.rerun()
-    if st.button('Done', key='flyover_settings_done', type='primary'):
+    if st.button(t('Done'), key='flyover_settings_done', type='primary'):
         st.rerun()
 
 
@@ -214,19 +234,23 @@ def _header(page: str):
     office handoff from a task, Updates and credits from Settings and the footer.
     """
     with st.container(key='flyover_header'):
-        brand, ai, gear = st.columns([7.2, 1, 1], vertical_alignment='center')
+        brand, ai, language, gear = st.columns([6.4, 1, 1, 1], vertical_alignment='center')
         with brand, st.container(key='flyover_home_box'):
             st.image(logo(), width=185)
             # A see-through button over the logo (style.css), named for screen readers.
-            st.button('Back to your route', key='flyover_home', on_click=go, args=('workflow',))
+            st.button(t('Back to your route'), key='flyover_home', on_click=go, args=('workflow',))
         with ai:
             # A dropdown anchored under the logo (not a page jump, not a modal). Its label is the
             # accessible name; CSS shows the AI Help logo in its place.
-            panel = st.popover('AI Help', key='flyover_ai',
-                               help='Ask Airshow about the step you are on')
+            panel = st.popover(t('AI Help'), key='flyover_ai',
+                               help=t('Ask Airshow about the step you are on'))
+        with language, st.popover(LANGUAGES[lang()], key='flyover_lang_menu',
+                                  icon=':material/translate:',
+                                  help=t('Choose the language of this site')):
+            language_picker('_header')
         with gear:
-            if st.button('Settings', icon=':material/settings:', key='flyover_settings',
-                         help='Settings and motion preferences'):
+            if st.button(t('Settings'), icon=':material/settings:', key='flyover_settings',
+                         help=t('Settings and motion preferences')):
                 settings()
     return panel
 
@@ -362,12 +386,12 @@ def _stop_editing() -> None:
 
 def _profile_summary(profile: dict) -> str:
     """'Cosumnes River College · F-1 · New student · Arrives August 11, 2026'."""
-    kind = {'new': 'New student', 'transfer': 'Transfer student'}.get(
+    kind = {'new': t('New student'), 'transfer': t('Transfer student')}.get(
         profile.get('student_type') or 'new')
     parts = [profile['institution'], profile['visa_type'], kind,
-             'Arrives ' + long_date(profile['arrival_date'])]
+             t('Arrives {date}', date=long_day(profile['arrival_date']))]
     if profile.get('program_start_date'):
-        parts.append('Program starts ' + long_date(profile['program_start_date']))
+        parts.append(t('Program starts {date}', date=long_day(profile['program_start_date'])))
     return ' · '.join(parts)
 
 
@@ -379,28 +403,28 @@ def _profile(data: dict, api_url: str) -> None:
         with st.container(key='flyover_profile_bar'):
             text, action = st.columns([4, 1], vertical_alignment='center')
             with text:
-                st.html('<div class="fly-profile-bar"><span class="label">Your profile</span>'
+                st.html(f'<div class="fly-profile-bar"><span class="label">{esc(t("Your profile"))}</span>'
                         f'<span class="facts">{esc(_profile_summary(profile))}</span></div>')
             with action:
-                st.button('Edit profile', key='flyover_profile_edit_open', icon=':material/edit:',
+                st.button(t('Edit profile'), key='flyover_profile_edit_open', icon=':material/edit:',
                           on_click=_start_editing)
-                st.button('View profile', key='flyover_profile_view', icon=':material/badge:',
+                st.button(t('View profile'), key='flyover_profile_view', icon=':material/badge:',
                           type='tertiary', on_click=go, args=('profile',))
         return
     with st.container(key='flyover_hero'):
         st.html(banner())
         left, _ = st.columns([.95, 1.25], gap='large')
         with left, st.container(key='flyover_profile'):
-            st.html('<span class="fly-chip">Edit profile</span>')
-            st.subheader('Profile setup')
-            st.caption('Change your answers, then generate a new route. Your current route '
-                       'stays as it is until you do.')
+            st.html(f'<span class="fly-chip">{esc(t("Edit profile"))}</span>')
+            st.subheader(t('Profile setup'))
+            st.caption(t('Change your answers, then generate a new route. Your current route '
+                       'stays as it is until you do.'))
             if 'flyover_schools' not in st.session_state:
                 try:
                     st.session_state['flyover_schools'] = client.fetch_schools(api_url)
                 except (requests.RequestException, ValueError):
-                    st.error('School search is unavailable. Your current workflow is unchanged.')
-                    if st.button('Retry school directory', key='flyover_retry_schools'):
+                    st.error(t('School search is unavailable. Your current workflow is unchanged.'))
+                    if st.button(t('Retry school directory'), key='flyover_retry_schools'):
                         st.rerun()
                     return
             schools = {school['school_id']: school for school in st.session_state['flyover_schools']}
@@ -412,8 +436,8 @@ def _profile(data: dict, api_url: str) -> None:
                 _profile_step_one(profile, schools, school_ids, default)
             else:
                 _profile_step_two(data, api_url, profile, schools, draft)
-            st.caption('No names, document numbers or uploads. Your profile stays in this session.')
-            st.button('Cancel and keep my route', key='flyover_profile_cancel', type='tertiary',
+            st.caption(t('No names, document numbers or uploads. Your profile stays in this session.'))
+            st.button(t('Cancel and keep my route'), key='flyover_profile_cancel', type='tertiary',
                       icon=':material/close:', on_click=_stop_editing)
 
 
@@ -424,16 +448,16 @@ def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: i
         default = school_ids.index(saved['school_id'])
     with st.form('flyover_profile_form', border=False):
         step_label(1, 'About your arrival')
-        st.caption(F1_ONLY)
-        school_id = st.selectbox('School', school_ids, index=default,
-            format_func=lambda key: schools[key]['institution'] if key else 'My school is not listed',
+        st.caption(t(F1_ONLY))
+        school_id = st.selectbox(t('School'), school_ids, index=default,
+            format_func=lambda key: schools[key]['institution'] if key else t('My school is not listed'),
             key='flyover_school')
         answers = arrival_fields('flyover', saved, profile['arrival_date'])
-        submitted = st.form_submit_button('Next', type='primary', width='stretch',
+        submitted = st.form_submit_button(t('Next'), type='primary', width='stretch',
                                           icon=':material/arrow_forward:')
     if submitted:
         if answers['arrival_date'] is None:
-            st.warning('Choose your arrival date first.')
+            st.warning(t('Choose your arrival date first.'))
             return
         draft = {'school_id': school_id, 'visa_type': VISA_TYPE, **arrival_draft(answers)}
         st.session_state['flyover_profile_draft'] = st.session_state['flyover_profile_saved'] = draft
@@ -443,7 +467,7 @@ def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: i
 def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, draft: dict) -> None:
     """The chosen school's enrollment questions, then generate the workflow."""
     school_id = draft['school_id']
-    institution = schools[school_id]['institution'] if school_id in schools else 'School not listed'
+    institution = schools[school_id]['institution'] if school_id in schools else t('School not listed')
     # The student's current answers carry over only when the school stays the same.
     defaults = profile if profile.get('school_id') == school_id else {}
     with st.form('flyover_profile_enrollment_form', border=False):
@@ -451,30 +475,30 @@ def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, dr
         arrival_summary(draft, institution)
         term, priority, enrolled = enrollment_fields('flyover', school_id, institution, defaults)
         has_progress = bool(profile.get('completed_tasks') or profile.get('awaiting_reply'))
-        reset = st.checkbox('Start fresh and clear current progress', key='flyover_new_profile')
+        reset = st.checkbox(t('Start fresh and clear current progress'), key='flyover_new_profile')
         back, generate = st.columns([1, 2])
         with back:
-            went_back = st.form_submit_button('Back', width='stretch', icon=':material/arrow_back:')
+            went_back = st.form_submit_button(t('Back'), width='stretch', icon=':material/arrow_back:')
         with generate:
-            submitted = st.form_submit_button('Generate workflow', type='primary', width='stretch')
+            submitted = st.form_submit_button(t('Generate workflow'), type='primary', width='stretch')
     if went_back:
         st.session_state.pop('flyover_profile_draft', None)
         st.rerun()
     if not submitted:
         return
     if has_progress and not reset:
-        st.warning('Confirm “Start fresh” to apply a new profile. Your current progress has been kept.')
+        st.warning(t('Confirm “Start fresh” to apply a new profile. Your current progress has been kept.'))
         return
     changes = {**profile_answers(draft), 'institution': institution,
                'enrollment_date': enrolled.isoformat() if enrolled else None,
                'enrollment_term': term, 'enrollment_priority': priority}
     try:
         # The spinner is the feedback; the page itself no longer dims.
-        with st.spinner('Building your workflow…'):
+        with st.spinner(t('Building your workflow…')):
             # The workflow's date (the scenario), never the API's today.
             result = client.generate_workflow(api_url, profile, changes, as_of=data['as_of'])
     except (requests.RequestException, ValueError):
-        st.error('Could not generate your workflow. Your progress has been kept. Try again.')
+        st.error(t('Could not generate your workflow. Your progress has been kept. Try again.'))
         return
     st.session_state['flyover_data'] = result
     st.session_state['flyover_clear_reset_confirmation'] = True
@@ -488,7 +512,7 @@ def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, dr
     for key in list(st.session_state):
         if key.startswith('flyover_doc:'):
             del st.session_state[key]
-    st.session_state['flyover_flash'] = 'Your new workflow is ready to explore.'
+    st.session_state['flyover_flash'] = t('Your new workflow is ready to explore.')
     st.rerun()
 
 
@@ -506,7 +530,7 @@ def _set_status(api_url: str, task_id: str, desired: str) -> None:
     try:
         result = client.change_status(api_url, data, task_id, desired)
     except (requests.RequestException, ValueError):
-        st.session_state['flyover_status_error'] = SAVE_FAILED  # the old status stays shown
+        st.session_state['flyover_status_error'] = t(SAVE_FAILED)  # the old status stays shown
         return
     _record_update(task, result, api_url)
 
@@ -526,8 +550,8 @@ def _reopen(api_url: str, task_id: str) -> None:
             'task_id': task_id, 'dependents': [item['id'] for item in error.dependents]}
         return
     except (requests.RequestException, ValueError):
-        st.session_state['flyover_status_error'] = ('Could not reopen this step. Your progress '
-                                                    'has been kept. Try again.')
+        st.session_state['flyover_status_error'] = t('Could not reopen this step. Your progress '
+                                                     'has been kept. Try again.')
         return
     _record_update(task, result, api_url)
 
@@ -539,7 +563,7 @@ def _note_waiting(result: dict) -> None:
     made in this session gets a date; a step that was already waiting shows no date.
     """
     since = st.session_state.setdefault(WAITING_KEY, {})
-    before = {t['id']: t['status'] for t in st.session_state['flyover_data']['workflow']}
+    before = {item['id']: item['status'] for item in st.session_state['flyover_data']['workflow']}
     for item in result['workflow']:
         if item['status'] != 'In Progress':
             since.pop(item['id'], None)
@@ -565,21 +589,23 @@ def _record_update(task: dict, result: dict, api_url: str | None = None) -> dict
         # The boarding board is driven by this confirmed completion, never by the current
         # step merely changing (picking a task by hand is not finishing one). None = last task.
         st.session_state['flyover_boarding'] = {
-            'done': task['title'], 'next': upcoming['title'] if upcoming else None,
+            'done': task_title(task), 'next': task_title(upcoming) if upcoming else None,
             'next_id': upcoming['id'] if upcoming else None}
         if upcoming:
             st.session_state['flyover_next_offer'] = upcoming['id']
         st.session_state['flyover_flash'] = (
-            f"{task['title']} completed. Next: {upcoming['title']}" if upcoming
-            else 'All steps completed. Your route is assembled!')
+            t('{title} completed. Next: {next}', title=task_title(task), next=task_title(upcoming))
+            if upcoming else t('All steps completed. Your route is assembled!'))
         if api_url and not _cancel_task_reminders(api_url, task['id']):
             st.session_state['flyover_flash'] += (
-                ' A reminder for this step could not be cancelled and may still arrive.')
+                ' ' + t('A reminder for this step could not be cancelled and may still arrive.'))
     elif task['status'] == 'Completed' and returned['status'] != 'Completed':
-        st.session_state['flyover_flash'] = (f"{task['title']} reopened. "
-                                             f"Status: {returned['status']}.")
+        st.session_state['flyover_flash'] = t('{title} reopened. Status: {status}.',
+                                              title=task_title(task),
+                                              status=t(STATUS_LABELS[returned['status']]))
     else:
-        st.session_state['flyover_flash'] = f"Status saved: {returned['status']}."
+        st.session_state['flyover_flash'] = t('Status saved: {status}.',
+                                              status=t(STATUS_LABELS[returned['status']]))
     return returned
 
 
@@ -597,30 +623,30 @@ def _status_control(data: dict, task: dict, api_url: str, widget: str, *,
     status = task['status']
     with st.container(key=widget + '_row', horizontal=True, vertical_alignment='center'):
         if status in ('Ready', 'In Progress'):
-            st.button('Mark as done', key=widget + ':done', type='primary',
+            st.button(t('Mark as done'), key=widget + ':done', type='primary',
                       icon=':material/check:', on_click=_set_status,
                       args=(api_url, task['id'], 'Completed'),
-                      help='Completion is self-reported; prerequisites are enforced by the API.')
+                      help=t('Completion is self-reported; prerequisites are enforced by the API.'))
             waiting = status == 'In Progress'
-            st.button('Waiting · Undo' if waiting else 'Waiting on office', key=widget + ':wait',
+            st.button(t('Waiting · Undo') if waiting else t('Waiting on office'), key=widget + ':wait',
                       icon=':material/undo:' if waiting else ':material/hourglass_top:',
                       on_click=_set_status,
                       args=(api_url, task['id'], 'Ready' if waiting else 'In Progress'),
-                      help=('Moves this step back to To do.' if waiting else
-                            'Press this after you contact the office and are waiting for a reply.'))
+                      help=(t('Moves this step back to To do.') if waiting else
+                            t('Press this after you contact the office and are waiting for a reply.')))
         elif status == 'Blocked':
             by_id = {item['id']: item for item in data['workflow']}
-            needs = [by_id[key]['title'] for key in task.get('prerequisites') or []
+            needs = [task_title(by_id[key]) for key in task.get('prerequisites') or []
                      if key in by_id and by_id[key]['status'] != 'Completed']
-            st.caption('Do “' + '”, “'.join(needs) + '” first.' if needs
-                       else 'Something has to happen first. The checklist says what.')
+            st.caption(t('Do “{steps}” first.', steps='”, “'.join(needs)) if needs
+                       else t('Something has to happen first. The checklist says what.'))
             if checklist_link:
-                st.button('Open checklist', key=widget + ':open', type='tertiary',
+                st.button(t('Open checklist'), key=widget + ':open', type='tertiary',
                           icon=':material/checklist:', on_click=go, args=('checklist', task['id']))
         else:
-            st.button('Undo', key=widget + ':reopen', icon=':material/undo:',
+            st.button(t('Undo'), key=widget + ':reopen', icon=':material/undo:',
                       on_click=_reopen, args=(api_url, task['id']),
-                      help='Moves this step back out of your completed list.')
+                      help=t('Moves this step back out of your completed list.'))
         if trailing:
             trailing()
     if resolve and status == 'Blocked':
@@ -648,16 +674,16 @@ def _status_feedback(data: dict, boarding: dict | None) -> None:
         task = by_id.get(block['task_id'])
         needing = [by_id[key] for key in block['dependents'] if key in by_id]
         if task and needing:
-            names = ', '.join(item['title'] for item in needing)
-            st.warning(f'{task["title"]} can’t be reopened yet: {names} depends on it and is '
-                       f'completed. Reopen {names} first.')
+            names = ', '.join(task_title(item) for item in needing)
+            st.warning(t('{title} can’t be reopened yet: {names} depends on it and is completed. '
+                         'Reopen {names} first.', title=task_title(task), names=names))
             for item in needing:
-                st.button(f'Go to {item["title"]}', key='flyover_reopen_dep:' + item['id'],
+                st.button(t('Go to {title}', title=task_title(item)), key='flyover_reopen_dep:' + item['id'],
                           on_click=_select_task, args=(item['id'],), icon=':material/east:')
     offer = st.session_state.get('flyover_next_offer')
     if offer in by_id and offer != st.session_state.get(TASK_KEY) \
             and by_id[offer]['status'] != 'Completed':
-        st.button(f'Next suggested: {by_id[offer]["title"]}', key='flyover_take_next',
+        st.button(t('Next suggested: {title}', title=task_title(by_id[offer])), key='flyover_take_next',
                   on_click=_select_task, args=(offer,), icon=':material/arrow_forward:')
 
 
@@ -676,14 +702,15 @@ def _flaps(text: str) -> str:
     """Each letter in its own span, numbered for the left-to-right flip delay (--i)."""
     index = 0
     words = []
-    for word in text.split(' '):
+    spaced = ' ' in text or not any(ord(char) > 0x2E80 for char in text)
+    for word in (text.split(' ') if spaced else list(text)):
         letters = []
         for char in word:
             letters.append(f'<span class="flap" style="--i:{index}">{esc(char)}</span>')
             index += 1
         words.append('<span class="word">' + ''.join(letters) + '</span>')
         index += 1
-    return ' '.join(words)
+    return (' ' if spaced else '').join(words)
 
 
 def _boarding_board(event: dict) -> str:
@@ -693,10 +720,10 @@ def _boarding_board(event: dict) -> str:
     With reduce motion the letters simply appear (style.css and reduce-motion.css).
     """
     done, upcoming = event['done'], event['next']
-    rows = [('Departed', '✓ ' + done),
-            ('Now boarding', upcoming) if upcoming else ('Arrived', 'All steps completed')]
-    spoken = f'{done} completed. ' + (f'Now boarding: {upcoming}.' if upcoming
-                                      else 'All steps completed.')
+    rows = [(t('Departed'), '✓ ' + done),
+            (t('Now boarding'), upcoming) if upcoming else (t('Arrived'), t('All steps completed'))]
+    spoken = t('{title} completed.', title=done) + ' ' + (
+        t('Now boarding: {title}.', title=upcoming) if upcoming else t('All steps completed.'))
     body = ''.join(f'<div class="fly-board-row"><span class="fly-board-label">{esc(label)}</span>'
                    f'<span class="fly-board-value">{_flaps(value)}</span></div>'
                    for label, value in rows)
@@ -732,12 +759,13 @@ def _office_link(office: dict) -> str:
 def _step_label(task: dict, tasks: list[dict]) -> str:
     """'Step 03 of 08 · Now boarding': numbered by progress (completed, then the queue)."""
     if task['status'] == 'Completed':
-        return 'Completed · Reopen it from the status control'
+        return t('Completed · Reopen it from the status control')
     queue, counted = task_queue(tasks), _counted(tasks)
     done = sum(item['status'] == 'Completed' for item in counted)
     position = next((i for i, item in enumerate(queue) if item['id'] == task['id']), 0)
-    where = 'Now boarding' if position == 0 else 'Later in your route'
-    return f'Step {done + position + 1:02d} of {len(counted):02d} · {where}'
+    where = t('Now boarding') if position == 0 else t('Later in your route')
+    return t('Step {number} of {total} · {where}', number=f'{done + position + 1:02d}',
+             total=f'{len(counted):02d}', where=where)
 
 
 # The route's groups, by whether a step can be done now. (key, heading, note under it)
@@ -753,17 +781,17 @@ def _route_groups(tasks: list[dict]) -> list[tuple[str, str, list[dict]]]:
     """(heading, note, tasks) for each group that has steps: Ready to start, Waiting on an
     office, Not yet (each in task_queue order), then Done and Skipped."""
     queue = task_queue(tasks)
-    groups = [(heading, note, [t for t in queue if t['status'] == status])
+    groups = [(heading, note, [item for item in queue if item['status'] == status])
               for status, heading, note in ROUTE_GROUPS]
-    groups.append(('Done', '', [t for t in tasks if t['status'] == 'Completed']))
+    groups.append(('Done', '', [item for item in tasks if item['status'] == 'Completed']))
     groups.append(('Skipped', 'Not counted in your progress. Add a step back any time.',
-                   [t for t in tasks if t.get('skipped') and t['status'] != 'Completed']))
+                   [item for item in tasks if item.get('skipped') and item['status'] != 'Completed']))
     return [group for group in groups if group[2]]
 
 
 def _counted(tasks: list[dict]) -> list[dict]:
     """The steps progress counts: every one the student has not skipped."""
-    return [t for t in tasks if not t.get('skipped')]
+    return [item for item in tasks if not item.get('skipped')]
 
 
 def _skip(api_url: str, task_id: str, skipped: bool) -> None:
@@ -775,8 +803,7 @@ def _skip(api_url: str, task_id: str, skipped: bool) -> None:
     try:
         result = client.set_skipped(api_url, data, task_id, skipped)
     except (requests.RequestException, ValueError):
-        st.session_state['flyover_status_error'] = ('Could not update this step. Your progress '
-                                                    'has been kept. Try again.')
+        st.session_state['flyover_status_error'] = t(SAVE_FAILED)
         return
     st.session_state['flyover_data'] = result
     st.session_state.pop('flyover_status_error', None)
@@ -784,11 +811,11 @@ def _skip(api_url: str, task_id: str, skipped: bool) -> None:
         # Open the next step to do; the skipped one waits at the bottom of the route.
         upcoming = active_task(result['workflow'])
         st.session_state[TASK_KEY] = upcoming['id'] if upcoming else None
-        st.session_state['flyover_flash'] = (f"Skipped: {task['title']}. Add it back any time "
-                                             'from the bottom of your route.')
+        st.session_state['flyover_flash'] = t('Skipped: {title}. Add it back any time from the '
+                                              'bottom of your route.', title=task_title(task))
     else:
         st.session_state[TASK_KEY] = task_id
-        st.session_state['flyover_flash'] = f"Added back: {task['title']}."
+        st.session_state['flyover_flash'] = t('Added back: {title}.', title=task_title(task))
 
 
 
@@ -802,7 +829,7 @@ def _stop_extras(task: dict) -> str:
     chips = ''
     ticked, total = step_progress(task)
     if total and task['status'] != 'Completed':
-        chips += f'<span class="fly-soft">{ticked}/{total} steps</span>'
+        chips += f'<span class="fly-soft">{esc(t("{ticked}/{total} steps", ticked=ticked, total=total))}</span>'
     if (appt := _appointment_text(task['id'])) and task['status'] != 'Completed':
         chips += f'<span class="fly-appt">📅 {esc(appt)}</span>'
     return chips
@@ -810,7 +837,8 @@ def _stop_extras(task: dict) -> str:
 
 # A wait a rule asks for after another step, which no date in the profile can give yet:
 # SSA suggests waiting 48 hours after reporting to school before applying for an SSN.
-WAIT_AFTER = {'rule_ssa_f1_ssn_wait': ('task_school_checkin', '2 days after you report to school')}
+WAIT_AFTER = {'rule_ssa_f1_ssn_wait': ('task_school_checkin',
+                                       'Start 2 days after you report to school')}
 DUE_NEEDS = {'program_start_date': 'Due: add your I-20 program start date in Profile',
              'enrollment_term': 'Due: choose your enrollment term in Profile',
              'enrollment_date': 'Due: add your enrollment date in Profile'}
@@ -822,25 +850,23 @@ def _start_text(task: dict, by_id: dict) -> tuple[str, str]:
     cited = {source['rule_id'] for source in task.get('sources') or []}
     wait = next((WAIT_AFTER[rule] for rule in WAIT_AFTER if rule in cited), None)
     unlocks = [b['unlocks_on'] for b in task.get('blockers') or [] if b.get('unlocks_on')]
-    when = ''
-    if unlocks:
-        day = date.fromisoformat(max(unlocks))
-        when = f'{day:%b} {day.day}'
+    when = short_day(max(unlocks)) if unlocks else ''
+    steps = '”, “'.join(task_title(by_id[key]) for key in missing)
     if wait and wait[0] in missing:
-        after = f'2 days after “{by_id[wait[0]]["title"]}”'
-        missing = [key for key in missing if key != wait[0]]
-        names = [after] + [f'after “{by_id[key]["title"]}”' for key in missing]
-        return 'locked', '🔒 Start ' + ', '.join(([when] if when else []) + names)
-    if missing or when:
-        names = ([when] if when else []) + (
-            ['after “' + '”, “'.join(by_id[key]['title'] for key in missing) + '”']
-            if missing else [])
-        return 'locked', '🔒 Start ' + ', '.join(names)
+        if when:
+            return 'locked', t('🔒 Start {date}, 2 days after “{steps}”', date=when, steps=steps)
+        return 'locked', t('🔒 Start 2 days after “{steps}”', steps=steps)
+    if missing and when:
+        return 'locked', t('🔒 Start {date}, after “{steps}”', date=when, steps=steps)
+    if missing:
+        return 'locked', t('🔒 Start after “{steps}”', steps=steps)
+    if when:
+        return 'locked', t('🔒 Start {date}', date=when)
     if task['status'] == 'Blocked':
-        return 'locked', '🔒 Not yet. The checklist says what comes first'
+        return 'locked', t('🔒 Not yet. The checklist says what comes first')
     if wait:
-        return 'now', 'Start ' + wait[1]
-    return 'now', '▶ Start now'
+        return 'now', t(wait[1])
+    return 'now', t('▶ Start now')
 
 
 def _due_text(task: dict, as_of: str) -> str:
@@ -848,7 +874,7 @@ def _due_text(task: dict, as_of: str) -> str:
     if badge := _due_badge(task, as_of):
         return badge
     needs = (task.get('due') or {}).get('needs')
-    return f'<span class="due-none">{esc(DUE_NEEDS.get(needs, "No set deadline"))}</span>'
+    return f'<span class="due-none">{esc(t(DUE_NEEDS.get(needs, "No set deadline")))}</span>'
 
 
 def _when_line(task: dict, by_id: dict, as_of: str) -> str:
@@ -864,7 +890,7 @@ def _when_line(task: dict, by_id: dict, as_of: str) -> str:
 
 def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> None:
     """A collapsed stop on the route, or the open one with everything needed to act on it."""
-    tasks, by_id = data['workflow'], {t['id']: t for t in data['workflow']}
+    tasks, by_id = data['workflow'], {item['id']: item for item in data['workflow']}
     skipped = bool(task.get('skipped')) and task['status'] != 'Completed'
     style = 'skipped' if skipped else STOP_STYLE.get(task['status'], 'ready')
     group = 'done' if task['status'] == 'Completed' else 'skipped' if skipped else 'ahead'
@@ -874,12 +900,12 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
                 st.html(f'<div class="fly-stop" {marker}>'
-                        f'<div><b>{esc(task["title"])}</b><div class="meta">'
+                        f'<div><b>{esc(task_title(task))}</b><div class="meta">'
                         f'{_category_chip(task)}{_priority_chip(task)}'
-                        '<span class="hint">Skipped · not counted in your progress</span>'
+                        f'<span class="hint">{esc(t("Skipped · not counted in your progress"))}</span>'
                         '</div></div></div>')
             with action:
-                st.button('Add back', key=f'fly_unskip:{task["id"]}', type='tertiary',
+                st.button(t('Add back'), key=f'fly_unskip:{task["id"]}', type='tertiary',
                           icon=':material/undo:', on_click=_skip,
                           args=(api_url, task['id'], False))
             return
@@ -887,12 +913,12 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
                 st.html(f'<div class="fly-stop" {marker}>'
-                        f'<div><b>{esc(task["title"])}</b><div class="meta">'
+                        f'<div><b>{esc(task_title(task))}</b><div class="meta">'
                         f'{_category_chip(task)}{_priority_chip(task)}{_state_chip(task)}'
                         f'{_stop_extras(task)}</div>'
                         f'{_when_line(task, by_id, data["as_of"])}</div></div>')
             with action:
-                st.button('Open', key=f'fly_open:{task["id"]}', type='tertiary',
+                st.button(t('Open'), key=f'fly_open:{task["id"]}', type='tertiary',
                           icon=':material/expand_more:', on_click=_select_task, args=(task['id'],))
             return
         # The open stop. Flip its title only when a completion just moved us here, never when
@@ -900,7 +926,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
         changing = bool(boarding) and boarding.get('next_id') == task['id']
         with st.container(key='flyover_gate'):
             st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
-                    + _board(task['title'], changing)
+                    + _board(task_title(task), changing)
                     + f'<div class="fly-gate-meta">{_category_chip(task)}{_priority_chip(task)}'
                     + f'{_state_chip(task)}{_stop_extras(task)}'
                     + f'{_status_mark(task, "flyover_status")}</div>'
@@ -914,9 +940,9 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                     st.warning(blocker['explanation'])
                 _registration_info(task)
                 if task.get('prerequisites'):
-                    st.button('What the steps before this one need', key=f'fly_pre:{task["id"]}',
+                    st.button(t('What the steps before this one need'), key=f'fly_pre:{task["id"]}',
                               type='tertiary', icon=':material/description:',
-                              help='Documents to bring and our sources', on_click=_open_prereqs,
+                              help=t('Documents to bring and our sources'), on_click=_open_prereqs,
                               args=(task['id'],))
                 if task['status'] == 'Blocked':
                     _resolve_section(task, api_url)
@@ -924,13 +950,13 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             def gate_trailing() -> None:
                 if task['priority'] != 'Required' and task['status'] != 'Completed':
                     reason = client.skip_blocker(data, task['id'])
-                    st.button('Skip this step', key='flyover_skip', type='tertiary',
+                    st.button(t('Skip this step'), key='flyover_skip', type='tertiary',
                               icon=':material/do_not_disturb_on:', disabled=bool(reason),
-                              help=reason or SKIP_HELP, on_click=_skip,
+                              help=t(reason) if reason else t(SKIP_HELP), on_click=_skip,
                               args=(api_url, task['id'], True))
-                _calendar_button([task], 'fly_ics_task', 'Add to calendar', f'{task["id"]}.ics')
+                _calendar_button([task], 'fly_ics_task', t('Add to calendar'), f'{task["id"]}.ics')
                 st.space('stretch')
-                st.button('View checklist', key='flyover_checklist', on_click=go, type='tertiary',
+                st.button(t('View checklist'), key='flyover_checklist', on_click=go, type='tertiary',
                           args=('checklist', task['id']), icon=':material/checklist:')
 
             _status_control(data, task, api_url, 'flyover_status', trailing=gate_trailing)
@@ -950,44 +976,48 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
         _status_feedback(data, boarding)
         head, meter = st.columns([2, 1], vertical_alignment='bottom')
         with head:
-            st.subheader('Your route')
-            st.caption(f'{pieces} of 3 route pieces assembled · Open any stop to see what it '
-                       'needs. A step that another one needs always comes before it.')
+            st.subheader(t('Your route'))
+            st.caption(t('{pieces} of 3 route pieces assembled · Open any stop to see what it '
+                         'needs. A step that another one needs always comes before it.',
+                         pieces=pieces))
         with meter:
             width = 100 * done / len(counted) if counted else 0
             skipped = len(tasks) - len(counted)
-            st.html(f'<div class="fly-meter" role="status"><b>{done} of {len(counted)} steps '
-                    f'complete · {len(counted) - done} still ahead</b>'
-                    + (f'<small>{skipped} skipped</small>' if skipped else '')
+            meter_text = t('{done} of {total} steps complete · {ahead} still ahead', done=done,
+                           total=len(counted), ahead=len(counted) - done)
+            st.html(f'<div class="fly-meter" role="status"><b>{esc(meter_text)}</b>'
+                    + (f'<small>{esc(t("{count} skipped", count=skipped))}</small>' if skipped else '')
                     + f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
         # The assembling map: a banner under the heading, never behind the steps' text.
         st.html(flight_map(progress, animate=done > previous_done and not st.session_state.get('flyover_reduce_motion'),
                            previous=map_progress(previous_done, len(counted))))
         if not tasks:
-            st.info('No workflow steps are available. Generate a profile or try again.')
+            st.info(t('No workflow steps are available. Generate a profile or try again.'))
             return
         if active_task(tasks) is None:
-            st.success('Your checklist is complete. Confirm requirements with the relevant offices before your visit.')
-        days = [d for t in counted if (d := _days_left(t, data['as_of'])) is not None]
+            st.success(t('Your checklist is complete. Confirm requirements with the relevant offices before your visit.'))
+        days = [d for item in counted if (d := _days_left(item, data['as_of'])) is not None]
         overdue, soon = sum(d < 0 for d in days), sum(0 <= d <= 7 for d in days)
         if overdue or soon:
-            parts = ([f'<span class="fly-due over">{overdue} overdue</span>'] if overdue else []) + (
-                [f'<span class="fly-due soon">{soon} due in the next 7 days</span>'] if soon else [])
+            parts = ([f'<span class="fly-due over">{esc(t("{count} overdue", count=overdue))}</span>']
+                     if overdue else []) + (
+                [f'<span class="fly-due soon">{esc(t("{count} due in the next 7 days", count=soon))}</span>']
+                if soon else [])
             st.html(f'<div class="fly-due-summary">{"".join(parts)}</div>')
-        _calendar_button(counted, 'fly_ics_all', 'Add all dates to calendar', 'flyover-dates.ics')
+        _calendar_button(counted, 'fly_ics_all', t('Add all dates to calendar'), 'flyover-dates.ics')
         selected = selected_task_id(tasks)
         with st.container(key='fly_route'):
             for heading, note, items in _route_groups(tasks):
                 if heading == 'Done':
                     # History stays folded away, unless the open step is one of them.
-                    with st.expander(f'Done · {len(items)}', icon=':material/check_circle:',
-                                     expanded=selected in {t['id'] for t in items}):
+                    with st.expander(t('Done · {count}', count=len(items)), icon=':material/check_circle:',
+                                     expanded=selected in {item['id'] for item in items}):
                         for task in items:
                             _route_stop(data, task, api_url, boarding)
                     continue
-                st.html(f'<div class="fly-route-label">{esc(heading)} '
+                st.html(f'<div class="fly-route-label">{esc(t(heading))} '
                         f'<span class="count">{len(items)}</span></div>'
-                        + (f'<p class="fly-route-note">{esc(note)}</p>' if note else ''))
+                        + (f'<p class="fly-route-note">{esc(t(note))}</p>' if note else ''))
                 for task in items:
                     _route_stop(data, task, api_url, boarding)
     by_id = {task['id']: task for task in tasks}
@@ -1004,7 +1034,7 @@ def _office_hours(task: dict, as_of: str) -> None:
     offices = task.get('offices') or []
     if not offices:
         return
-    st.markdown('#### Office hours')
+    st.markdown(t('#### Office hours'))
     for office in offices:
         with st.container():  # unkeyed: the preview and checklist may show the same task
             st.markdown(f'**{office["name"]}**' + _source_tags([office.get('source_url')]),
@@ -1013,25 +1043,25 @@ def _office_hours(task: dict, as_of: str) -> None:
                 st.caption(office['address'])
             check = visit_hours(office, as_of)
             if check['confirmed']:
-                st.write(hours_summary(office) + ' (Pacific time)')
+                st.write(hours_summary(office) + ' ' + t('(Pacific time)'))
                 st.caption(office['period_note'])
                 for closure in upcoming_closures(office, as_of):
-                    st.caption('Listed closure · ' + closure)
+                    st.caption(t('Listed closure · {closure}', closure=closure))
             elif check['reason'] == 'no_hours':
-                st.markdown('**No hours published**')
-                st.caption(check['detail'] + ' Check the official office page before visiting.')
+                st.markdown(t('**No hours published**'))
+                st.caption(check['detail'] + ' ' + t('Check the official office page before visiting.'))
             else:
-                st.markdown(f'**{HOURS_NOT_CONFIRMED}** ({long_date(as_of)}).')
-                st.caption(check['detail'] + ' Check the official office page before visiting.')
+                st.markdown(f'**{t(HOURS_NOT_CONFIRMED)}** ({long_day(as_of)}).')
+                st.caption(check['detail'] + ' ' + t('Check the official office page before visiting.'))
                 # Kept as dated reference only: the source's own period words, its retrieval
                 # date and verification state. No free-time match is worked out from these.
-                with st.expander('Reference only: the hours this office published'):
-                    st.caption(f'{office["period_note"]} Retrieved '
-                               f'{long_date(office["retrieved_on"])}.')
-                    st.write(hours_summary(office) + ' (Pacific time)')
+                with st.expander(t('Reference only: the hours this office published')):
+                    st.caption(office['period_note'] + ' ' + t('Retrieved {date}.',
+                                                               date=long_day(office['retrieved_on'])))
+                    st.write(hours_summary(office) + ' ' + t('(Pacific time)'))
                     for closure in office.get('closures') or []:
-                        st.caption(f'Listed closure · {long_date(closure["date"])}: '
-                                   f'{closure["note"]}')
+                        st.caption(t('Listed closure · {closure}', closure=long_day(closure['date'])
+                                     + ': ' + closure['note']))
 
 
 
@@ -1046,7 +1076,7 @@ def _task_action_links(task: dict) -> None:
 def _visit_fact(task: dict, label: str, field: str, value: str, shown: str | None = None) -> None:
     """A visit fact as sourced, with its evidence one click away (never a repeated badge).
     `shown` is how to display it (a phone number as a call link); sources match `value`."""
-    st.markdown(f'**{label}:** {shown or value}' + _fact_tags(task, field, value),
+    st.markdown(f'**{t(label)}:** {shown or value}' + _fact_tags(task, field, value),
                 unsafe_allow_html=True)
 
 
@@ -1054,24 +1084,28 @@ def _registration_info(task: dict) -> None:
     window = task.get('registration_window')
     if not window:
         return
-    term = ENROLLMENT_TERMS[window['term']]
+    term = t(ENROLLMENT_TERMS[window['term']])
     if window.get('needs') == 'published_period':
-        text = f'{term} priority-group dates are not available in this guide yet.'
+        text = t('{term} priority-group dates are not available in this guide yet.', term=term)
     elif window.get('needs') == 'enrollment_priority':
-        text = f'Choose your enrollment priority in Profile setup to see your {term} registration information.'
+        text = t('Choose your enrollment priority in Profile setup to see your {term} '
+                 'registration information.', term=term)
     else:
-        start = date.fromisoformat(window['starts_on']).strftime('%b %d, %Y')
+        start = medium_day(window['starts_on'])
         end = window.get('ends_on')
-        dates = (start + ' to ' + date.fromisoformat(end).strftime('%b %d, %Y')
+        dates = (t('{start} to {end}', start=start, end=medium_day(end))
                  if end and end != window['starts_on'] else start)
-        label = ENROLLMENT_PRIORITIES[window['priority']]
-        text = f'{label} · {term} registration ' + ('begins ' if end is None else 'period: ') + dates + '.'
-    st.info(text + ' Check your exact appointment date and time in '
-            '[eServices](https://ps.losrios.edu/). Enter the date you actually register '
-            'separately to calculate your payment deadline.')
+        label = t(ENROLLMENT_PRIORITIES[window['priority']])
+        text = (t('{priority} · {term} registration begins {dates}.', priority=label, term=term,
+                  dates=dates) if end is None else
+                t('{priority} · {term} registration period: {dates}.', priority=label, term=term,
+                  dates=dates))
+    st.info(text + ' ' + t('Check your exact appointment date and time in '
+                           '[eServices](https://ps.losrios.edu/). Enter the date you actually '
+                           'register separately to calculate your payment deadline.'))
     if url := safe_url(window.get('source_url')):
-        label = ('Los Rios Fall 2026 priority dates · archived May 17, 2026'
-                 if 'web.archive.org' in url else 'Official CRC priority registration dates')
+        label = (t('Los Rios Fall 2026 priority dates · archived May 17, 2026')
+                 if 'web.archive.org' in url else t('Official CRC priority registration dates'))
         st.caption(f'[{label}]({url})')
 
 
@@ -1100,20 +1134,21 @@ def _office_calendar(task: dict, data: dict) -> None:
     listed = task.get('offices') or []
     if not listed:
         return
-    st.markdown('#### Office calendar')
+    st.markdown(t('#### Office calendar'))
     # An office that publishes no hours gets no calendar: it would only be guesses.
     offices = [office for office in listed if office.get('weekly_hours')]
     for office in listed:
         if not office.get('weekly_hours'):
-            st.caption(f'{office["name"]} doesn’t publish its office hours, so there’s no '
-                       'calendar for it. Call or email the office to book a time before you go.')
+            st.caption(t('{office} doesn’t publish its office hours, so there’s no calendar for '
+                         'it. Call or email the office to book a time before you go.',
+                         office=office['name']))
     if not offices:
         return
     by_id = {office['office_id']: office for office in offices}
     pick_key = f'fly_cal_office:{task["id"]}'
     if len(offices) > 1:
         office_id = st.segmented_control(
-            'Office', list(by_id), format_func=lambda key: by_id[key]['name'], key=pick_key,
+            t('Office'), list(by_id), format_func=lambda key: by_id[key]['name'], key=pick_key,
             default=offices[0]['office_id'], label_visibility='collapsed') or offices[0]['office_id']
     else:
         office_id = offices[0]['office_id']
@@ -1134,14 +1169,14 @@ def _office_calendar(task: dict, data: dict) -> None:
     with st.container(key='fly_cal_nav'):
         back, title, ahead = st.columns([1, 4, 1], vertical_alignment='center')
         with back:
-            st.button('Previous month', key='fly_cal_prev', icon=':material/chevron_left:',
+            st.button(t('Previous month'), key='fly_cal_prev', icon=':material/chevron_left:',
                       type='tertiary', disabled=index == 0,
                       on_click=_cal_pick, args=(month_key, index - 1))
         with title:
-            st.html(f'<div class="fly-cal-title">{calendar.month_name[month]} {year} · '
-                    f'{esc(label)}</div>')
+            st.html(f'<div class="fly-cal-title">{esc(month_year(month, year))} · '
+                    f'{esc(t(label))}</div>')
         with ahead:
-            st.button('Next month', key='fly_cal_next', icon=':material/chevron_right:',
+            st.button(t('Next month'), key='fly_cal_next', icon=':material/chevron_right:',
                       type='tertiary', disabled=index == len(months) - 1,
                       on_click=_cal_pick, args=(month_key, index + 1))
 
@@ -1153,7 +1188,8 @@ def _office_calendar(task: dict, data: dict) -> None:
                   else date(year, month, 1)).isoformat()
     with st.container(key='fly_cal_grid'):
         st.html('<div class="fly-cal-head">' + ''.join(
-            f'<span>{name}</span>' for name in ('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'))
+            f'<span>{esc(weekday(day, short=True))}</span>'
+            for day in (date(2026, 8, 9) + timedelta(days=n) for n in range(7)))
             + '</div>')
         for week in calendar.Calendar(firstweekday=6).monthdatescalendar(year, month):
             for column, day in zip(st.columns(7, gap='xxsmall'), week, strict=True):
@@ -1165,21 +1201,21 @@ def _office_calendar(task: dict, data: dict) -> None:
                     'appt' if day.isoformat() == appt.get('date') else '')
                 with column, st.container(key=f'fly_cal_{status["kind"]}_{flags}_{day:%Y%m%d}'):
                     # The day's short text is emphasis, so a phone can hide it (style.css).
-                    short = f'*{status["short"]}*' if status['short'] else ' '
+                    short = f'*{t(status["short"])}*' if status['short'] else ' '
                     st.button(f'{day.day}  \n{short}',
                               key=f'fly_cal_pick:{day.isoformat()}', width='stretch',
                               on_click=_cal_pick, args=(day_key, day.isoformat()))
     st.html('<div class="fly-cal-legend">' + ''.join(
-        f'<span><i class="sw {kind}"></i>{text}</span>' for kind, text in CAL_LEGEND)
-        + ('<span>📅 Your appointment</span>' if appt else '') + '</div>')
+        f'<span><i class="sw {kind}"></i>{esc(t(text))}</span>' for kind, text in CAL_LEGEND)
+        + (f'<span>📅 {esc(t("Your appointment"))}</span>' if appt else '') + '</div>')
 
     picked = date.fromisoformat(chosen)
     status = day_status(office, picked)
-    heading = f'{picked:%A}, {picked:%B} {picked.day}' + (' · today' if picked == as_of else '')
+    heading = day_heading(picked) + (' · ' + t('today') if picked == as_of else '')
     with st.container(key='fly_cal_detail'):
         st.markdown(f'**{heading}**')
         if picked.isoformat() == appt.get('date'):
-            st.markdown('📅 Your appointment: ' + _appointment_text(task['id']))
+            st.markdown('📅 ' + t('Your appointment: {when}', when=_appointment_text(task['id'])))
         st.markdown(esc(status['detail']) + _source_tags([status['source']]),
                     unsafe_allow_html=True)
 
@@ -1195,7 +1231,7 @@ def _fact_rule_ids(task: dict, field: str, text: str) -> list[str]:
 
 
 def _step_links(task: dict, rule_id: str) -> str:
-    return ''.join(f' [Source ↗]({url})' for source in task.get('sources') or []
+    return ''.join(f' [{t("Source")} ↗]({url})' for source in task.get('sources') or []
                    if source.get('rule_id') == rule_id and (url := safe_url(source.get('url'))))
 
 
@@ -1211,12 +1247,12 @@ def _step_items(task: dict) -> list[tuple[str, str, str]]:
     # A document a step already covers (same source) is not listed twice.
     step_rules = {step['rule_id'] for step in task.get('steps') or []}
     items = [(f'flyover_doc:{task["id"]}:{doc}', 'prepare',
-              (doc if doc.lower().startswith('bring') else 'Bring: ' + doc)
+              (doc if doc.lower().startswith('bring') else t('Bring: {item}', item=doc))
               + _fact_links(task, 'required_documents', doc))
              for doc in dict.fromkeys(guide.get('required_documents') or [])
              if not set(_fact_rule_ids(task, 'required_documents', doc)) <= step_rules]
     items += [(f'flyover_step:{task["id"]}:{step["id"]}', step['kind'],
-               step['text'] + _step_links(task, step['rule_id']))
+               step_text(task['id'], step) + _step_links(task, step['rule_id']))
               for step in task.get('steps') or []]
     return items
 
@@ -1271,9 +1307,9 @@ def _calendar_button(tasks: list[dict], key: str, label: str, file_name: str) ->
         st.download_button(label, data=ics, file_name=file_name, mime='text/calendar',
                            key=key, icon=':material/calendar_add_on:', type='tertiary',
                            on_click='ignore',
-                           help='Downloads a calendar file (.ics) with a reminder the day '
+                           help=t('Downloads a calendar file (.ics) with a reminder the day '
                                 'before. Open it to add the dates to your phone or computer '
-                                'calendar. Nothing is sent anywhere.')
+                                'calendar. Nothing is sent anywhere.'))
 
 
 def _appointment_section(data: dict, task: dict) -> None:
@@ -1288,10 +1324,10 @@ def _appointment_section(data: dict, task: dict) -> None:
     with st.container(key='fly_appt_box'):
         day_col, time_col = st.columns(2)
         with day_col:
-            st.date_input('My appointment date', key=day_key, on_change=_keep_appointment,
-                          args=(task_id,), help='Only for your own planning. Nothing is booked.')
+            st.date_input(t('My appointment date'), key=day_key, on_change=_keep_appointment,
+                          args=(task_id,), help=t('Only for your own planning. Nothing is booked.'))
         with time_col:
-            st.time_input('Time (optional)', key=time_key, step=900, on_change=_keep_appointment,
+            st.time_input(t('Time (optional)'), key=time_key, step=900, on_change=_keep_appointment,
                           args=(task_id,))
         if appt.get('date'):
             day = date.fromisoformat(appt['date'])
@@ -1304,7 +1340,7 @@ def _appointment_section(data: dict, task: dict) -> None:
             with st.container(horizontal=True, vertical_alignment='center'):
                 _calendar_button([{**task, 'due': None}], f'fly_appt_ics:{task_id}',
                                  'Add this appointment to calendar', f'{task_id}-appointment.ics')
-                st.button('Clear appointment', key=f'fly_appt_clear:{task_id}', type='tertiary',
+                st.button(t('Clear appointment'), key=f'fly_appt_clear:{task_id}', type='tertiary',
                           icon=':material/close:', on_click=_clear_appointment, args=(task_id,))
 
 
@@ -1312,7 +1348,7 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
     """The task's small checklist: Prepare, Book (with the appointment date), Go and do it."""
     items = _step_items(task)
     if not items:
-        st.caption('No step-by-step guidance on file yet. Check the official page below.')
+        st.caption(t('No step-by-step guidance on file yet. Check the official page below.'))
         return
     done = _step_state(task['id'])
     docs = st.session_state.setdefault('documents_on_hand', {}).setdefault(task['id'], {})
@@ -1322,7 +1358,7 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
             group = [(key, label) for key, k, label in items if k == kind]
             if not group:
                 continue
-            st.markdown(f'{icon} **{heading}**')
+            st.markdown(f'{icon} **{t(heading)}**')
             for key, label in group:
                 is_doc = key.startswith('flyover_doc:')
                 name = key.split(':', 2)[2] if is_doc else key.rsplit(':', 1)[1]
@@ -1333,11 +1369,11 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
             if kind == 'book' and has_book:
                 _appointment_section(data, task)
         ticked, total = step_progress(task)
-        st.caption(f'{ticked} of {total} steps ticked · your own list for this session, not an '
-                   'eligibility decision.')
+        st.caption(t('{ticked} of {total} steps ticked · your own list for this session, not '
+                     'an eligibility decision.', ticked=ticked, total=total))
         if ticked == total and task['status'] in ('Ready', 'In Progress'):
-            st.success('Everything here is ticked. Is this step done?')
-            st.button('Mark as done', key='fly_steps_done', type='primary',
+            st.success(t('Everything here is ticked. Is this step done?'))
+            st.button(t('Mark as done'), key='fly_steps_done', type='primary',
                       icon=':material/check:', on_click=_set_status,
                       args=(api_url, task['id'], 'Completed'))
 
@@ -1345,19 +1381,19 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
 def _checklist(data: dict, task: dict, api_url: str) -> None:
     """One task, in the order a student uses it: what to do, what to bring, how to contact
     and book. Every fact appears once, with its source beside it."""
-    st.markdown('### ' + task['title'])
+    st.markdown('### ' + task_title(task))
     st.html(f'<div class="fly-card-meta">{_category_chip(task)}{_priority_chip(task)}'
             f'{_state_chip(task)}{_stop_extras(task)}'
             f'{_status_mark(task, "flyover_checklist_status")}</div>'
-            + _when_line(task, {t['id']: t for t in data['workflow']}, data['as_of']))
+            + _when_line(task, {item['id']: item for item in data['workflow']}, data['as_of']))
     # The shared status buttons (Mark as done, Waiting on office, Undo); the Checklist's keys.
     _status_control(data, task, api_url, 'flyover_checklist_status',
                     trailing=lambda: _calendar_button([task], 'fly_ics_checklist',
-                                                      'Add to calendar', f'{task["id"]}.ics'))
+                                                      t('Add to calendar'), f'{task["id"]}.ics'))
     guide = task.get('before_you_go') or {}
 
     with st.container(key='fly_cl_todo'):
-        st.markdown('#### What to do')
+        st.markdown(t('#### What to do'))
         if note := due_note(task, data['as_of']):
             getattr(st, note[0])(note[1] + _due_links(task))
         for blocker in task.get('blockers') or []:
@@ -1370,12 +1406,12 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
         tips = [tip for tip in dict.fromkeys(guide.get('warnings') or [])
                 if not set(_fact_rule_ids(task, 'warnings', tip)) <= step_rules]
         if tips:
-            with st.expander(f'Good to know · {len(tips)}', icon=':material/lightbulb:'):
+            with st.expander(t('Good to know · {count}', count=len(tips)), icon=':material/lightbulb:'):
                 st.markdown('\n'.join(f'- {tip}{_fact_links(task, "warnings", tip)}'
                                        for tip in tips))
 
     with st.container(key='fly_cl_contact'):
-        st.markdown('#### Contact and book')
+        st.markdown(t('#### Contact and book'))
         missing = []
         for label, field in VISIT_FACTS:
             if not (value := guide.get(field)):
@@ -1391,13 +1427,14 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
             st.link_button(action['label'], action['url'], type='primary', width='stretch')
             if action['note']:
                 st.caption(action['note'])
-        st.button('Talk to the office (phone, visit or email)', key='fly_cl_handoff',
+        st.button(t('Talk to the office (phone, visit or email)'), key='fly_cl_handoff',
                   icon=':material/record_voice_over:', on_click=go, args=('handoff', task['id']),
-                  help='Write your question in any language; get English to say or send.')
+                  help=t('Write your question in any language; get English to say or send.'))
         _office_calendar(task, data)
         if missing:
             # One quiet line for everything not on file.
-            st.caption(f'Not listed yet: {", ".join(missing)}. Ask the office.')
+            st.caption(t('Not listed yet: {items}. Ask the office.',
+                         items=', '.join(t(item) for item in missing)))
 
     _reminder_section(data, task, api_url)
 
@@ -1477,28 +1514,28 @@ def _reminder_section(data: dict, task: dict, api_url: str) -> None:
     email = (st.session_state.get('flyover_account') or {}).get('email')
     if task['status'] == 'Completed' or not email:
         return
-    st.markdown('#### Email me a reminder')
+    st.markdown(t('#### Email me a reminder'))
     today = datetime.now(PACIFIC).date()
     with st.form(f'fly_reminder_form:{task["id"]}', border=False):
         day_col, time_col = st.columns(2)
         with day_col:
-            day = st.date_input('Day', value=today + timedelta(days=1), min_value=today,
+            day = st.date_input(t('Day'), value=today + timedelta(days=1), min_value=today,
                                 max_value=today + timedelta(days=30),
                                 key=f'fly_rem_day:{task["id"]}')
         with time_col:
-            at = st.time_input('Time (Pacific)', value=time(9, 0), step=900,
+            at = st.time_input(t('Time (Pacific)'), value=time(9, 0), step=900,
                                key=f'fly_rem_time:{task["id"]}')
         consent = st.checkbox(f'Email this reminder to {masked(email)}',
                               key=f'fly_rem_ok:{task["id"]}')
-        submitted = st.form_submit_button('Schedule reminder')
-    st.caption("A nudge to act on this step. It doesn't book anything, and the demo only emails "
+        submitted = st.form_submit_button(t('Schedule reminder'))
+    st.caption(t("A nudge to act on this step. It doesn't book anything, and the demo only emails "
                'addresses the team allowed. Reminders use today’s real date and time, not the '
-               'demo’s date.')
+               'demo’s date.'))
     if submitted:
         if not consent:
-            st.error('Tick the box to agree to the email first.')
+            st.error(t('Tick the box to agree to the email first.'))
         elif day is None or at is None:
-            st.error('Choose a day and a time.')
+            st.error(t('Choose a day and a time.'))
         else:
             send_at = datetime.combine(day, at, tzinfo=PACIFIC)
             try:
@@ -1520,9 +1557,9 @@ def _reminder_section(data: dict, task: dict, api_url: str) -> None:
         with line:
             st.write(f'Reminder: {_when(reminder["send_at"])}')
         with button:
-            st.button('Cancel', key=f'fly_rem_cancel:{reminder["reminder_id"]}', type='tertiary',
+            st.button(t('Cancel'), key=f'fly_rem_cancel:{reminder["reminder_id"]}', type='tertiary',
                       on_click=_cancel_one, args=(api_url, reminder['reminder_id']))
-        st.button('Check status', key=f'fly_rem_status:{reminder["reminder_id"]}',
+        st.button(t('Check status'), key=f'fly_rem_status:{reminder["reminder_id"]}',
                   type='tertiary', on_click=_check_status, args=(api_url, reminder['reminder_id']))
         if shown := st.session_state.get('flyover_reminder_status', {}).get(
                 reminder['reminder_id']):
@@ -1551,20 +1588,20 @@ def _resolve_section(task: dict, api_url: str, where: str = '') -> None:
     `where` keeps the button's key unique when a row's Edit status shows it on the same page.
     """
     if task['status'] == 'Blocked' and task.get('next_action'):
-        st.button('Resolve blocker', key='flyover_resolve:' + task['id'] + where, on_click=_resolve,
+        st.button(t('Resolve blocker'), key='flyover_resolve:' + task['id'] + where, on_click=_resolve,
                   args=(api_url, task['id']), icon=':material/mail:',
-                  help='Marks the missing step as waiting on an office and drafts an email to send.')
+                  help=t('Marks the missing step as waiting on an office and drafts an email to send.'))
     if st.session_state.get('flyover_resolve_error') == task['id']:
-        st.error('Could not resolve this blocker. Your progress has been kept. Try again.')
+        st.error(t('Could not resolve this blocker. Your progress has been kept. Try again.'))
     email = st.session_state.get('flyover_email') or {}
     if email.get('task_id') != task['id']:
         return
     if draft := email.get('draft'):
-        st.warning('Draft email. Fill in the placeholders, review it, and send it '
-                   'yourself. Nothing has been sent.')
+        st.warning(t('Draft email. Fill in the placeholders, review it, and send it '
+                   'yourself. Nothing has been sent.'))
         st.code(f'Subject: {draft["subject"]}\n\n{draft["body"]}', language=None, wrap_lines=True)
     else:
-        st.info('The missing step is now waiting on an office. No email draft is available.')
+        st.info(t('The missing step is now waiting on an office. No email draft is available.'))
 
 
 def _pill(status: str) -> str:
@@ -1576,8 +1613,8 @@ def _pill(status: str) -> str:
 def _priority_chip(task: dict) -> str:
     """Only Required steps stand out ("Must do"); the others are a quiet word."""
     if task.get('priority') == 'Required':
-        return '<span class="gate-priority must">Must do</span>'
-    return f'<span class="fly-soft">{esc(task.get("priority") or "")}</span>'
+        return f'<span class="gate-priority must">{esc(t("Must do"))}</span>'
+    return f'<span class="fly-soft">{esc(t(task.get("priority") or ""))}</span>'
 
 
 def _category_chip(task: dict) -> str:
@@ -1586,27 +1623,28 @@ def _category_chip(task: dict) -> str:
     if category not in CATEGORIES:
         return ''
     icon, label = CATEGORIES[category]
-    return f'<span class="fly-cat {category}">{icon} {esc(label)}</span>'
+    return f'<span class="fly-cat {category}">{icon} {esc(t(label))}</span>'
 
 
 def _state_chip(task: dict) -> str:
     """A label only when the status says something: waiting on an office, or done."""
     if task['status'] == 'Completed':
-        return '<span class="fly-state done">✓ Done</span>'
+        return f'<span class="fly-state done">✓ {esc(t("Done"))}</span>'
     if task['status'] != 'In Progress' or task.get('skipped'):
         return ''
     since = (st.session_state.get(WAITING_KEY) or {}).get(task['id'])
     if since:
         day = date.fromisoformat(since)
-        return f'<span class="fly-state waiting">⏳ Waiting since {day:%b} {day.day}</span>'
-    return '<span class="fly-state waiting">⏳ Waiting on office</span>'
+        text = t('Waiting since {date}', date=short_day(day))
+        return f'<span class="fly-state waiting">⏳ {esc(text)}</span>'
+    return f'<span class="fly-state waiting">⏳ {esc(t("Waiting on office"))}</span>'
 
 
 def _status_mark(task: dict, widget: str) -> str:
     """The status in words for screen readers (the labels and buttons show it to everyone)."""
     status = task['status']
     return (f'<span class="fly-sr" data-widget="{esc(widget)}" data-status="{esc(status)}">'
-            f'Status: {esc(STATUS_LABELS.get(status, status))}</span>')
+            f'{esc(t("Status: {status}", status=t(STATUS_LABELS.get(status, status))))}</span>')
 
 
 def _days_left(task: dict, as_of: str) -> int | None:
@@ -1624,9 +1662,11 @@ def _due_badge(task: dict, as_of: str) -> str:
         return ''
     due_on = date.fromisoformat(task['due']['due_on'])
     if days < 0:
-        return f'<span class="fly-due over">Overdue · was due {due_on:%b} {due_on.day}</span>'
-    text = ('Due today' if days == 0 else 'Due tomorrow' if days == 1
-            else f'Due in {days} days' if days <= 7 else f'Due {due_on:%b} {due_on.day}')
+        text = t('Overdue · was due {date}', date=short_day(due_on))
+        return f'<span class="fly-due over">{esc(text)}</span>'
+    text = (t('Due today') if days == 0 else t('Due tomorrow') if days == 1
+            else t('Due in {days} days', days=days) if days <= 7
+            else t('Due {date}', date=short_day(due_on)))
     return f'<span class="fly-due {"soon" if days <= 7 else "later"}">{text}</span>'
 
 
@@ -1669,7 +1709,8 @@ def _source_tags(urls: list[str | None]) -> str:
     return ''.join(
         f' <a class="fly-source-tag" href="{esc(url)}" target="_blank" '
         f'rel="noopener noreferrer" title="{esc(source_label(url))}" '
-        f'aria-label="Source: {esc(source_label(url))}">Source ↗</a>' for url in links)
+        f'aria-label="{esc(t("Source"))}: {esc(source_label(url))}">{esc(t("Source"))} ↗</a>'
+        for url in links)
 
 
 def _fact_urls(task: dict, field: str, text: str) -> list[str]:
@@ -1684,7 +1725,7 @@ def _fact_urls(task: dict, field: str, text: str) -> list[str]:
 
 def _due_links(task: dict) -> str:
     rule_id = (task.get('due') or {}).get('rule_id')
-    return ''.join(f' [Source ↗]({url})' for source in task.get('sources') or []
+    return ''.join(f' [{t("Source")} ↗]({url})' for source in task.get('sources') or []
                    if source.get('rule_id') == rule_id and (url := safe_url(source.get('url'))))
 
 
@@ -1694,7 +1735,7 @@ def _fact_tags(task: dict, field: str, text: str) -> str:
 
 def _fact_links(task: dict, field: str, text: str) -> str:
     # Checkbox and alert labels support Markdown links, rather than raw HTML.
-    return ''.join(f' [Source ↗]({url})' for url in _fact_urls(task, field, text))
+    return ''.join(f' [{t("Source")} ↗]({url})' for url in _fact_urls(task, field, text))
 
 
 def _source_rows(sources: list[dict]) -> str:
@@ -1791,13 +1832,13 @@ def _checklist_page(data: dict, api_url: str) -> None:
     the route's own order (no task selector: the route is where tasks are chosen)."""
     tasks = data['workflow']
     if not tasks:
-        st.info('No workflow steps are available yet.')
+        st.info(t('No workflow steps are available yet.'))
         return
     by_id = {task['id']: task for task in tasks}
     order = [task['id'] for _, _, items in _route_groups(tasks) for task in items]
     task_id = selected_task_id(tasks)
     with st.container(key='fly_checklist'):
-        st.button('Back to your route', key='fly_cl_back', icon=':material/west:',
+        st.button(t('Back to your route'), key='fly_cl_back', icon=':material/west:',
                   type='tertiary', on_click=go, args=('workflow',))
         _checklist(data, by_id[task_id], api_url)
         index = order.index(task_id) if task_id in order else 0
@@ -1805,14 +1846,14 @@ def _checklist_page(data: dict, api_url: str) -> None:
             before, after = st.columns(2)
             if index > 0:
                 with before:
-                    st.button('Previous task', key='fly_cl_prev', icon=':material/arrow_back:',
+                    st.button(t('Previous task'), key='fly_cl_prev', icon=':material/arrow_back:',
                               on_click=_switch_checklist, args=(order[index - 1],))
-                    st.caption(by_id[order[index - 1]]['title'])
+                    st.caption(task_title(by_id[order[index - 1]]))
             if index < len(order) - 1:
                 with after:
-                    st.button('Next task', key='fly_cl_next', icon=':material/arrow_forward:',
+                    st.button(t('Next task'), key='fly_cl_next', icon=':material/arrow_forward:',
                               on_click=_switch_checklist, args=(order[index + 1],))
-                    st.caption(by_id[order[index + 1]]['title'])
+                    st.caption(task_title(by_id[order[index + 1]]))
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
         _prereq_dialog(by_id[opened], by_id)
 
@@ -1835,58 +1876,60 @@ def _keep_handoff_email() -> None:
 def _profile_page(data: dict) -> None:
     """The profile dashboard: this session's answers, progress and handoff choices."""
     profile, tasks = data['student_profile'], data['workflow']
-    st.button('Back to Workflow and readiness', key='flyover_profile_back', on_click=go,
+    st.button(t('Back to Workflow and readiness'), key='flyover_profile_back', on_click=go,
               args=('workflow',),
               icon=':material/west:', type='tertiary')
     with st.container(key='fly_profile_page'):
-        st.subheader('Your profile')
+        st.subheader(t('Your profile'))
         account = st.session_state.get('flyover_account')
-        st.caption('Signed in as ' + masked(account['email']) if account
-                   else 'Demo visitor · a sample student, no account')
+        st.caption(t('Signed in as {email}', email=masked(account['email'])) if account
+                   else t('Demo visitor · a sample student, no account'))
         arrival = date.fromisoformat(profile['arrival_date'])
         days = (date.fromisoformat(data['as_of']) - arrival).days
-        since = f'{days} days ago' if days >= 0 else f'in {-days} days'
+        since = t('{days} days ago', days=days) if days >= 0 else t('in {days} days', days=-days)
         # "3 days ago" is counted from the workflow's date, so that date is shown too.
-        facts = [('Walkthrough date', long_date(data['as_of'])),
+        facts = [('Walkthrough date', long_day(data['as_of'])),
                  ('School', profile['institution']), ('Visa type', profile['visa_type']),
-                 ('Arrival date', f'{arrival:%B} {arrival.day}, {arrival.year} · {since}'),
-                 ('Program start date', long_date(profile['program_start_date'])
-                  if profile.get('program_start_date') else 'Not given'),
-                 ('Student type', STUDENT_TYPES.get(profile.get('student_type'), 'Not given')),
-                 ('Has an SSN', 'Yes' if profile['has_ssn'] else 'No'),
-                 ('On-campus job', {True: 'Yes', False: 'No'}.get(profile.get('has_campus_job'),
-                                                                  'Not given')),
-                 ('From the DMV', DMV_GOALS.get(profile.get('dmv_goal'))),
-                 ('Enrollment term', ENROLLMENT_TERMS.get(profile.get('enrollment_term'))),
-                 ('Enrollment priority', ENROLLMENT_PRIORITIES.get(profile.get('enrollment_priority'))),
-                 ('Enrollment date', date.fromisoformat(profile['enrollment_date']).strftime('%B %d, %Y')
-                  if profile.get('enrollment_date') else 'Not given')]
+                 ('Arrival date', f'{long_day(arrival)} · {since}'),
+                 ('Program start date', long_day(profile['program_start_date'])
+                  if profile.get('program_start_date') else t('Not given')),
+                 ('Student type', t(STUDENT_TYPES.get(profile.get('student_type'), 'Not given'))),
+                 ('Has an SSN', t('Yes') if profile['has_ssn'] else t('No')),
+                 ('On-campus job', t({True: 'Yes', False: 'No'}.get(profile.get('has_campus_job'),
+                                                                    'Not given'))),
+                 ('From the DMV', t(DMV_GOALS.get(profile.get('dmv_goal')) or '')),
+                 ('Enrollment term', t(ENROLLMENT_TERMS.get(profile.get('enrollment_term')) or '')),
+                 ('Enrollment priority',
+                  t(ENROLLMENT_PRIORITIES.get(profile.get('enrollment_priority')) or '')),
+                 ('Enrollment date', long_day(profile['enrollment_date'], padded=True)
+                  if profile.get('enrollment_date') else t('Not given'))]
         st.html('<dl class="fly-facts">' + ''.join(
-            f'<dt>{esc(label)}</dt><dd>{esc(value)}</dd>' for label, value in facts) + '</dl>')
-        st.button('Edit in Profile setup', key='flyover_profile_edit', on_click=_start_editing,
+            f'<dt>{esc(t(label))}</dt><dd>{esc(value)}</dd>' for label, value in facts) + '</dl>')
+        st.button(t('Edit in Profile setup'), key='flyover_profile_edit', on_click=_start_editing,
                   icon=':material/edit:')
     with st.container(key='fly_profile_progress'):
-        st.subheader('Progress')
+        st.subheader(t('Progress'))
         columns = st.columns(4)
         for column, status in zip(columns, ('Completed', 'In Progress', 'Ready', 'Blocked'),
                                   strict=True):
-            column.metric(status, sum(task['status'] == status for task in _counted(tasks)))
+            column.metric(t(STATUS_LABELS[status]),
+                          sum(task['status'] == status for task in _counted(tasks)))
         if upcoming := active_task(tasks):
-            st.markdown(f'**Next step:** {upcoming["title"]}')
-            st.button('Open its checklist', key='flyover_profile_next', type='primary',
+            st.markdown(f'**{t("Next step:")}** {task_title(upcoming)}')
+            st.button(t('Open its checklist'), key='flyover_profile_next', type='primary',
                       on_click=go, args=('checklist', upcoming['id']))
         else:
-            st.success('Every step is completed.')
+            st.success(t('Every step is completed.'))
     with st.container(key='fly_profile_more'):
-        st.subheader('Handoffs')
+        st.subheader(t('Handoffs'))
         # Streamlit forgets a widget's value once it's off screen, so the choice is copied to
         # its own key (like Settings' toggles) and survives going back to the other pages.
-        st.toggle('Include my email in handoffs', key='flyover_handoff_email_widget',
+        st.toggle(t('Include my email in handoffs'), key='flyover_handoff_email_widget',
                   value=bool(st.session_state.get('flyover_handoff_email')),
                   on_change=_keep_handoff_email,
-                  help='Adds your email under your name in the email Flyover writes for you. '
-                       'Off by default; it never goes to the AI and nothing is sent.')
-    st.caption('Everything here lives in this browser session. Sign out (in Settings) clears it.')
+                  help=t('Adds your email under your name in the email Flyover writes for you. '
+                       'Off by default; it never goes to the AI and nothing is sent.'))
+    st.caption(t('Everything here lives in this browser session. Sign out (in Settings) clears it.'))
 
 
 # Who to talk to when a task names no office, and which suggested questions fit each task.
@@ -1906,7 +1949,7 @@ def _task_email(task: dict) -> str | None:
     guide = task.get('before_you_go') or {}
     texts = [step['text'] for step in task.get('steps') or []] + (guide.get('warnings') or []) \
         + [guide.get(f) or '' for f in ('phone', 'appointment_rules')]
-    found = next((m.group().rstrip('.') for t in texts if (m := EMAIL.search(t))), None)
+    found = next((m.group().rstrip('.') for text in texts if (m := EMAIL.search(text))), None)
     return found
 
 
@@ -1926,8 +1969,8 @@ def _load_sample(task_id: str) -> None:
     sample = handoff_ai.sample_for(task_id)
     result = dict(sample['result'])
     if result['topic_en'] == 'this step':  # the generic sample names the student's own step
-        task = next((t for t in st.session_state['flyover_data']['workflow']
-                     if t['id'] == task_id), None)
+        task = next((item for item in st.session_state['flyover_data']['workflow']
+                     if item['id'] == task_id), None)
         result['topic_en'] = f'the step "{task["title"]}"' if task else 'this step'
     st.session_state.setdefault('flyover_handoffs', {})[task_id] = {
         'message': sample['message'], 'presets': [], 'pending': [], 'note': None,
@@ -2124,9 +2167,9 @@ def render_app() -> None:
                 api_url, DEMO_PROFILE, SCENARIO_AS_OF.isoformat())
         except (requests.RequestException, ValueError):
             with panel:
-                st.caption('Airshow can answer once your workflow has loaded.')
-            st.error('Could not load your workflow. Check that the API is running and try again.')
-            st.button('Retry', key='flyover_retry')
+                st.caption(t('Airshow can answer once your workflow has loaded.'))
+            st.error(t('Could not load your workflow. Check that the API is running and try again.'))
+            st.button(t('Retry'), key='flyover_retry')
             st.stop()
     data = st.session_state['flyover_data']
     sync_profile_context(data['student_profile'])
@@ -2139,7 +2182,7 @@ def render_app() -> None:
         # While the profile is being edited, the old route is hidden: it no longer matches.
         if not st.session_state.get(EDITING_KEY):
             if data.get('is_mock'):
-                st.warning('Sample data. Do not rely on it.')
+                st.warning(t('Sample data. Do not rely on it.'))
             _workflow(data, api_url, boarding)
     else:
         _status_feedback(data, boarding)
@@ -2155,6 +2198,8 @@ def render_app() -> None:
         _scroll(target)
     _tour(page)
     with st.container(key='flyover_footer_links'):
-        st.button('Updates and credits', key='flyover_footer_updates', type='tertiary',
+        st.button(t('Updates and credits'), key='flyover_footer_updates', type='tertiary',
                   on_click=go, args=('updates',))
-    st.html('<footer class="flyover-footer">Flyover · A little preparation. A world of possibility.</footer>')
+    if note := translation_note():
+        st.caption('🌐 ' + note)
+    st.html(f'<footer class="flyover-footer">{esc(t("Flyover · A little preparation. A world of possibility."))}</footer>')
