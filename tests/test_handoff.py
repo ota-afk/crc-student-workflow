@@ -174,3 +174,26 @@ def test_reduce_motion_renders_the_flight_without_scrubbing(live):  # noqa: F811
     app.session_state['flyover_reduce_motion'] = True
     html_text = str([e.value for e in handoff_page(app).get('html')])
     assert 'fly-runway is-static' in html_text and 'animation:none' in html_text
+
+
+def test_see_an_example_plays_a_sample_conversation_without_the_api(live):  # noqa: F811
+    app = handoff_page(signed_in_app(APP))
+    before = len(live.posts())
+    app.button(key='fly_ho_sample').click().run()
+    assert not app.exception
+    assert len(live.posts()) == before  # written in advance: no API call
+    shown = ' '.join(values(app.markdown))
+    assert '我想辦 REAL ID' in shown and '只要身分證' in shown  # message, follow-up answer
+    assert any(c.startswith('Sample: this conversation was written in advance') for c in values(app.caption))
+    code = ' '.join(c.value for c in app.code)
+    assert 'my first California REAL ID card' in code and '[Your name]' in code
+    assert any('沒有社會安全號碼' in v for v in values(app.markdown))  # the translation back
+
+
+@pytest.mark.parametrize('task_id', ['task_school_checkin', 'task_dmv_id', 'task_bank_account',
+                                     'task_ssn_application', 'task_i94_retrieval'])
+def test_every_sample_has_matching_english_and_chinese_points(task_id):
+    result = handoff_ai.sample_for(task_id)['result']
+    assert len(result['points_en']) == len(result['points_back']) >= 2
+    assert all(p.isascii() for p in result['points_en'])
+    assert not any(ch.isdigit() for p in result['points_en'] for ch in p)  # no numbers, no IDs

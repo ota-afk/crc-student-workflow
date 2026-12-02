@@ -1908,6 +1908,20 @@ def _reset_handoff(task_id: str) -> None:
     st.session_state.pop(f'fly_ho_presets:{task_id}', None)
 
 
+def _load_sample(task_id: str) -> None:
+    """See an example: a conversation written in advance, shown without calling the API."""
+    sample = handoff_ai.sample_for(task_id)
+    result = dict(sample['result'])
+    if result['topic_en'] == 'this step':  # the generic sample names the student's own step
+        task = next((t for t in st.session_state['flyover_data']['workflow']
+                     if t['id'] == task_id), None)
+        result['topic_en'] = f'the step "{task["title"]}"' if task else 'this step'
+    st.session_state.setdefault('flyover_handoffs', {})[task_id] = {
+        'message': sample['message'], 'presets': [], 'pending': [], 'note': None,
+        'answers': [{'question': sample['follow_up'], 'answer': sample['answer']}],
+        'result': result}
+
+
 def _ask_handoff(api_url: str, data: dict, task: dict, office: str, text: str) -> None:
     """Send what the student wrote (a first message or an answer) and keep the reply."""
     state = _handoff_state(task['id'])
@@ -2038,6 +2052,10 @@ def _assistant(data: dict, api_url: str) -> None:
                     if state['result'].get('mode') == 'demo':
                         st.caption('AI is off in this demo (no OpenAI key), so only English '
                                    'text and the suggested questions are used.')
+                    elif state['result'].get('mode') == 'sample':
+                        st.caption('Sample: this conversation was written in advance to show '
+                                   'how Talk to the office works. Your own questions are '
+                                   'written by the AI when it is switched on.')
                     _handoff_result(data, task, office, office_name, state['result'])
         if state['result'] or state['message']:
             st.button('Start over', key='fly_ho_reset', icon=':material/restart_alt:',
@@ -2054,6 +2072,10 @@ def _assistant(data: dict, api_url: str) -> None:
                                   type='primary')):
                 _ask_handoff(api_url, data, task, office_name, '')
                 st.rerun()
+            if not state['message']:
+                st.button('See an example', key='fly_ho_sample', icon=':material/play_circle:',
+                          type='tertiary', on_click=_load_sample, args=(task['id'],),
+                          help='A sample conversation written in advance, in Chinese. No AI.')
 
 
 def render_app() -> None:
