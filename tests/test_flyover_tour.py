@@ -21,7 +21,7 @@ FLYOVER = (Path(__file__).resolve().parents[1] / 'src/student_workflow/flyover.p
 
 
 def test_every_step_has_a_selector_title_text_and_shape():
-    assert len(TOUR_STEPS) == 7
+    assert len(TOUR_STEPS) == 6  # no Go to step: the menu is gone
     for selector, title, text, shape in TOUR_STEPS:
         assert selector.startswith('.st-key-') and title and len(text) > 20
         assert shape in ('circle', 'rounded')

@@ -77,8 +77,24 @@ def profile_step_two(app: AppTest) -> AppTest:
 
 
 def go_to(app: AppTest, page: str) -> AppTest:
-    """Navigate with the header's Go to selector, as a student would."""
-    return app.selectbox(key='flyover_goto').select(page).run()
+    """Navigate the way a student does now that there is no Go to menu: the logo for the
+    route, Settings for the profile, the footer for Updates, a route stop's View checklist
+    for its task, and the task page's button for the office handoff."""
+    if page == 'workflow':
+        return app.button(key='flyover_home').click().run()
+    if page == 'profile':
+        app.button(key='flyover_settings').click().run()
+        return app.button(key='flyover_settings_profile').click().run()
+    if page == 'updates':
+        return app.button(key='flyover_footer_updates').click().run()
+    if app.session_state['flyover_page'] != 'checklist':
+        app.button(key='flyover_home').click().run()
+        if [b for b in app.button if b.key == 'flyover_profile_cancel']:
+            app.button(key='flyover_profile_cancel').click().run()
+        app.button(key='flyover_checklist').click().run()  # the selected stop's task
+    if page == 'handoff':
+        app.button(key='fly_cl_handoff').click().run()
+    return app
 
 
 def open_checklist(app: AppTest, task_id: str) -> AppTest:
@@ -129,8 +145,6 @@ def test_view_checklist_opens_the_checklist_tab_with_the_same_task(monkeypatch):
     assert not app.exception
     assert app.session_state['flyover_page'] == 'checklist'
     assert app.session_state['flyover_detail'] == chosen
-    assert len(app.button_group) == 0
-    assert app.selectbox(key='flyover_goto').value == 'checklist'
 
 
 def test_completion_keeps_the_task_and_offers_the_next_one(monkeypatch):
@@ -590,33 +604,33 @@ def test_reopening_a_prerequisite_names_the_completed_task_that_needs_it(live):
     assert status_of(app, DMV) != 'Completed'
 
 
-def test_go_to_navigates_without_duplicate_tabs_and_keeps_the_selected_task(live):
+def test_every_page_is_reachable_without_a_go_to_menu_and_keeps_the_task(live):
     app = choose(signed_in_app(APP), DMV)
-    assert [o for o in app.selectbox(key='flyover_goto').options] == [
-        'Workflow and readiness', 'Checklist', 'Alerts', 'Profile', 'Office handoff',
-        'Updates and credits']
-    assert len(app.button_group) == 0
-    go_to(app, 'profile')
-    assert not app.exception
-    assert app.selectbox(key='flyover_goto').value == 'profile'
-    for page, heading in [('handoff', 'Handoff for your visit'),
-                          ('updates', 'Updates and credits'), ('alerts', 'Alerts')]:
+    assert not [box for box in app.selectbox if box.key == 'flyover_goto']
+    for page, heading in [('profile', 'Your profile'), ('updates', 'Updates and credits')]:
         go_to(app, page)
         assert not app.exception and heading in values(app.subheader)
-        assert len(app.button_group) == 0
+    go_to(app, 'handoff')  # from the selected task's own page
+    assert not app.exception and 'Handoff for your visit' in values(app.subheader)
+    app.button(key='fly_handoff_back').click().run()
+    assert (app.session_state['flyover_page'], app.session_state['flyover_detail']) == (
+        'checklist', DMV)
     go_to(app, 'workflow')
     assert app.session_state['flyover_detail'] == DMV  # kept across every page
     assert shown_status(app) == 'Blocked'  # DMV's stop is the open one
 
 
-def test_go_to_checklist_opens_the_step_to_do_now(live):
-    from student_workflow.flyover_state import active_task
-    app = choose(signed_in_app(APP), DMV)
-    go_to(app, 'checklist')
-    assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_goto').value == 'checklist'
-    upcoming = active_task(app.session_state['flyover_data']['workflow'])
-    assert app.session_state['flyover_detail'] == upcoming['id']
+def test_old_alerts_links_land_on_the_route(live):
+    app = signed_in_app(APP)
+    app.session_state['flyover_page'] = 'alerts'
+    app.run()
+    assert not app.exception and app.session_state['flyover_page'] == 'workflow'
+
+
+def test_the_profile_bar_opens_the_profile_page(live):
+    app = signed_in_app(APP)
+    app.button(key='flyover_profile_view').click().run()
+    assert app.session_state['flyover_page'] == 'profile'
 
 
 def test_the_task_page_has_no_selector_and_pages_through_the_route(live):

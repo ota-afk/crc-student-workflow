@@ -113,13 +113,13 @@ CHAT_LIMIT = 10  # questions kept in the dropdown's history for this session
 DESTINATIONS = {
     'workflow': 'Workflow and readiness',
     'checklist': 'Checklist',
-    'alerts': 'Alerts',
     'profile': 'Profile',
     'handoff': 'Office handoff',
     'updates': 'Updates and credits',
 }
 # Older page names (saved sessions, Replay tutorial) -> the destination they now mean.
-PAGE_ALIASES = {'home': 'workflow', 'readiness': 'workflow', 'assistant': 'handoff'}
+PAGE_ALIASES = {'home': 'workflow', 'readiness': 'workflow', 'assistant': 'handoff',
+                'alerts': 'workflow'}  # Alerts' notices now live on the route
 # What POST /assistant hears as page_context (a display hint; see the contract).
 PAGE_CONTEXT = {'workflow': 'journey', 'handoff': 'airshow'}  # every other page: 'readiness'
 # Session-level state, never a widget key: the one task every page shows (flyover_detail).
@@ -153,16 +153,6 @@ def _select_task(task_id: str) -> None:
     st.session_state.pop('flyover_reopen_block', None)
 
 
-
-
-def _goto(widget: str) -> None:
-    """Navigate from the header's Go to selector. The Checklist opens on the step to do now
-    (View checklist on a route stop opens that stop's own task instead)."""
-    if chosen := st.session_state.get(widget):
-        upcoming = None
-        if chosen == 'checklist':
-            upcoming = active_task(st.session_state.get('flyover_data', {}).get('workflow') or [])
-        go(chosen, upcoming['id'] if upcoming else None)
 
 
 def selected_task_id(tasks: list[dict]) -> str | None:
@@ -209,6 +199,9 @@ def settings() -> None:
     if st.button('Your profile', key='flyover_settings_profile', icon=':material/badge:',
                  on_click=go, args=('profile',)):
         st.rerun()
+    if st.button('Updates and credits', key='flyover_settings_updates', icon=':material/info:',
+                 on_click=go, args=('updates',)):
+        st.rerun()
     if st.button('Sign out' if account else 'Leave the demo', key='flyover_sign_out',
                  on_click=sign_out):
         st.rerun()
@@ -219,17 +212,16 @@ def settings() -> None:
 def _header(page: str):
     """The sticky header. Returns the AI Help dropdown, filled once the workflow has loaded.
 
-    Order: logo, Go to, AI Help, Settings. On a phone, Go to drops to its own row so the
-    logo, AI Help and Settings stay on the first one (style.css).
+    Order: logo (back to the route), AI Help, Settings. Other pages are reached where they
+    belong: a task from its route stop, the profile from the profile bar or Settings, the
+    office handoff from a task, Updates and credits from Settings and the footer.
     """
     with st.container(key='flyover_header'):
-        brand, nav, ai, gear = st.columns([5.2, 3, 1, 1], vertical_alignment='center')
-        with brand:
+        brand, ai, gear = st.columns([7.2, 1, 1], vertical_alignment='center')
+        with brand, st.container(key='flyover_home_box'):
             st.image(logo(), width=185)
-        with nav:
-            st.session_state['flyover_goto'] = page  # always shows where the student is
-            st.selectbox('Go to', list(DESTINATIONS), key='flyover_goto',
-                         format_func=DESTINATIONS.get, on_change=_goto, args=('flyover_goto',))
+            # A see-through button over the logo (style.css), named for screen readers.
+            st.button('Back to your route', key='flyover_home', on_click=go, args=('workflow',))
         with ai:
             # A dropdown anchored under the logo (not a page jump, not a modal). Its label is the
             # accessible name; CSS shows the AI Help logo in its place.
@@ -395,6 +387,8 @@ def _profile(data: dict, api_url: str) -> None:
             with action:
                 st.button('Edit profile', key='flyover_profile_edit_open', icon=':material/edit:',
                           on_click=_start_editing)
+                st.button('View profile', key='flyover_profile_view', icon=':material/badge:',
+                          type='tertiary', on_click=go, args=('profile',))
         return
     with st.container(key='flyover_hero'):
         st.html(banner())
@@ -1204,7 +1198,9 @@ def _office_calendar(task: dict, data: dict) -> None:
                     'today' if day == as_of else '') + (
                     'appt' if day.isoformat() == appt.get('date') else '')
                 with column, st.container(key=f'fly_cal_{status["kind"]}_{flags}_{day:%Y%m%d}'):
-                    st.button(f'{day.day}  \n{status["short"] or " "}',
+                    # The day's short text is emphasis, so a phone can hide it (style.css).
+                    short = f'*{status["short"]}*' if status['short'] else ' '
+                    st.button(f'{day.day}  \n{short}',
                               key=f'fly_cal_pick:{day.isoformat()}', width='stretch',
                               on_click=_cal_pick, args=(day_key, day.isoformat()))
     st.html('<div class="fly-cal-legend">' + ''.join(
@@ -1410,6 +1406,9 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
             st.link_button(action['label'], action['url'], type='primary', width='stretch')
             if action['note']:
                 st.caption(action['note'])
+        st.button('Prepare what to say at the office', key='fly_cl_handoff',
+                  icon=':material/record_voice_over:', on_click=go, args=('handoff', task['id']),
+                  help='A short handoff for your visit, from a template. Nothing is sent.')
         _office_calendar(task, data)
         if missing:
             # One quiet line for everything not on file.
@@ -1802,20 +1801,10 @@ def _checklist_page(data: dict, api_url: str) -> None:
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
         _prereq_dialog(by_id[opened], by_id)
 
-def _alerts(data: dict) -> None:
-    """The Alerts tab. Guide Part 2 fills it with each task's notices, grouped by task."""
-    with st.container(key='fly_alerts'):
-        st.subheader('Alerts')
-        st.caption('Task notices are being collected here. Until then, each task’s notices '
-                   'are in its checklist.')
-        task_id = selected_task_id(data['workflow'])
-        if task_id:
-            st.button('Open the selected task’s checklist', key='fly_alerts_open',
-                      icon=':material/checklist:', on_click=go, args=('checklist', task_id))
-
-
 def _updates() -> None:
     """Updates and credits. Guide Part 2 adds flyover_about.py (Planned updates, Credits)."""
+    st.button('Back to your route', key='fly_updates_back', icon=':material/west:',
+              type='tertiary', on_click=go, args=('workflow',))
     with st.container(key='fly_updates'):
         st.subheader('Updates and credits')
         st.caption('Planned updates and the full credits list are on their way to this page.')
@@ -1945,6 +1934,9 @@ def _clear_handoff() -> None:
 
 
 def _assistant(data: dict, api_url: str) -> None:
+    if task_id := st.session_state.get(TASK_KEY):
+        st.button('Back to this task', key='fly_handoff_back', icon=':material/west:',
+                  type='tertiary', on_click=go, args=('checklist', task_id))
     st.html(flight_scene(static=bool(st.session_state.get('flyover_reduce_motion'))))
     with st.container(key='fly_airshow'):
         # Includes the email switch, so turning it on or off clears an older handoff.
@@ -2059,8 +2051,6 @@ def render_app() -> None:
         _status_feedback(data, boarding)
         if page == 'checklist':
             _checklist_page(data, api_url)
-        elif page == 'alerts':
-            _alerts(data)
         elif page == 'profile':
             _profile_page(data)
         elif page == 'handoff':
@@ -2070,4 +2060,7 @@ def render_app() -> None:
     if target := st.session_state.pop('flyover_scroll', None):
         _scroll(target)
     _tour(page)
+    with st.container(key='flyover_footer_links'):
+        st.button('Updates and credits', key='flyover_footer_updates', type='tertiary',
+                  on_click=go, args=('updates',))
     st.html('<footer class="flyover-footer">Flyover · A little preparation. A world of possibility.</footer>')
