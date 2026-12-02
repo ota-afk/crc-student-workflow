@@ -226,3 +226,58 @@ def match_line(office: dict, windows: list[dict], as_of) -> str:
         return (f'Your free times overlap {name}\'s published hours: {describe_windows(found)}. '
                 'Confirm before you go; this is not a booking.')
     return f'No overlap with {name}\'s published hours ({hours_summary(office)}).'
+
+
+# ---- One day on the office calendar (Checklist tab) ----
+
+def short_clock(moment: time) -> str:
+    """'8', '4:30': compact enough for a calendar cell."""
+    hour = moment.hour % 12 or 12
+    return f'{hour}' if moment.minute == 0 else f'{hour}:{moment:%M}'
+
+
+def day_status(office: dict, day) -> dict:
+    """What one calendar day shows for an office, only from what its sources say.
+
+    {'kind': 'open' | 'closed' | 'weekend' | 'unknown', 'short': cell text,
+     'detail': one or two sentences, 'source': the page that says so (or None)}.
+    A listed closure always wins. Hours count as open only on a day the source's own dates
+    cover; undated hours and days outside their period are 'unknown', never guessed.
+    """
+    day = _day(day)
+    source = office.get('source_url')
+    closed = next((c for c in office.get('closures') or [] if _day(c['date']) == day), None)
+    if closed:
+        return {'kind': 'closed', 'short': 'Closed', 'detail': closed['note'] + '.',
+                'source': closed.get('source_url') or source}
+    weekday = DAYS[day.weekday()]
+    hours = in_person_hours(office)
+    if hours is None:
+        if day.weekday() >= 5:
+            return {'kind': 'weekend', 'short': '', 'source': None,
+                    'detail': 'Weekend. This office publishes no hours.'}
+        return {'kind': 'unknown', 'short': '–', 'source': source,
+                'detail': ('This office publishes no in-person hours. Contact it to book a '
+                           'time before you go.')}
+    today = next((h for h in hours if h['day'] == weekday), None)
+    if today is None:
+        return {'kind': 'weekend', 'short': 'Closed', 'source': source,
+                'detail': f'No hours are published for {weekday}s.'}
+    span = f'{clock(today["open"])} to {clock(today["close"])}'
+    short = f'{short_clock(today["open"])}–{short_clock(today["close"])}'
+    start, end = office.get('valid_from'), office.get('valid_to')
+    if start is None and end is None:
+        return {'kind': 'unknown', 'short': short + '?', 'source': source,
+                'detail': (f'The office page shows {span} on {weekday}s, with no dates, so '
+                           'it may not apply on this day. Check the official page first.')}
+    if (start and day < _day(start)) or (end and day > _day(end)):
+        return {'kind': 'unknown', 'short': '?', 'source': source,
+                'detail': (f'Not confirmed for this day. {office.get("period_note", "")} '
+                           'Check the official page first.').replace('  ', ' ')}
+    detail = f'Open {span} (Pacific time), in person'
+    detail += f' at {office["address"]}.' if office.get('address') else '.'
+    if office['office_id'] in OTHER_SERVICE:
+        detail += ' ' + OTHER_SERVICE[office['office_id']]
+    if office.get('verification_status') != 'verified':
+        detail += " From the office's page; our team hasn't double-checked it yet."
+    return {'kind': 'open', 'short': short, 'detail': detail, 'source': source}

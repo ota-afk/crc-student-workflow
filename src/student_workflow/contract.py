@@ -82,6 +82,7 @@ class OfficeHoursWindow(BaseModel):
 class OfficeClosure(BaseModel):
     date: date
     note: str
+    source_url: str | None = None
 
 
 class TaskOffice(BaseModel):
@@ -95,6 +96,9 @@ class TaskOffice(BaseModel):
     # True = the source's dates cover the workflow's as_of; False = they don't;
     # None = the source gives no dates (current hours), so they may not match as_of.
     in_effect: bool | None = None
+    # The dates the source says these hours apply to; None = it gives none.
+    valid_from: date | None = None
+    valid_to: date | None = None
     # None = the source publishes no hours for this office.
     weekly_hours: list[OfficeHoursWindow] | None = None
     closures: list[OfficeClosure] = []

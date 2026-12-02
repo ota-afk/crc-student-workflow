@@ -925,7 +925,133 @@
       "address": null,
       "period_note": "No hours published on the office page (checked 2026-11-17).",
       "weekly_hours": null,
-      "closures": [],
+      "closures": [
+        {
+          "date": "2026-09-07",
+          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-11",
+          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-26",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-27",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-28",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-29",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-19",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-20",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-23",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-24",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-26",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-27",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-28",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-29",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-30",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-31",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-01-02",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-03",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-18",
+          "note": "Martin Luther King, Jr.'s Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-12",
+          "note": "Abraham Lincoln's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-15",
+          "note": "George Washington's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-03-31",
+          "note": "Farmworkers Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-05-31",
+          "note": "Memorial Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        }
+      ],
       "source_url": "https://crc.losrios.edu/student-resources/support-services/international-students-office",
       "evidence": "Or call (916) 691-7411 to schedule an appointment with an International Admissions Advisor.",
       "retrieved_on": "2026-11-17",
@@ -981,27 +1107,128 @@
       "closures": [
         {
           "date": "2026-09-07",
-          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)"
+          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-11",
-          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)"
+          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-26",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-27",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-28",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-29",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-19",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-20",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-23",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-24",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-26",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-27",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-28",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-29",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-30",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-31",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-01-02",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-03",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-18",
+          "note": "Martin Luther King, Jr.'s Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-12",
+          "note": "Abraham Lincoln's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-15",
+          "note": "George Washington's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-03-31",
+          "note": "Farmworkers Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-05-31",
+          "note": "Memorial Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
         }
       ],
       "source_url": "https://crc.losrios.edu/admissions/admissions-and-records-office",
@@ -1057,27 +1284,128 @@
       "closures": [
         {
           "date": "2026-09-07",
-          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)"
+          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-11",
-          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)"
+          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-26",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-27",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-28",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-29",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-19",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-20",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-23",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-24",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-26",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-27",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-28",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-29",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-30",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-31",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-01-02",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-03",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-18",
+          "note": "Martin Luther King, Jr.'s Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-12",
+          "note": "Abraham Lincoln's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-15",
+          "note": "George Washington's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-03-31",
+          "note": "Farmworkers Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-05-31",
+          "note": "Memorial Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
         }
       ],
       "source_url": "https://crc.losrios.edu/student-resources/support-services/business-services",
@@ -1132,12 +1460,34 @@
       ],
       "closures": [
         {
+          "date": "2026-09-07",
+          "note": "Labor Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-11-11",
+          "note": "Veterans Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
           "date": "2026-11-26",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         },
         {
           "date": "2026-11-27",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Christmas Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         }
       ],
       "source_url": "https://www.dmv.ca.gov/portal/field-office/sacramento-south/",
@@ -1192,12 +1542,34 @@
       ],
       "closures": [
         {
+          "date": "2026-09-07",
+          "note": "Labor Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-11-11",
+          "note": "Veterans Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
           "date": "2026-11-26",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         },
         {
           "date": "2026-11-27",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Christmas Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         }
       ],
       "source_url": "https://www.dmv.ca.gov/portal/field-office/sacramento/",

@@ -508,16 +508,19 @@ def test_email_joins_the_handoff_only_when_switched_on(live):
     assert 'student@example.com' not in str(live.calls)  # still never sent to the API
 
 
-def test_checklist_lists_the_tasks_offices_with_their_hours(live):
+def test_checklist_has_a_calendar_for_each_of_the_tasks_offices(live):
     app = open_checklist(signed_in_app(APP), DMV)
     shown = values(app.markdown)
-    assert '#### Office hours' in shown
+    assert '#### Office calendar' in shown
     assert any(v.startswith('**California DMV, Sacramento South**') and 'fly-source-tag' in v
                for v in shown)
-    assert 'California DMV, Sacramento South' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert 'California DMV, Sacramento (Broadway)' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert ('Mon–Tue 8:00 AM–5:00 PM · Wed 9:00 AM–5:00 PM · Thu–Fri 8:00 AM–5:00 PM '
-            '(Pacific time)') in shown
+    picker = app.get('button_group')[0]
+    assert picker.options and len(picker.options) == 2
+    # DMV's holiday list closes every office on Labor Day.
+    app.button(key='fly_cal_next').click().run()
+    app.button(key='fly_cal_pick:2026-09-07').click().run()
+    shown = values(app.markdown)
+    assert any(v.startswith('Labor Day (DMV holidays') and 'portal/holidays/' in v for v in shown)
 
 
 def test_phone_links_to_its_exact_official_source_without_a_separate_panel(live):
@@ -560,14 +563,12 @@ def test_source_links_match_the_field_and_text_and_reject_unsafe_urls():
 
 def test_an_office_without_hours_says_so_and_links_its_page(live):
     app = open_checklist(signed_in_app(APP), 'task_school_checkin')
-    assert '**No hours published**' in values(app.markdown)  # International Students Office
-    assert 'CRC International Students Office' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert ('The office publishes no in-person hours we can use. Check the official office '
-            'page before visiting.') in values(app.caption)
-    # Admissions & Records is its own record, with its own source.
-    assert any(v.startswith('**CRC Admissions and Records Office**') for v in values(app.markdown))
-    assert 'CRC Admissions and Records Office' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert not any('(Pacific time)' in v for v in values(app.markdown) if 'No hours' in v)
+    shown = values(app.markdown)
+    # The International Students Office comes first and publishes no hours.
+    assert any(v.startswith('**CRC International Students Office**') and 'fly-source-tag' in v
+               for v in shown)
+    assert any(v.startswith('This office publishes no in-person hours.') for v in shown)
+    assert not any('(Pacific time)' in v for v in shown if 'no in-person hours' in v)
 
 
 @pytest.mark.parametrize(('url', 'label'), [

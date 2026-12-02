@@ -238,6 +238,9 @@ class Closure(BaseModel):
 
     date: date
     note: str = Field(min_length=1)
+    # The page that lists this closure, when it isn't the office's own page (an academic
+    # calendar, DMV's holiday list). None = the office's source_url.
+    source_url: str | None = None
 
 
 class Office(BaseModel):

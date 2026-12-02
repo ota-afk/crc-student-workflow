@@ -113,15 +113,15 @@ def test_actions_chat_and_profile_changes_all_keep_the_scenario_date(live):
     assert app.session_state['flyover_data']['as_of'] == SCENARIO
 
 
-def test_august_dmv_checklist_links_the_office_without_a_november_time(live):
+def test_august_dmv_calendar_links_the_office_without_a_november_time(live):
     app = checklist(demo(), DMV)
     shown = values(app.markdown)
-    assert "**Hours for this date aren't confirmed** (August 14, 2026)." in shown
+    # The calendar opens on the demo's date; DMV's hours are undated, so not confirmed.
+    assert '**Friday, August 14 · today**' in shown
+    detail = next(v for v in shown if v.startswith('The office page shows 8:00 AM to 5:00 PM'))
+    assert 'may not apply on this day' in detail
     assert any('href="https://www.dmv.ca.gov/portal/field-office/sacramento-south/"' in value
                and 'fly-source-tag' in value for value in shown)
-    captions = values(app.caption)
-    assert any(c.startswith('The published hours have no date range, so they may not apply '
-                            'on August 14, 2026.') for c in captions)
 
 
 def test_august_dmv_notice_and_checklist_suggest_no_time_for_free_times(live):

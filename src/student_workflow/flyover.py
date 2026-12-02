@@ -1,5 +1,6 @@
 """Flyover: page 1 (profile + one-step workflow) and page 2 (readiness, take-off, Airshow)."""
 
+import calendar
 import html
 import json
 import os
@@ -18,6 +19,7 @@ from .flyover_appointments import (
     HOURS_NOT_CONFIRMED,
     NO_HOURS_NOTE,
     TIMEZONE_LABEL,
+    day_status,
     describe_windows,
     first_with_guidance,
     hours_summary,
@@ -1117,6 +1119,100 @@ def _registration_info(task: dict) -> None:
         st.caption(f'[{label}]({url})')
 
 
+# The months each semester covers on the office calendar, and its name.
+SEMESTERS = {'fall_2026': ('Fall 2026', [(2026, month) for month in range(8, 13)]),
+             'spring_2027': ('Spring 2027', [(2027, month) for month in range(1, 6)])}
+CAL_LEGEND = (('open', 'Open'), ('closed', 'Holiday or closed'), ('weekend', 'Weekend'),
+              ('unknown', 'Not confirmed'))
+
+
+def _semester(profile: dict, as_of: str) -> str:
+    """The student's term from Profile setup; with none, the term the workflow's date is in."""
+    term = profile.get('enrollment_term')
+    if term in SEMESTERS:
+        return term
+    return 'spring_2027' if date.fromisoformat(as_of) >= date(2027, 1, 1) else 'fall_2026'
+
+
+def _cal_pick(key: str, value) -> None:
+    st.session_state[key] = value
+
+
+def _office_calendar(task: dict, data: dict) -> None:
+    """A month of one office's days for the student's semester: open, holiday, weekend or not
+    confirmed, from the office's own sources. Pick a day to see its hours or the reason."""
+    offices = task.get('offices') or []
+    if not offices:
+        return
+    st.markdown('#### Office calendar')
+    by_id = {office['office_id']: office for office in offices}
+    pick_key = f'fly_cal_office:{task["id"]}'
+    if len(offices) > 1:
+        office_id = st.segmented_control(
+            'Office', list(by_id), format_func=lambda key: by_id[key]['name'], key=pick_key,
+            default=offices[0]['office_id'], label_visibility='collapsed') or offices[0]['office_id']
+    else:
+        office_id = offices[0]['office_id']
+    office = by_id[office_id]
+    st.markdown(f'**{office["name"]}**' + _source_tags([office.get('source_url')]),
+                unsafe_allow_html=True)
+    if office.get('address'):
+        st.caption(office['address'])
+
+    as_of = date.fromisoformat(data['as_of'])
+    label, months = SEMESTERS[_semester(data['student_profile'], data['as_of'])]
+    month_key = f'fly_cal_month:{task["id"]}'
+    if st.session_state.get(month_key) not in range(len(months)):
+        here = (as_of.year, as_of.month)
+        st.session_state[month_key] = months.index(here) if here in months else 0
+    index = st.session_state[month_key]
+    year, month = months[index]
+    with st.container(key='fly_cal_nav'):
+        back, title, ahead = st.columns([1, 4, 1], vertical_alignment='center')
+        with back:
+            st.button('Previous month', key='fly_cal_prev', icon=':material/chevron_left:',
+                      type='tertiary', disabled=index == 0,
+                      on_click=_cal_pick, args=(month_key, index - 1))
+        with title:
+            st.html(f'<div class="fly-cal-title">{calendar.month_name[month]} {year} · '
+                    f'{esc(label)}</div>')
+        with ahead:
+            st.button('Next month', key='fly_cal_next', icon=':material/chevron_right:',
+                      type='tertiary', disabled=index == len(months) - 1,
+                      on_click=_cal_pick, args=(month_key, index + 1))
+
+    day_key = f'fly_cal_day:{task["id"]}'
+    chosen = st.session_state.get(day_key)
+    if not chosen or date.fromisoformat(chosen).month != month:
+        chosen = (as_of if (as_of.year, as_of.month) == (year, month)
+                  else date(year, month, 1)).isoformat()
+    with st.container(key='fly_cal_grid'):
+        st.html('<div class="fly-cal-head">' + ''.join(
+            f'<span>{name}</span>' for name in ('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'))
+            + '</div>')
+        for week in calendar.Calendar(firstweekday=6).monthdatescalendar(year, month):
+            for column, day in zip(st.columns(7, gap='xxsmall'), week, strict=True):
+                if day.month != month:
+                    continue
+                status = day_status(office, day)
+                flags = ('sel' if day.isoformat() == chosen else 'day') + (
+                    'today' if day == as_of else '')
+                with column, st.container(key=f'fly_cal_{status["kind"]}_{flags}_{day:%Y%m%d}'):
+                    st.button(f'{day.day}  \n{status["short"] or " "}',
+                              key=f'fly_cal_pick:{day.isoformat()}', width='stretch',
+                              on_click=_cal_pick, args=(day_key, day.isoformat()))
+    st.html('<div class="fly-cal-legend">' + ''.join(
+        f'<span><i class="sw {kind}"></i>{text}</span>' for kind, text in CAL_LEGEND) + '</div>')
+
+    picked = date.fromisoformat(chosen)
+    status = day_status(office, picked)
+    heading = f'{picked:%A}, {picked:%B} {picked.day}' + (' · today' if picked == as_of else '')
+    with st.container(key='fly_cal_detail'):
+        st.markdown(f'**{heading}**')
+        st.markdown(esc(status['detail']) + _source_tags([status['source']]),
+                    unsafe_allow_html=True)
+
+
 def _checklist(data: dict, task: dict, api_url: str) -> None:
     """One task, in the order a student uses it: what to do, what to bring, how to contact
     and book. Every fact appears once, with its source beside it."""
@@ -1179,7 +1275,7 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
             st.link_button(action['label'], action['url'], type='primary', width='stretch')
             if action['note']:
                 st.caption(action['note'])
-        _office_hours(task, data['as_of'])
+        _office_calendar(task, data)
         if missing:
             # One quiet line for everything not on file.
             st.caption(f'Not listed yet: {", ".join(missing)}. Ask the office.')

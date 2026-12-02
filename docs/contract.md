@@ -782,12 +782,13 @@ task may name its offices (`"offices": ["crc_admissions_records"]`). An office:
 | `valid_from`, `valid_to` | The dates the source gives for these hours; both null = undated (current hours). |
 | `period_note` | In words, which period the hours are for. |
 | `weekly_hours` | `[{day, open, close, mode, appointment}]`; null = the source publishes no hours. `open` < `close`; `mode` is `in_person`, `phone` or `virtual`; `appointment` is `required`, `walk_in`, `either` or `unknown` (unknown unless the source says). |
-| `closures` | `[{date, note}]` from the source. |
+| `closures` | `[{date, note, source_url}]`. `source_url` names the page that lists the closure (an academic calendar, DMV's holiday list); null = the office's own `source_url`. |
 | `source_url`, `evidence`, `retrieved_on` | Where the hours come from, the source's exact words, and when they were read. |
 | `verification_status`, `checked_by`, `second_checker`, `second_check_date` | As for rules; `verified` requires a second checker. |
 | `notes` | Anything the checker needs to know. |
 
-The response gives each task `offices: [TaskOffice]` with the same facts (no checker names) plus
+The response gives each task `offices: [TaskOffice]` with the same facts (no checker names,
+`valid_from` and `valid_to` included, so a client can tell which days the hours cover) plus
 `in_effect`: `true` when the source's dates cover the workflow's `as_of`, `false` when they
 don't, `null` when the source gave no dates. `[]` means no office was researched for the task,
 not "no office needed". Times serialize as `HH:MM:SS`.
@@ -1027,6 +1028,9 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-02, hayley/profile-improvements (local): office `closures` may carry `source_url`;
+  `TaskOffice` now includes `valid_from` and `valid_to`. Additive.
 
 - 2026-12-01, hayley/profile-improvements (local): `skipped_tasks` on the profiles and
   `skipped` on each task. Additive.

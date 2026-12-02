@@ -340,7 +340,7 @@ def _office(office: Office, as_of: date) -> TaskOffice:
         **office.model_dump(include={
             "office_id", "name", "address", "timezone", "period_note", "weekly_hours",
             "closures", "source_url", "evidence", "retrieved_on", "verification_status",
-            "notes",
+            "notes", "valid_from", "valid_to",
         }),
         in_effect=in_effect,
     )

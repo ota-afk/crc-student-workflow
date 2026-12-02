@@ -230,3 +230,30 @@ Things the second checker should look at:
   recorded rather than guessed.
 - Study in the States' wording is a suggestion (“waiting 10 days”); Flyover shows it as a wait
   before the step unlocks, like the other timing rules.
+
+## Office holidays for the calendar — December 2, 2026
+
+Added so the Checklist tab's office calendar can mark closed days. Each closure stores the page
+it comes from (`closures[].source_url`). The offices stay `needs_verification`.
+
+**CRC (International Students Office, Admissions and Records, Business Services).**
+Fall 2026 (https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar),
+introduced as “No classes will be held and offices will be closed on the following days”:
+Labor Day Sep 7; Veterans Day Nov 11; Thanksgiving Recess Nov 26–29; Winter Recess Dec 18, 2026
+to Jan 3, 2027, except that “offices are open December 18, 21, and 22” (so the closures are
+Dec 19–20 and Dec 23 to Jan 3).
+Spring 2027 (https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar),
+introduced as “Classes will not be held and offices will be closed in observance of the following
+holidays”: New Year's Day Jan 1; Martin Luther King, Jr.'s Birthday Jan 18; Abraham Lincoln's
+Birthday Feb 12; George Washington's Birthday Feb 15; Farmworkers Day Mar 31; Memorial Day May 31.
+Spring Recess (Mar 15–21) is not a closure: offices stay open Mar 15–19.
+
+**DMV (Sacramento South, Sacramento Broadway).** https://www.dmv.ca.gov/portal/holidays/
+(“All DMV offices are closed on the following days”): Labor Day Sep 7; Veterans Day Nov 11;
+Thanksgiving Nov 26–27; Christmas Day Dec 25; New Year's Day Jan 1, 2027. DMV's 2027 list after
+January 1 was not published when checked.
+
+Things the second checker should look at:
+- The quotes were read through a page summary; confirm the exact wording and dates.
+- The DMV offices' weekly hours are still undated, so the calendar shows those weekdays as
+  “not confirmed”; only the holidays are marked as definite closures.

@@ -520,3 +520,33 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   border:1px solid var(--flyover-line); border-radius:20px; padding:18px 22px; margin-top:14px; }
 .st-key-fly_cl_todo h4, .st-key-fly_cl_bring h4, .st-key-fly_cl_contact h4 { color:var(--flyover-deep); padding-top:0; }
 .st-key-fly_cl_todo li { margin-bottom:6px; }
+
+/* ---- Office calendar: one month of the semester, a colour per kind of day ---- */
+.fly-cal-title { text-align:center; font-weight:800; color:var(--flyover-ink); }
+.st-key-fly_cal_nav [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
+.st-key-fly_cal_nav button p { font-size:0; }
+.st-key-fly_cal_nav button [data-testid="stIconMaterial"] { font-size:1.4rem; }
+.fly-cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; color:var(--flyover-soft);
+  font-size:.8rem; font-weight:800; text-align:center; }
+.st-key-fly_cal_grid > [data-testid="stVerticalBlock"] { gap:4px; }
+.st-key-fly_cal_grid [data-testid="stHorizontalBlock"] { flex-wrap:nowrap!important; gap:4px!important; }
+.st-key-fly_cal_grid [data-testid="stColumn"] { min-width:0!important; width:auto!important; flex:1 1 0!important; }
+[class*="st-key-fly_cal_"][class*="_2026"], [class*="st-key-fly_cal_"][class*="_2027"] { width:100%; }
+[class*="st-key-fly_cal_open_"] button, [class*="st-key-fly_cal_closed_"] button,
+[class*="st-key-fly_cal_weekend_"] button, [class*="st-key-fly_cal_unknown_"] button {
+  min-height:52px; padding:4px 6px; border-radius:10px; justify-content:flex-start; align-items:flex-start; text-align:left; }
+[class*="st-key-fly_cal_"] button p { font-size:.8rem; line-height:1.25; white-space:pre-line; text-align:left; }
+[class*="st-key-fly_cal_open_"] button { background:#E4EFE7; border-color:#9CC2A9; color:#2F513F; }
+[class*="st-key-fly_cal_closed_"] button { background:#F6DDD3; border-color:#E2A58E; color:#8F3B24; }
+[class*="st-key-fly_cal_weekend_"] button { background:#EEF0F2; border-color:#DADDE1; color:#57616C; }
+[class*="st-key-fly_cal_unknown_"] button { background:#FBEBC8; border-color:#E8C178; color:#6B4A0E; }
+[class*="st-key-fly_cal_"][class*="_sel"] button { outline:2px solid var(--flyover-ink); outline-offset:1px; }
+[class*="st-key-fly_cal_"][class*="today_"] button p { text-decoration:underline; font-weight:800; }
+.fly-cal-legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; font-size:.82rem; color:var(--flyover-soft); }
+.fly-cal-legend span { display:inline-flex; align-items:center; gap:6px; }
+.fly-cal-legend .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.fly-cal-legend .sw.open { background:#E4EFE7; border:1px solid #9CC2A9; }
+.fly-cal-legend .sw.closed { background:#F6DDD3; border:1px solid #E2A58E; }
+.fly-cal-legend .sw.weekend { background:#EEF0F2; border:1px solid #DADDE1; }
+.fly-cal-legend .sw.unknown { background:#FBEBC8; border:1px solid #E8C178; }
+.st-key-fly_cal_detail { margin-top:10px; padding:12px 16px; border-radius:14px; background:#F7F4EF; }
