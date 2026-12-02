@@ -122,6 +122,7 @@ def test_only_the_selected_terms_payment_rule_is_cited():
     assert [source.rule_id for source in fee.sources] == [
         'rule_crc_spring_2027_payment_deadline',
         'rule_crc_spring_2027_registration_priorities',
+        'rule_crc_fee_payment_methods',  # cited by the task's "how to pay" steps
     ]
 
 
@@ -184,6 +185,7 @@ def test_fall_profile_does_not_receive_spring_registration_periods(priority):
     assert '20260517094536' in fee.registration_window.source_url
     assert [source.rule_id for source in fee.sources] == [
         'rule_crc_fall_2026_payment_deadline', 'rule_crc_fall_2026_registration_timeline',
+        'rule_crc_fee_payment_methods',  # cited by the task's "how to pay" steps
     ]
 
 

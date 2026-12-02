@@ -257,3 +257,21 @@ Things the second checker should look at:
 - The quotes were read through a page summary; confirm the exact wording and dates.
 - The DMV offices' weekly hours are still undated, so the calendar shows those weekdays as
   “not confirmed”; only the holidays are marked as definite closures.
+
+## Task steps — December 2, 2026
+
+Every task now has 2 to 6 small steps (`steps` in data/rules/rules.json), each citing a rule.
+Most cite rules that were already on file. Three rules are new, all `needs_verification`:
+
+| Rule | Used for | Source | Evidence |
+| --- | --- | --- | --- |
+| `rule_crc_entry_documents` | Check-in: bring passport, F-1 visa, I-20 (and I-94) | https://crc.losrios.edu/student-resources/support-services/international-students-office | “When you enter the U.S., you will need to have:” |
+| `rule_crc_fee_payment_methods` | Tuition: eServices, Business Services, payment plan ($15 a semester) | https://crc.losrios.edu/admissions/financial-aid-and-fees/tuition-and-fees/fee-payment-deadlines | “Online through eServices with a credit card.” |
+| `rule_dmv_instruction_permit` | Driver's license: application, office visit, fee, vision and knowledge tests | https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/instruction-permits/ | “There are multiple choice questions based on the California Driver's Handbook, and a passing score is 80%.” |
+
+Things the second checker should look at:
+- Each step's wording against its cited page (the steps paraphrase the sources).
+- The quotes above were read through a page summary; confirm the exact wording.
+- CRC's page lists passport, F-1 visa and I-20 for entering the U.S.; it does not publish a
+  separate check-in document list. The check-in step adds the I-94 because the same page says
+  the port of entry admits students on the I-20 and I-94.

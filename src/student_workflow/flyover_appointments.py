@@ -281,3 +281,23 @@ def day_status(office: dict, day) -> dict:
     if office.get('verification_status') != 'verified':
         detail += " From the office's page; our team hasn't double-checked it yet."
     return {'kind': 'open', 'short': short, 'detail': detail, 'source': source}
+
+
+def appointment_check(office: dict, day, at: time | None = None) -> tuple[str, str] | None:
+    """('warning' | 'info', text) when a planned visit may not work at this office; None = the
+    office's sources show it open then. Only what day_status knows; never a guess."""
+    day = _day(day)
+    status = day_status(office, day)
+    when = f'{day:%a, %b} {day.day}'
+    if status['kind'] in ('closed', 'weekend'):
+        return 'warning', f'{office["name"]} is closed on {when}. {status["detail"]}'
+    if status['kind'] == 'unknown':
+        return 'info', (f'{office["name"]}: hours on {when} aren’t confirmed. Check the official '
+                        'page before you go.')
+    if at is not None:
+        hours = next(h for h in in_person_hours(office) if h['day'] == DAYS[day.weekday()])
+        if not hours['open'] <= at < hours['close']:
+            return 'warning', (f'{office["name"]} is open {clock(hours["open"])} to '
+                               f'{clock(hours["close"])} on {when}, so {clock(at)} is outside '
+                               'its hours.')
+    return None

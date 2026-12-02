@@ -132,6 +132,16 @@ class RegistrationWindow(BaseModel):
     verification_status: Literal['verified', 'needs_verification']
 
 
+class TaskStep(BaseModel):
+    """One small step of a task: what to prepare, book or do, with the rule it comes from."""
+
+    id: str
+    kind: Literal['prepare', 'book', 'do']
+    text: str
+    rule_id: str
+    verification_status: Literal['verified', 'needs_verification']
+
+
 class Task(BaseModel):
     id: str
     title: str
@@ -148,6 +158,8 @@ class Task(BaseModel):
     # None = no deadline applies (or the task is completed).
     due: TaskDue | None = None
     registration_window: RegistrationWindow | None = None
+    # The task's small steps, in order; [] = none on file for this student's school.
+    steps: list[TaskStep] = []
     # True = the student left this step out (profile.skipped_tasks). Its status is still
     # worked out, so adding it back shows the right one; progress does not count it.
     skipped: bool = False

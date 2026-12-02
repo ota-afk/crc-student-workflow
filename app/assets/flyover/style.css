@@ -541,7 +541,7 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 [class*="st-key-fly_cal_weekend_"] button { background:#EEF0F2; border-color:#DADDE1; color:#57616C; }
 [class*="st-key-fly_cal_unknown_"] button { background:#FBEBC8; border-color:#E8C178; color:#6B4A0E; }
 [class*="st-key-fly_cal_"][class*="_sel"] button { outline:2px solid var(--flyover-ink); outline-offset:1px; }
-[class*="st-key-fly_cal_"][class*="today_"] button p { text-decoration:underline; font-weight:800; }
+[class*="st-key-fly_cal_"][class*="today"] button p { text-decoration:underline; font-weight:800; }
 .fly-cal-legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; font-size:.82rem; color:var(--flyover-soft); }
 .fly-cal-legend span { display:inline-flex; align-items:center; gap:6px; }
 .fly-cal-legend .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
@@ -550,3 +550,10 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .fly-cal-legend .sw.weekend { background:#EEF0F2; border:1px solid #DADDE1; }
 .fly-cal-legend .sw.unknown { background:#FBEBC8; border:1px solid #E8C178; }
 .st-key-fly_cal_detail { margin-top:10px; padding:12px 16px; border-radius:14px; background:#F7F4EF; }
+
+/* ---- Small steps inside a task, and the student's own appointment ---- */
+.st-key-fly_cl_steps [data-testid="stCheckbox"] label p { font-size:.95rem; }
+.st-key-fly_appt_box { margin:2px 0 8px 28px; padding:10px 14px; border-radius:14px; background:#F7F4EF; }
+.fly-appt { display:inline-block; padding:3px 10px; border-radius:99px; background:#E4E5F0; color:#464B78; font-size:.82rem; font-weight:800; }
+[class*="st-key-fly_cal_"][class*="appt_"] button::after { content:"📅"; position:absolute; right:6px; bottom:4px; font-size:.8rem; }
+[class*="st-key-fly_cal_"][class*="appt_"] button { position:relative; box-shadow:inset 0 0 0 2px #777DA7; }

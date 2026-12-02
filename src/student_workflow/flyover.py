@@ -19,6 +19,8 @@ from .flyover_appointments import (
     HOURS_NOT_CONFIRMED,
     NO_HOURS_NOTE,
     TIMEZONE_LABEL,
+    appointment_check,
+    clock,
     day_status,
     describe_windows,
     first_with_guidance,
@@ -888,6 +890,17 @@ SKIP_HELP = ('Leave this step out of your route and progress. Only Recommended a
              'steps can be skipped. You can add it back from the bottom of your route.')
 
 
+def _stop_extras(task: dict) -> str:
+    """Small-step progress and the student's appointment, as chips beside a stop."""
+    chips = ''
+    ticked, total = step_progress(task)
+    if total and task['status'] != 'Completed':
+        chips += f'<span class="fly-soft">{ticked}/{total} steps</span>'
+    if (appt := _appointment_text(task['id'])) and task['status'] != 'Completed':
+        chips += f'<span class="fly-appt">📅 {esc(appt)}</span>'
+    return chips
+
+
 def _stop_hint(task: dict, by_id: dict, badge: str) -> str:
     """The one line of status under a collapsed stop, in the student's words."""
     if task['status'] == 'Completed':
@@ -932,7 +945,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                 hint = _stop_hint(task, by_id, badge)
                 st.html(f'<div class="fly-stop" {marker}>'
                         f'<div><b>{esc(task["title"])}</b><div class="meta">'
-                        f'{_priority_chip(task)}{badge}'
+                        f'{_priority_chip(task)}{badge}{_stop_extras(task)}'
                         + (f'<span class="hint">{esc(hint)}</span>' if hint else '')
                         + '</div></div></div>')
             with action:
@@ -949,7 +962,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                 st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
                         + _board(task['title'], changing)
                         + f'<div class="fly-gate-meta">{_priority_chip(task)}'
-                        + f'{_due_badge(task, data["as_of"])}</div>')
+                        + f'{_due_badge(task, data["as_of"])}{_stop_extras(task)}</div>')
             with status_col:
                 _status_control(data, task, api_url, 'flyover_status')
             with action_col:
@@ -1190,6 +1203,7 @@ def _office_calendar(task: dict, data: dict) -> None:
                       on_click=_cal_pick, args=(month_key, index + 1))
 
     day_key = f'fly_cal_day:{task["id"]}'
+    appt = _appointment(task['id']) or {}
     chosen = st.session_state.get(day_key)
     if not chosen or date.fromisoformat(chosen).month != month:
         chosen = (as_of if (as_of.year, as_of.month) == (year, month)
@@ -1204,21 +1218,165 @@ def _office_calendar(task: dict, data: dict) -> None:
                     continue
                 status = day_status(office, day)
                 flags = ('sel' if day.isoformat() == chosen else 'day') + (
-                    'today' if day == as_of else '')
+                    'today' if day == as_of else '') + (
+                    'appt' if day.isoformat() == appt.get('date') else '')
                 with column, st.container(key=f'fly_cal_{status["kind"]}_{flags}_{day:%Y%m%d}'):
                     st.button(f'{day.day}  \n{status["short"] or " "}',
                               key=f'fly_cal_pick:{day.isoformat()}', width='stretch',
                               on_click=_cal_pick, args=(day_key, day.isoformat()))
     st.html('<div class="fly-cal-legend">' + ''.join(
-        f'<span><i class="sw {kind}"></i>{text}</span>' for kind, text in CAL_LEGEND) + '</div>')
+        f'<span><i class="sw {kind}"></i>{text}</span>' for kind, text in CAL_LEGEND)
+        + ('<span>📅 Your appointment</span>' if appt else '') + '</div>')
 
     picked = date.fromisoformat(chosen)
     status = day_status(office, picked)
     heading = f'{picked:%A}, {picked:%B} {picked.day}' + (' · today' if picked == as_of else '')
     with st.container(key='fly_cal_detail'):
         st.markdown(f'**{heading}**')
+        if picked.isoformat() == appt.get('date'):
+            st.markdown('📅 Your appointment: ' + _appointment_text(task['id']))
         st.markdown(esc(status['detail']) + _source_tags([status['source']]),
                     unsafe_allow_html=True)
+
+
+STEP_GROUPS = (('prepare', 'Prepare', ':material/inventory_2:'),
+               ('book', 'Book', ':material/event:'), ('do', 'Go and do it', ':material/check_circle:'))
+
+
+def _fact_rule_ids(task: dict, field: str, text: str) -> list[str]:
+    guide = task.get('before_you_go') or {}
+    return [c['rule_id'] for c in guide.get('citations') or []
+            if c.get('field') == field and c.get('text') == text]
+
+
+def _step_links(task: dict, rule_id: str) -> str:
+    return ''.join(f' [Source ↗]({url})' for source in task.get('sources') or []
+                   if source.get('rule_id') == rule_id and (url := safe_url(source.get('url'))))
+
+
+def _step_state(task_id: str) -> dict:
+    """{step id: ticked?} for one task, kept for this session (like documents on hand)."""
+    return st.session_state.setdefault('steps_done', {}).setdefault(task_id, {})
+
+
+def _step_items(task: dict) -> list[tuple[str, str, str]]:
+    """(key, kind, label) for every tickable item: the task's steps, and its documents as
+    Prepare items, so "what to bring" lives in the same list."""
+    guide = task.get('before_you_go') or {}
+    # A document a step already covers (same source) is not listed twice.
+    step_rules = {step['rule_id'] for step in task.get('steps') or []}
+    items = [(f'flyover_doc:{task["id"]}:{doc}', 'prepare',
+              (doc if doc.lower().startswith('bring') else 'Bring: ' + doc)
+              + _fact_links(task, 'required_documents', doc))
+             for doc in dict.fromkeys(guide.get('required_documents') or [])
+             if not set(_fact_rule_ids(task, 'required_documents', doc)) <= step_rules]
+    items += [(f'flyover_step:{task["id"]}:{step["id"]}', step['kind'],
+               step['text'] + _step_links(task, step['rule_id']))
+              for step in task.get('steps') or []]
+    return items
+
+
+def step_progress(task: dict) -> tuple[int, int]:
+    """(ticked, total) small steps for a task in this session."""
+    done = _step_state(task['id'])
+    docs = st.session_state.get('documents_on_hand', {}).get(task['id'], {})
+    items = _step_items(task)
+    ticked = sum(bool(docs.get(key.split(':', 2)[2]) if key.startswith('flyover_doc:')
+                      else done.get(key.rsplit(':', 1)[1])) for key, _, _ in items)
+    return ticked, len(items)
+
+
+def _appointment(task_id: str) -> dict | None:
+    return st.session_state.get('appointments', {}).get(task_id)
+
+
+def _appointment_text(task_id: str) -> str:
+    """'Aug 20, 10:00 AM' for a recorded appointment; '' = none."""
+    if not (appt := _appointment(task_id)):
+        return ''
+    day = date.fromisoformat(appt['date'])
+    at = f', {clock(time.fromisoformat(appt["time"]))}' if appt.get('time') else ''
+    return f'{day:%b} {day.day}{at}'
+
+
+def _keep_appointment(task_id: str) -> None:
+    day = st.session_state.get(f'fly_appt_day:{task_id}')
+    at = st.session_state.get(f'fly_appt_time:{task_id}')
+    appointments = st.session_state.setdefault('appointments', {})
+    if day is None:
+        appointments.pop(task_id, None)
+    else:
+        appointments[task_id] = {'date': day.isoformat(),
+                                 'time': at.strftime('%H:%M') if at else None}
+
+
+def _clear_appointment(task_id: str) -> None:
+    st.session_state.setdefault('appointments', {}).pop(task_id, None)
+    for key in (f'fly_appt_day:{task_id}', f'fly_appt_time:{task_id}'):
+        st.session_state.pop(key, None)
+
+
+def _appointment_section(data: dict, task: dict) -> None:
+    """Where the student records the visit they booked; warns if an office is closed then."""
+    task_id = task['id']
+    appt = _appointment(task_id) or {}
+    day_key, time_key = f'fly_appt_day:{task_id}', f'fly_appt_time:{task_id}'
+    if day_key not in st.session_state:
+        st.session_state[day_key] = date.fromisoformat(appt['date']) if appt.get('date') else None
+    if time_key not in st.session_state:
+        st.session_state[time_key] = time.fromisoformat(appt['time']) if appt.get('time') else None
+    with st.container(key='fly_appt_box'):
+        day_col, time_col = st.columns(2)
+        with day_col:
+            st.date_input('My appointment date', key=day_key, on_change=_keep_appointment,
+                          args=(task_id,), help='Only for your own planning. Nothing is booked.')
+        with time_col:
+            st.time_input('Time (optional)', key=time_key, step=900, on_change=_keep_appointment,
+                          args=(task_id,))
+        if appt.get('date'):
+            day = date.fromisoformat(appt['date'])
+            at = time.fromisoformat(appt['time']) if appt.get('time') else None
+            for office in task.get('offices') or []:
+                if not office.get('weekly_hours'):
+                    continue  # publishes no hours: nothing to check against
+                if found := appointment_check(office, day, at):
+                    getattr(st, found[0])(found[1])
+            st.button('Clear appointment', key=f'fly_appt_clear:{task_id}', type='tertiary',
+                      icon=':material/close:', on_click=_clear_appointment, args=(task_id,))
+
+
+def _task_steps(data: dict, task: dict, api_url: str) -> None:
+    """The task's small checklist: Prepare, Book (with the appointment date), Go and do it."""
+    items = _step_items(task)
+    if not items:
+        st.caption('No step-by-step guidance on file yet. Check the official page below.')
+        return
+    done = _step_state(task['id'])
+    docs = st.session_state.setdefault('documents_on_hand', {}).setdefault(task['id'], {})
+    has_book = any(kind == 'book' for _, kind, _ in items)
+    with st.container(key='fly_cl_steps'):
+        for kind, heading, icon in STEP_GROUPS:
+            group = [(key, label) for key, k, label in items if k == kind]
+            if not group:
+                continue
+            st.markdown(f'{icon} **{heading}**')
+            for key, label in group:
+                is_doc = key.startswith('flyover_doc:')
+                name = key.split(':', 2)[2] if is_doc else key.rsplit(':', 1)[1]
+                store = docs if is_doc else done
+                if key not in st.session_state:
+                    st.session_state[key] = store.get(name, False)
+                store[name] = st.checkbox(label, key=key)
+            if kind == 'book' and has_book:
+                _appointment_section(data, task)
+        ticked, total = step_progress(task)
+        st.caption(f'{ticked} of {total} steps ticked · your own list for this session, not an '
+                   'eligibility decision.')
+        if ticked == total and task['status'] in ('Ready', 'In Progress'):
+            st.success('Everything here is ticked. Is this step done?')
+            st.button('Mark as done', key='fly_steps_done', type='primary',
+                      icon=':material/check:', on_click=_set_status,
+                      args=(api_url, task['id'], 'Completed'))
 
 
 def _checklist(data: dict, task: dict, api_url: str) -> None:
@@ -1228,7 +1386,7 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
     with title_col:
         st.markdown('### ' + task['title'])
         st.html(f'<div class="fly-card-meta">{_priority_chip(task)}'
-                f'{_due_badge(task, data["as_of"])}</div>')
+                f'{_due_badge(task, data["as_of"])}{_stop_extras(task)}</div>')
     with status_col:
         # The shared status control (Mark as done, waiting switch, Undo); the Checklist's keys.
         _status_control(data, task, api_url, 'flyover_checklist_status')
@@ -1241,30 +1399,16 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
         for blocker in task.get('blockers') or []:
             st.warning(blocker['explanation'])
         _registration_info(task)
-        steps = list(dict.fromkeys(guide.get('warnings') or []))
-        if steps:
-            st.markdown('\n'.join(f'- {step}{_fact_links(task, "warnings", step)}'
-                                   for step in steps))
-        elif not task.get('blockers'):
-            st.caption('No step-by-step guidance on file yet. Check the official page below.')
         _resolve_section(task, api_url)
-
-    with st.container(key='fly_cl_bring'):
-        st.markdown('#### Bring with you')
-        documents = list(dict.fromkeys(guide.get('required_documents') or []))
-        # {document: on hand?} per task ID, so a check stays with the task it was made on.
-        selected = st.session_state.setdefault('documents_on_hand', {}).setdefault(task['id'], {})
-        for document in documents:
-            key = f'flyover_doc:{task["id"]}:{document}'
-            if key not in st.session_state:
-                st.session_state[key] = selected.get(document, False)
-            selected[document] = st.checkbox(
-                document + _fact_links(task, 'required_documents', document), key=key)
-        if documents:
-            st.caption('Tick what you have ready. This is your own list, not an eligibility '
-                       'decision.')
-        else:
-            st.caption('No document list on file yet. Ask the office what to bring.')
+        _task_steps(data, task, api_url)
+        # Tips that aren't already a step (a step's own source needs no second line).
+        step_rules = {step['rule_id'] for step in task.get('steps') or []}
+        tips = [tip for tip in dict.fromkeys(guide.get('warnings') or [])
+                if not set(_fact_rule_ids(task, 'warnings', tip)) <= step_rules]
+        if tips:
+            with st.expander(f'Good to know · {len(tips)}', icon=':material/lightbulb:'):
+                st.markdown('\n'.join(f'- {tip}{_fact_links(task, "warnings", tip)}'
+                                       for tip in tips))
 
     with st.container(key='fly_cl_contact'):
         st.markdown('#### Contact and book')

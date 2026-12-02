@@ -7,6 +7,20 @@
       "prerequisites": [],
       "rule_ids": [
         "rule_i94_retrieval_guidance"
+      ],
+      "steps": [
+        {
+          "id": "look_up",
+          "kind": "do",
+          "text": "Look up your most recent I-94 on the official I-94 website (i94.cbp.dhs.gov) or in the CBP One app.",
+          "rule_id": "rule_i94_retrieval_guidance"
+        },
+        {
+          "id": "save",
+          "kind": "do",
+          "text": "Print it, or keep a digital copy on your phone.",
+          "rule_id": "rule_i94_retrieval_guidance"
+        }
       ]
     },
     {
@@ -16,6 +30,26 @@
       "prerequisites": [],
       "rule_ids": [
         "rule_i901_payment_record"
+      ],
+      "steps": [
+        {
+          "id": "sevis_id",
+          "kind": "prepare",
+          "text": "Have the SEVIS ID from your Form I-20 ready.",
+          "rule_id": "rule_i901_payment_record"
+        },
+        {
+          "id": "print",
+          "kind": "do",
+          "text": "On fmjfee.com, choose Check I-901 Status / Print Payment Confirmation and print your receipt.",
+          "rule_id": "rule_i901_payment_record"
+        },
+        {
+          "id": "match",
+          "kind": "do",
+          "text": "Check that the SEVIS ID on the receipt matches your current I-20.",
+          "rule_id": "rule_i901_payment_record"
+        }
       ]
     },
     {
@@ -59,6 +93,44 @@
       "offices": [
         "crc_international_students",
         "crc_admissions_records"
+      ],
+      "steps": [
+        {
+          "id": "welcome_packet",
+          "kind": "prepare",
+          "text": "Read the arrival instructions in the Welcome Packet sent with your admission letter.",
+          "rule_id": "rule_crc_international_appointment"
+        },
+        {
+          "id": "documents",
+          "kind": "prepare",
+          "text": "Bring your passport, F-1 visa and Form I-20, plus your I-94.",
+          "rule_id": "rule_crc_entry_documents"
+        },
+        {
+          "id": "book",
+          "kind": "book",
+          "text": "Call (916) 691-7411 or email CRC-InternationalStudents@crc.losrios.edu to book a time with the International Student Advisor.",
+          "rule_id": "rule_crc_international_appointment"
+        },
+        {
+          "id": "report",
+          "kind": "do",
+          "text": "Report to the International Student Advisor as soon as you arrive.",
+          "rule_id": "rule_crc_arrival_reporting"
+        },
+        {
+          "id": "contact_dso",
+          "kind": "book",
+          "text": "Contact your school's DSO after you arrive.",
+          "rule_id": "rule_generic_f1_arrival_reporting"
+        },
+        {
+          "id": "follow",
+          "kind": "do",
+          "text": "Follow your school's arrival-reporting instructions.",
+          "rule_id": "rule_generic_f1_arrival_reporting"
+        }
       ]
     },
     {
@@ -68,6 +140,20 @@
       "prerequisites": [],
       "rule_ids": [
         "rule_california_real_id_residency"
+      ],
+      "steps": [
+        {
+          "id": "pick_two",
+          "kind": "prepare",
+          "text": "Pick two different printed documents that show your California mailing address, such as a utility bill, a bank record or a lease.",
+          "rule_id": "rule_california_real_id_residency"
+        },
+        {
+          "id": "check_names",
+          "kind": "prepare",
+          "text": "Check that the name and address on them follow DMV's instructions, including the exceptions.",
+          "rule_id": "rule_california_real_id_residency"
+        }
       ]
     },
     {
@@ -155,7 +241,39 @@
           null,
           "id_card"
         ]
-      }
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "kind": "prepare",
+          "text": "Bring one proof of identity, such as your foreign passport with a valid U.S. visa and your approved I-94.",
+          "rule_id": "rule_dmv_real_id_identity"
+        },
+        {
+          "id": "residency",
+          "kind": "prepare",
+          "text": "Bring your two California residency documents.",
+          "rule_id": "rule_california_real_id_residency"
+        },
+        {
+          "id": "application",
+          "kind": "prepare",
+          "text": "Start the DL/ID application online, or fill in the paper form at the office.",
+          "rule_id": "rule_dmv_id_paper_application"
+        },
+        {
+          "id": "book",
+          "kind": "book",
+          "text": "Book a First-time REAL ID Application appointment.",
+          "rule_id": "rule_dmv_real_id_booking"
+        },
+        {
+          "id": "visit",
+          "kind": "do",
+          "text": "Go to your appointment and pay the $40 ID card fee.",
+          "rule_id": "rule_dmv_id_fee"
+        }
+      ]
     },
     {
       "id": "task_dmv_driver_license",
@@ -208,7 +326,39 @@
         "dmv_goal": [
           "driver_license"
         ]
-      }
+      },
+      "steps": [
+        {
+          "id": "application",
+          "kind": "prepare",
+          "text": "Complete the California Driver's License or ID Card Application online.",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "documents",
+          "kind": "prepare",
+          "text": "Bring proof of identity and residency.",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "book_permit",
+          "kind": "book",
+          "text": "Book a DMV office visit for your instruction permit.",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "permit",
+          "kind": "do",
+          "text": "At the office: pay the fee, pass the vision exam, have your photo taken and pass the knowledge test (80% to pass).",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "drive_test",
+          "kind": "book",
+          "text": "When you meet the requirements, book your drive test and bring proof of insurance.",
+          "rule_id": "rule_dmv_driver_license_steps"
+        }
+      ]
     },
     {
       "id": "task_bank_account",
@@ -217,6 +367,32 @@
       "prerequisites": [],
       "rule_ids": [
         "rule_bank_account_identification_guidance"
+      ],
+      "steps": [
+        {
+          "id": "compare",
+          "kind": "prepare",
+          "text": "Compare banks: monthly fees, minimum balance, ATM and overdraft fees.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        },
+        {
+          "id": "ids",
+          "kind": "prepare",
+          "text": "Bring a photo ID, such as your passport, and a second ID, such as a bill with your name and address.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        },
+        {
+          "id": "no_ssn",
+          "kind": "prepare",
+          "text": "If you don't have an SSN, ask whether you can open an account without one.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        },
+        {
+          "id": "deposit",
+          "kind": "do",
+          "text": "Open the account with your first deposit; banks often ask for about $25 to $100.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        }
       ]
     },
     {
@@ -278,7 +454,39 @@
         "has_campus_job": [
           true
         ]
-      }
+      },
+      "steps": [
+        {
+          "id": "dso_letter",
+          "kind": "prepare",
+          "text": "Ask your DSO for a letter that confirms your F-1 status and names your on-campus job.",
+          "rule_id": "rule_ssa_f1_ssn_documents"
+        },
+        {
+          "id": "employer_letter",
+          "kind": "prepare",
+          "text": "Get a letter about the job from your employer, signed and dated by your supervisor.",
+          "rule_id": "rule_ssa_f1_ssn_documents"
+        },
+        {
+          "id": "wait",
+          "kind": "do",
+          "text": "Wait at least 48 hours after reporting to your school.",
+          "rule_id": "rule_ssa_f1_ssn_wait"
+        },
+        {
+          "id": "online",
+          "kind": "prepare",
+          "text": "Start your SSN application online.",
+          "rule_id": "rule_ssa_first_ssn_application"
+        },
+        {
+          "id": "visit",
+          "kind": "book",
+          "text": "Visit a local Social Security office to show your documents.",
+          "rule_id": "rule_ssa_first_ssn_application"
+        }
+      ]
     },
     {
       "id": "task_confirm_sevis_active",
@@ -297,7 +505,21 @@
           null,
           "driver_license"
         ]
-      }
+      },
+      "steps": [
+        {
+          "id": "ask_dso",
+          "kind": "book",
+          "text": "Contact your DSO and ask them to confirm that your SEVIS record is Active.",
+          "rule_id": "rule_dso_sevis_confirmation_referral"
+        },
+        {
+          "id": "then_apply",
+          "kind": "do",
+          "text": "Apply for your driver's license only after your DSO confirms it.",
+          "rule_id": "rule_dso_sevis_confirmation_referral"
+        }
+      ]
     },
     {
       "id": "task_crc_fee_payment",
@@ -312,6 +534,20 @@
       ],
       "offices": [
         "crc_business_services"
+      ],
+      "steps": [
+        {
+          "id": "choose",
+          "kind": "prepare",
+          "text": "Choose how to pay: online in eServices (credit card), in person at Business Services (cash, check or card), or the payment plan ($15 a semester).",
+          "rule_id": "rule_crc_fee_payment_methods"
+        },
+        {
+          "id": "pay",
+          "kind": "do",
+          "text": "Pay before your due date.",
+          "rule_id": "rule_crc_fee_payment_methods"
+        }
       ]
     }
   ],
@@ -909,6 +1145,57 @@
       "source_url": "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/driver-licenses-dl/",
       "evidence": "driving tests are not given without an appointment",
       "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_crc_entry_documents",
+      "statement": "CRC tells new international students to have a valid passport, a valid F-1 visa and their I-20 when they enter the U.S.; the port of entry admits them on the I-20 and I-94.",
+      "layer": "school",
+      "school_id": "crc",
+      "high_risk": true,
+      "verification_status": "needs_verification",
+      "source_url": "https://crc.losrios.edu/student-resources/support-services/international-students-office",
+      "evidence": "When you enter the U.S., you will need to have:",
+      "last_checked": "2026-12-02",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_crc_fee_payment_methods",
+      "statement": "CRC fees can be paid online in eServices with a credit card, by mailed check, in person at Business Services (check, cash or credit card), or with the student payment plan, which has a non-refundable $15 fee each semester.",
+      "layer": "school",
+      "school_id": "crc",
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://crc.losrios.edu/admissions/financial-aid-and-fees/tuition-and-fees/fee-payment-deadlines",
+      "evidence": "Online through eServices with a credit card.",
+      "last_checked": "2026-12-02",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_dmv_instruction_permit",
+      "statement": "Applicants 18 or older complete the DL/ID application, visit a DMV office with proof of identity and residency, pay the application fee, pass a vision exam, have a photo taken and pass the knowledge test (80% to pass) to get an instruction permit before the drive test.",
+      "layer": "california",
+      "school_id": null,
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/instruction-permits/",
+      "evidence": "There are multiple choice questions based on the California Driver's Handbook, and a passing score is 80%.",
+      "last_checked": "2026-12-02",
       "last_verified": null,
       "verified_by": null,
       "second_checker": null,

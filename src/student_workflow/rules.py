@@ -285,6 +285,18 @@ class Office(BaseModel):
         return self
 
 
+class TaskStep(BaseModel):
+    """One small step inside a task, from a cited rule: what to prepare, book or do."""
+
+    model_config = STRICT
+
+    # Stable within its task, so a ticked step stays ticked when the workflow is rebuilt.
+    id: str = Field(pattern=r"^[a-z0-9_]+$")
+    kind: Literal["prepare", "book", "do"]
+    text: str = Field(min_length=1)
+    rule_id: str
+
+
 class AppliesIf(BaseModel):
     """Profile answers a task depends on. Each field given must match; None = any answer.
 
@@ -325,6 +337,8 @@ class RuleTask(BaseModel):
     offices: list[str] = []
     # None = every student sees this task.
     applies_if: AppliesIf | None = None
+    # The task's small steps, in order; [] = none written yet (never "nothing to do").
+    steps: list[TaskStep] = []
 
 
 class RulesFile(BaseModel):
@@ -348,6 +362,11 @@ class RulesFile(BaseModel):
             for rule_id in task.rule_ids:
                 if rule_id not in rule_ids:
                     raise ValueError(f"task {task.id} cites unknown rule {rule_id}")
+            _unique([step.id for step in task.steps], f"step in task {task.id}")
+            for step in task.steps:
+                if step.rule_id not in rule_ids:
+                    raise ValueError(f"task {task.id} step {step.id} cites unknown rule "
+                                     f"{step.rule_id}")
             # A visit-details fact must point at a real rule, or its source would be missing.
             for field, fact in task.before_you_go.facts() if task.before_you_go else []:
                 if fact.rule_id not in rule_ids:
@@ -449,6 +468,27 @@ def applicable_facts(
             or (rule.school_id == GENERIC and task_uses_generic)
         ):
             kept.append((field, fact))
+    return kept
+
+
+def applicable_steps(rules: RulesFile, task: RuleTask, school_id: str | None) -> list[TaskStep]:
+    """The task's steps that apply to this school, chosen exactly like applicable_facts: a
+    school step only for that school's students, a _generic one while the task uses the
+    generic steps, every federal or California step for everyone."""
+    own_school = school_id not in (None, GENERIC)
+    task_uses_generic = not own_school or not any(
+        r.layer == "school" and r.school_id == school_id
+        for r in (rules.rule(rule_id) for rule_id in task.rule_ids)
+    )
+    kept = []
+    for step in task.steps:
+        rule = rules.rule(step.rule_id)
+        if (
+            rule.layer != "school"
+            or (own_school and rule.school_id == school_id)
+            or (rule.school_id == GENERIC and task_uses_generic)
+        ):
+            kept.append(step)
     return kept
 
 

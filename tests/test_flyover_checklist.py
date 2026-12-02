@@ -181,17 +181,16 @@ def test_preview_groups_real_id_then_its_residency_prerequisite(live):
         'checklist', DMV)
 
 
-def test_a_checked_document_stays_with_its_task_across_switches(live):
+def test_a_ticked_step_stays_with_its_task_across_switches(live):
     app = open_checklist(signed_in_app(APP), DMV)
-    box = next(b for b in app.checkbox if b.key.startswith(f'flyover_doc:{DMV}:'))
+    box = next(b for b in app.checkbox if b.key.startswith(f'flyover_step:{DMV}:'))
     box.check().run()
     app = app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
-    assert not any(b.key.startswith(f'flyover_doc:{DMV}:') for b in app.checkbox)
+    assert not any(b.key.startswith(f'flyover_step:{DMV}:') for b in app.checkbox)
     app = app.selectbox(key='flyover_checklist_pick').select(DMV).run()
     assert app.checkbox(key=box.key).value is True
-    assert app.session_state['documents_on_hand'][DMV]  # inventory, not progress
-    assert RESIDENCY not in app.session_state['documents_on_hand'] or not any(
-        app.session_state['documents_on_hand'][RESIDENCY].values())
+    assert any(app.session_state['steps_done'][DMV].values())  # inventory, not progress
+    assert not any(app.session_state['steps_done'].get(RESIDENCY, {}).values())
 
 
 def test_status_beside_the_title_saves_through_the_api_and_keeps_the_task(live):

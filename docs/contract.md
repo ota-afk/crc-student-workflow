@@ -695,6 +695,18 @@ skipped and completed (or awaiting a reply), repeats or names an unknown task, o
 that an unskipped, unfinished task still needs. A new profile from Profile setup starts with
 no skipped steps.
 
+## Task steps (local: hayley/profile-improvements)
+
+A rules-file task may list `steps`: `[{id, kind, text, rule_id}]`, where `kind` is `prepare`,
+`book` or `do` and `rule_id` names the rule the step comes from. Step ids are unique within a
+task; an unknown rule or a repeated id fails validation. Steps are scoped like visit-details
+facts: a school's own step reaches only that school's students, a `_generic` step only while
+the task uses the generic rules, and federal or California steps reach everyone.
+
+Each task in the response has `steps: [{id, kind, text, rule_id, verification_status}]`, and
+the rules the steps cite are included in `sources`. Ticks and the student's appointment date
+are kept in the browser session only; the API stores nothing.
+
 ## Registration priority periods
 
 Profiles accept optional `enrollment_priority`. The supported values are `0`, `0.5`,
@@ -1028,6 +1040,9 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-02, hayley/profile-improvements (local): rules-file task `steps` and `steps` on each
+  task in the response. Additive.
 
 - 2026-12-02, hayley/profile-improvements (local): office `closures` may carry `source_url`;
   `TaskOffice` now includes `valid_from` and `valid_to`. Additive.

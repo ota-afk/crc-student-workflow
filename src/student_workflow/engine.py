@@ -20,6 +20,7 @@ from .contract import (
     Task,
     TaskDue,
     TaskOffice,
+    TaskStep,
     Workflow,
 )
 from .rules import (
@@ -34,6 +35,7 @@ from .rules import (
     RuleTask,
     applicable_facts,
     applicable_rules,
+    applicable_steps,
 )
 from .schools import school_is_verified
 
@@ -104,6 +106,8 @@ def _for_school(
                 "before_you_go": _visit_details(
                     applicable_facts(rules, task, school_id)
                 ),
+                # Only the small steps for this school (one school's phone never elsewhere).
+                "steps": applicable_steps(rules, task, school_id),
                 # Only offices for every student or for this school (never another
                 # school's offices, or DMV offices chosen for being near another campus).
                 "offices": [o for o in task.offices
@@ -151,6 +155,9 @@ def _cited_rule_ids(task: RuleTask) -> list[str]:
     for _field, fact in task.before_you_go.facts() if task.before_you_go else []:
         if fact.rule_id not in cited:
             cited.append(fact.rule_id)
+    for step in task.steps:
+        if step.rule_id not in cited:
+            cited.append(step.rule_id)
     return cited
 
 
@@ -234,11 +241,13 @@ def _resolve_task(
     ]
 
     visit = _before_you_go(rules, task)
+    steps = [TaskStep(**step.model_dump(), verification_status=rules.rule(
+        step.rule_id).verification_status) for step in task.steps]
     offices = [_office(rules.office(office_id), as_of) for office_id in task.offices]
     registration = _registration_window(task_rules, profile)
     if task.id in completed:
         return _task(task, "Completed", sources=sources, visit=visit, offices=offices,
-                     registration_window=registration)
+                     registration_window=registration, steps=steps)
     due = _due(task_rules, profile, as_of)
 
     # Kept in file order, so next_action always points at the same first prerequisite.
@@ -269,6 +278,7 @@ def _resolve_task(
         offices=offices,
         due=due,
         registration_window=registration,
+        steps=steps,
     )
 
 
@@ -403,6 +413,7 @@ def _task(
     offices: list[TaskOffice] | None = None,
     due: TaskDue | None = None,
     registration_window: RegistrationWindow | None = None,
+    steps: list[TaskStep] | None = None,
 ) -> Task:
     return Task(
         id=task.id,
@@ -418,4 +429,5 @@ def _task(
         offices=offices or [],
         due=due,
         registration_window=registration_window,
+        steps=steps or [],
     )
