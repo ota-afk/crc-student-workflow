@@ -76,7 +76,7 @@ def test_airshow_answer_follows_resolve_and_mark_done(live):
     app = open_checklist(signed_in_app(APP), DMV)
     assert 'Task status: Blocked.' in ask(app, 'Why is my ID blocked?')
     app.button(key='flyover_resolve:' + DMV).click().run()
-    app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
+    open_checklist(app, RESIDENCY)
     app.button(key='flyover_checklist_status:done').click().run()
     assert status_of(app, DMV) == 'Ready'
     app = open_checklist(app, DMV)
@@ -280,7 +280,7 @@ def test_the_first_stop_is_open_and_opens_its_checklist(live):
     assert app.session_state['flyover_detail'] == first['id']
     app.button(key='flyover_checklist').click().run()
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == first['id']
+    assert app.session_state['flyover_detail'] == first['id']
 
 
 def test_residency_is_queued_before_the_real_id_task_that_needs_it(live):

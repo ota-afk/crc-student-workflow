@@ -185,9 +185,9 @@ def test_a_ticked_step_stays_with_its_task_across_switches(live):
     app = open_checklist(signed_in_app(APP), DMV)
     box = next(b for b in app.checkbox if b.key.startswith(f'flyover_step:{DMV}:'))
     box.check().run()
-    app = app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
+    app = open_checklist(app, RESIDENCY)
     assert not any(b.key.startswith(f'flyover_step:{DMV}:') for b in app.checkbox)
-    app = app.selectbox(key='flyover_checklist_pick').select(DMV).run()
+    app = open_checklist(app, DMV)
     assert app.checkbox(key=box.key).value is True
     assert any(app.session_state['steps_done'][DMV].values())  # inventory, not progress
     assert not any(app.session_state['steps_done'].get(RESIDENCY, {}).values())

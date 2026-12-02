@@ -82,9 +82,15 @@ def go_to(app: AppTest, page: str) -> AppTest:
 
 
 def open_checklist(app: AppTest, task_id: str) -> AppTest:
-    """The Checklist tab with task_id chosen in its own task selector."""
-    go_to(app, 'checklist')
-    return app.selectbox(key='flyover_checklist_pick').select(task_id).run()
+    """task_id's own page, the way a student opens it: its stop on the route, View checklist."""
+    if app.session_state['flyover_page'] != 'workflow':
+        go_to(app, 'workflow')
+    if [b for b in app.button if b.key == 'flyover_profile_cancel']:
+        app.button(key='flyover_profile_cancel').click().run()  # the route is hidden while editing
+    choose(app, task_id)
+    app.button(key='flyover_checklist').click().run()
+    assert app.session_state['flyover_detail'] == task_id
+    return app
 
 
 def app_with(monkeypatch, payload=None):
@@ -122,7 +128,7 @@ def test_view_checklist_opens_the_checklist_tab_with_the_same_task(monkeypatch):
     app.button(key='flyover_checklist').click().run()
     assert not app.exception
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == chosen
+    assert app.session_state['flyover_detail'] == chosen
     assert len(app.button_group) == 0
     assert app.selectbox(key='flyover_goto').value == 'checklist'
 
@@ -590,10 +596,6 @@ def test_go_to_navigates_without_duplicate_tabs_and_keeps_the_selected_task(live
         'Workflow and readiness', 'Checklist', 'Alerts', 'Profile', 'Office handoff',
         'Updates and credits']
     assert len(app.button_group) == 0
-    go_to(app, 'checklist')
-    assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_goto').value == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == DMV
     go_to(app, 'profile')
     assert not app.exception
     assert app.selectbox(key='flyover_goto').value == 'profile'
@@ -607,13 +609,38 @@ def test_go_to_navigates_without_duplicate_tabs_and_keeps_the_selected_task(live
     assert shown_status(app) == 'Blocked'  # DMV's stop is the open one
 
 
+def test_go_to_checklist_opens_the_step_to_do_now(live):
+    from student_workflow.flyover_state import active_task
+    app = choose(signed_in_app(APP), DMV)
+    go_to(app, 'checklist')
+    assert app.session_state['flyover_page'] == 'checklist'
+    assert app.selectbox(key='flyover_goto').value == 'checklist'
+    upcoming = active_task(app.session_state['flyover_data']['workflow'])
+    assert app.session_state['flyover_detail'] == upcoming['id']
+
+
+def test_the_task_page_has_no_selector_and_pages_through_the_route(live):
+    app = open_checklist(signed_in_app(APP), I94)
+    assert not [s for s in app.selectbox if s.key == 'flyover_checklist_pick']
+    go_to(app, 'workflow')
+    order = route(app)
+    app = open_checklist(app, order[0])
+    assert not [b for b in app.button if b.key == 'fly_cl_prev']  # first on the route
+    app.button(key='fly_cl_next').click().run()
+    assert app.session_state['flyover_detail'] == order[1]
+    app.button(key='fly_cl_prev').click().run()
+    assert app.session_state['flyover_detail'] == order[0]
+    app.button(key='fly_cl_back').click().run()
+    assert app.session_state['flyover_page'] == 'workflow'
+
+
 def test_checklist_status_saves_against_its_task_and_stays_on_the_tab(live):
     app = open_checklist(signed_in_app(APP), I94)
     set_waiting(app, widget='flyover_checklist_status')
     assert not app.exception
     assert status_of(app, I94) == 'In Progress'
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == I94
+    assert app.session_state['flyover_detail'] == I94
     # The route's open stop and the Checklist control have different keys for the same task.
     go_to(app, 'workflow')
     assert shown_status(app) == 'In Progress'
@@ -623,7 +650,7 @@ def test_blocked_stop_offers_its_checklist_and_the_blocker_action(live):
     app = choose(signed_in_app(APP), DMV)
     app.button(key='flyover_checklist').click().run()
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == DMV
+    assert app.session_state['flyover_detail'] == DMV
     go_to(app, 'workflow')
     app.button(key=f'flyover_resolve:{DMV}').click().run()
     assert status_of(app, RESIDENCY) == 'In Progress'

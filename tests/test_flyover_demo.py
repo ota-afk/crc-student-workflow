@@ -92,7 +92,7 @@ def test_resolving_dmv_keeps_it_blocked_until_its_prerequisite_is_completed(live
     assert status_of(app, DMV) == 'Blocked'
     app.button(key='flyover_resolve:' + DMV).click().run()
     assert (status_of(app, DMV), status_of(app, RESIDENCY)) == ('Blocked', 'In Progress')
-    app = app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
+    app = open_checklist(app, RESIDENCY)
     app.button(key='flyover_checklist_status:done').click().run()
     assert not app.exception
     assert (status_of(app, RESIDENCY), status_of(app, DMV)) == ('Completed', 'Ready')

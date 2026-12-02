@@ -153,16 +153,16 @@ def _select_task(task_id: str) -> None:
     st.session_state.pop('flyover_reopen_block', None)
 
 
-def _pick(widget: str) -> None:
-    """Callback for a task selector: copy the widget's choice into the shared task ID."""
-    if chosen := st.session_state.get(widget):
-        _select_task(chosen)
 
 
 def _goto(widget: str) -> None:
-    """Navigate from the header's Go to selector."""
+    """Navigate from the header's Go to selector. The Checklist opens on the step to do now
+    (View checklist on a route stop opens that stop's own task instead)."""
     if chosen := st.session_state.get(widget):
-        go(chosen)
+        upcoming = None
+        if chosen == 'checklist':
+            upcoming = active_task(st.session_state.get('flyover_data', {}).get('workflow') or [])
+        go(chosen, upcoming['id'] if upcoming else None)
 
 
 def selected_task_id(tasks: list[dict]) -> str | None:
@@ -176,23 +176,6 @@ def selected_task_id(tasks: list[dict]) -> str | None:
     return suggestion
 
 
-def _task_label(task: dict) -> str:
-    return f'{task["title"]} · {task["status"]}'
-
-
-def _task_picker(tasks: list[dict], widget: str, label: str) -> str:
-    """A selector over the whole workflow (unfinished first, then completed), keyed by ID.
-
-    Its widget key is its own; the choice lives in TASK_KEY, so every page agrees.
-    """
-    task_id = selected_task_id(tasks)
-    by_id = {task['id']: task for task in tasks}
-    order = [task['id'] for task in task_queue(tasks)]
-    order += [task['id'] for task in tasks if task['id'] not in order]
-    st.session_state[widget] = task_id
-    st.selectbox(label, order, key=widget, format_func=lambda key: _task_label(by_id[key]),
-                 on_change=_pick, args=(widget,))
-    return task_id
 
 
 def _replay_tour() -> None:
@@ -1783,20 +1766,41 @@ setTimeout(() => {{
 </script>''', height=1)
 
 
+def _switch_checklist(task_id: str) -> None:
+    """Previous / Next task: open that task here and bring its title back into view."""
+    _select_task(task_id)
+    st.session_state['flyover_scroll'] = 'checklist'
+
+
 def _checklist_page(data: dict, api_url: str) -> None:
-    """The Checklist tab: the selected task's status control, then its full checklist."""
+    """One task's page: back to the route, the task itself, then Previous / Next task in
+    the route's own order (no task selector: the route is where tasks are chosen)."""
     tasks = data['workflow']
     if not tasks:
         st.info('No workflow steps are available yet.')
         return
     by_id = {task['id']: task for task in tasks}
+    order = [task['id'] for _, _, items in _route_groups(tasks) for task in items]
+    task_id = selected_task_id(tasks)
     with st.container(key='fly_checklist'):
-        task_id = _task_picker(tasks, 'flyover_checklist_pick', 'Your checklist')
-        # The status control sits beside the checklist title (inside _checklist).
+        st.button('Back to your route', key='fly_cl_back', icon=':material/west:',
+                  type='tertiary', on_click=go, args=('workflow',))
         _checklist(data, by_id[task_id], api_url)
+        index = order.index(task_id) if task_id in order else 0
+        with st.container(key='fly_cl_pager'):
+            before, after = st.columns(2)
+            if index > 0:
+                with before:
+                    st.button('Previous task', key='fly_cl_prev', icon=':material/arrow_back:',
+                              on_click=_switch_checklist, args=(order[index - 1],))
+                    st.caption(by_id[order[index - 1]]['title'])
+            if index < len(order) - 1:
+                with after:
+                    st.button('Next task', key='fly_cl_next', icon=':material/arrow_forward:',
+                              on_click=_switch_checklist, args=(order[index + 1],))
+                    st.caption(by_id[order[index + 1]]['title'])
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
         _prereq_dialog(by_id[opened], by_id)
-
 
 def _alerts(data: dict) -> None:
     """The Alerts tab. Guide Part 2 fills it with each task's notices, grouped by task."""
