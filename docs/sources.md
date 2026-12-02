@@ -206,3 +206,27 @@ Things the second checker should look at:
   Academic Calendar: https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar
 - An SSA office (40 Massie Circle) was also found but isn't used: no task in the rules is an SSN
   application.
+
+## Profile-question rules — December 1, 2026
+
+Added with the new Profile setup questions (branch hayley/profile-improvements). All are
+`needs_verification`: first checked 2026-12-01, no second checker yet. The evidence column is
+the exact text each rule stores; a second checker should confirm it on the live page.
+
+| Rule | Used for | Source | Evidence |
+| --- | --- | --- | --- |
+| `rule_f1_initial_report_by_program_start` | New student's check-in deadline (program start date) | https://www.ice.gov/sevis/students | “If you do not report to your school by your program start date, your DSO may terminate your SEVIS record.” |
+| `rule_f1_transfer_report_within_15_days` | Transfer student's check-in deadline (+15 days) | https://www.ice.gov/sevis/f1-transfers | “A transferring student must also contact the new DSO within 15 days of the program start date and register for classes.” |
+| `rule_ssa_f1_ssn_eligibility` | Shows the SSN step only with an on-campus job | https://www.ssa.gov/pubs/EN-05-10181.pdf | “In general, only noncitizens who have DHS’ permission to work can apply for an SSN.” |
+| `rule_ssa_f1_ssn_documents` | DSO letter and employer letter | https://www.ssa.gov/pubs/EN-05-10181.pdf | “We also need to see evidence of that employment, such as a recent pay slip or a letter from your employer.” |
+| `rule_ssa_f1_ssn_wait` | Wait 48 hours after reporting to school | https://www.ssa.gov/pubs/EN-05-10181.pdf | “We suggest you wait 48 hours after reporting to your school before you apply for an SSN.” |
+| `rule_dhs_driver_license_wait` | Driver's license blocked until 10 days after arrival | https://studyinthestates.dhs.gov/students/study/driving-in-the-united-states | “Waiting 10 days after arriving in the United States to apply for a driver's license” |
+| `rule_dmv_driver_license_steps` | Driver's license steps (permit, tests, appointment) | https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/driver-licenses-dl/ | “driving tests are not given without an appointment” |
+
+Things the second checker should look at:
+- The SSA, Study in the States and DMV quotes were read through a page summary, not copied from
+  the page by hand (the two ICE quotes were). Check the exact wording.
+- The driver's-license fee is not listed: the DMV page links to the fees page, and no amount was
+  recorded rather than guessed.
+- Study in the States' wording is a suggestion (“waiting 10 days”); Flyover shows it as a wait
+  before the step unlocks, like the other timing rules.

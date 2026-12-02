@@ -46,6 +46,68 @@ def has_enrollment_info(school_id: str | None) -> bool:
     return school_id in SCHOOLS_WITH_ENROLLMENT
 
 
+STUDENT_TYPES = {'new': 'New F-1 student', 'transfer': 'Transferring from a U.S. school'}
+DMV_GOALS = {None: 'Not sure yet', 'id_card': 'A California ID card',
+             'driver_license': 'A driver’s license'}
+
+
+def arrival_fields(prefix: str, saved: dict, default_arrival: str) -> dict:
+    """Step 1's questions after School, the same on sign-in and Profile setup.
+
+    Each answer chooses steps or a deadline in the workflow (see data/rules/rules.json).
+    Returns the profile fields, with dates still as date objects (None = not given).
+    """
+    first, second = st.columns(2)
+    with first:
+        arrival = st.date_input('Arrival date', key=f'{prefix}_arrival',
+                                value=date.fromisoformat(saved.get('arrival_date') or default_arrival))
+    with second:
+        start = saved.get('program_start_date')
+        program_start = st.date_input(
+            'Program start date (optional)', key=f'{prefix}_program_start',
+            value=date.fromisoformat(start) if start else None,
+            help='The program start date printed on your Form I-20. Used to work out your '
+                 'check-in deadline.')
+    student_type = st.radio(
+        'Are you new to the U.S. or transferring?', list(STUDENT_TYPES), horizontal=True,
+        index=list(STUDENT_TYPES).index(saved.get('student_type') or 'new'),
+        format_func=STUDENT_TYPES.get, key=f'{prefix}_student_type',
+        help='Transferring means moving your F-1 record from another U.S. school. Your '
+             'check-in deadline is different.')
+    ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
+                   index=int(bool(saved.get('has_ssn'))), key=f'{prefix}_ssn',
+                   help='Yes or no only. Never enter the number.')
+    job = st.radio('Do you have an on-campus job or job offer?', ['No', 'Yes'], horizontal=True,
+                   index=int(bool(saved.get('has_campus_job'))), key=f'{prefix}_campus_job',
+                   help='F-1 students can usually get an SSN only with a job. With one and no '
+                        'SSN yet, Flyover adds the SSN application step.')
+    goal = saved.get('dmv_goal')
+    dmv_goal = st.selectbox(
+        'What do you need from the DMV?', list(DMV_GOALS),
+        index=list(DMV_GOALS).index(goal if goal in DMV_GOALS else None),
+        format_func=DMV_GOALS.get, key=f'{prefix}_dmv_goal',
+        help='A driver’s license adds the driving steps; an ID card is for identification only.')
+    return {'arrival_date': arrival, 'program_start_date': program_start,
+            'student_type': student_type, 'has_ssn': ssn == 'Yes',
+            'has_campus_job': job == 'Yes', 'dmv_goal': dmv_goal}
+
+
+def arrival_draft(answers: dict) -> dict:
+    """The answers as profile values: ISO dates. Call only once arrival_date is set."""
+    return {**answers, 'arrival_date': answers['arrival_date'].isoformat(),
+            'program_start_date': answers['program_start_date'].isoformat()
+            if answers['program_start_date'] else None}
+
+
+PROFILE_ANSWERS = ('school_id', 'visa_type', 'arrival_date', 'program_start_date', 'student_type',
+                   'has_ssn', 'has_campus_job', 'dmv_goal')
+
+
+def profile_answers(draft: dict) -> dict:
+    """Step 1's answers as the profile fields that go to the workflow API."""
+    return {key: draft.get(key) for key in PROFILE_ANSWERS}
+
+
 def step_label(step: int, title: str) -> None:
     st.caption(f'Step {step} of 2 · {title}')
 
@@ -53,7 +115,8 @@ def step_label(step: int, title: str) -> None:
 def arrival_summary(draft: dict, institution: str) -> None:
     """Step 1's answers, shown above step 2 so the student sees what they chose."""
     ssn = 'has an SSN' if draft['has_ssn'] else 'no SSN yet'
-    st.caption(f'{institution} · {draft["visa_type"]} · arrives '
+    kind = STUDENT_TYPES[draft.get('student_type') or 'new'].lower()
+    st.caption(f'{institution} · {draft["visa_type"]} · {kind} · arrives '
                f'{long_date(draft["arrival_date"])} · {ssn}')
 
 
@@ -186,12 +249,7 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
             format_func=lambda key: schools[key]['institution'] if key
             else 'My school is not listed')
         # The demo's arrival date by default: the walkthrough is set in August 2026.
-        arrival = st.date_input(
-            'Arrival date', key='flyover_signin_arrival',
-            value=date.fromisoformat(saved.get('arrival_date', DEMO_PROFILE['arrival_date'])))
-        ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
-                       index=int(saved.get('has_ssn', False)), key='flyover_signin_ssn',
-                       help='Yes or no only. Never enter the number.')
+        answers = arrival_fields('flyover_signin', saved, DEMO_PROFILE['arrival_date'])
         submitted = st.form_submit_button('Next', width='stretch', icon=':material/arrow_forward:')
     st.caption('No names, document numbers, passwords or uploads.')
     if submitted:
@@ -199,11 +257,11 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
         if not valid_email(email):
             st.error('Enter a real email address, like you@example.com.')
             return
-        if arrival is None:
+        if answers['arrival_date'] is None:
             st.error('Choose your arrival date.')
             return
         draft = {'email': email, 'school_id': school_id, 'visa_type': VISA_TYPE,
-                 'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes'}
+                 **arrival_draft(answers)}
         st.session_state['flyover_signin_draft'] = st.session_state['flyover_signin_saved'] = draft
         st.rerun()
 
@@ -234,9 +292,8 @@ def _signin_step_two(api_url: str, draft: dict, schools: dict) -> None:
 def _sign_in(api_url: str, draft: dict, institution: str, enrolled=None, term=None,
              priority=None) -> None:
     email = draft['email']
-    changes = {'student_id': SESSION_STUDENT_ID, 'school_id': draft['school_id'],
-               'institution': institution, 'visa_type': draft['visa_type'],
-               'arrival_date': draft['arrival_date'], 'has_ssn': draft['has_ssn'],
+    changes = {'student_id': SESSION_STUDENT_ID, **profile_answers(draft),
+               'institution': institution,
                'enrollment_date': enrolled.isoformat() if enrolled else None,
                'enrollment_term': term, 'enrollment_priority': priority}
     try:

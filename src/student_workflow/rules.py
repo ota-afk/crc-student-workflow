@@ -10,7 +10,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .config import rules_path
-from .contract import EnrollmentTerm, Priority, RegistrationPriority
+from .contract import (
+    DmvGoal,
+    EnrollmentTerm,
+    Priority,
+    RegistrationPriority,
+    StudentType,
+)
 
 # extra='forbid': an unknown key (a typo like "timming") is an error, not silently ignored.
 STRICT = ConfigDict(extra="forbid")
@@ -33,17 +39,30 @@ class Timing(BaseModel):
 class Deadline(BaseModel):
     """A due date worked out from a date in the student's profile (STU-D07-due-dates).
 
-    For the selected term (docs/sources.md): enrolled on or before `cutoff` → due on
-    `due_if_by_cutoff`; enrolled later → due `days_after` days after enrolling.
+    From enrollment_date, for the selected term (docs/sources.md): enrolled on or before
+    `cutoff` → due on `due_if_by_cutoff`; enrolled later → due `days_after` days after
+    enrolling. From program_start_date: due `days_after` days after the program start date
+    on the Form I-20, for the `student_type` named (None = every student).
     """
 
     model_config = STRICT
 
-    from_: Literal["enrollment_date"] = Field(alias="from")
+    from_: Literal["enrollment_date", "program_start_date"] = Field(alias="from")
     term: EnrollmentTerm | None = None
-    cutoff: date
-    due_if_by_cutoff: date
+    student_type: StudentType | None = None
+    cutoff: date | None = None
+    due_if_by_cutoff: date | None = None
     days_after: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _cutoff_goes_with_enrollment(self) -> "Deadline":
+        has_cutoff = self.cutoff is not None and self.due_if_by_cutoff is not None
+        if self.from_ == "enrollment_date" and not has_cutoff:
+            raise ValueError("an enrollment_date deadline needs cutoff and due_if_by_cutoff")
+        if self.from_ == "program_start_date" and (self.cutoff or self.due_if_by_cutoff
+                                                    or self.term):
+            raise ValueError("a program_start_date deadline takes no cutoff or term")
+        return self
 
 
 class RegistrationPeriod(BaseModel):
@@ -263,6 +282,28 @@ class Office(BaseModel):
         return self
 
 
+class AppliesIf(BaseModel):
+    """Profile answers a task depends on. Each field given must match; None = any answer.
+
+    A list names the answers that show the task. null in a list stands for "not answered",
+    so a task every student used to see keeps showing until the student says otherwise.
+    """
+
+    model_config = STRICT
+
+    student_type: list[StudentType | None] | None = Field(default=None, min_length=1)
+    has_ssn: list[bool] | None = Field(default=None, min_length=1)
+    has_campus_job: list[bool | None] | None = Field(default=None, min_length=1)
+    dmv_goal: list[DmvGoal | None] | None = Field(default=None, min_length=1)
+
+    def matches(self, profile) -> bool:
+        return all(
+            getattr(profile, field) in allowed
+            for field in type(self).model_fields
+            if (allowed := getattr(self, field)) is not None
+        )
+
+
 class RuleTask(BaseModel):
     """A task as ENG writes it. The engine turns it into a contract Task with a status."""
 
@@ -279,6 +320,8 @@ class RuleTask(BaseModel):
     before_you_go: RuleBeforeYouGo | None = None
     # The offices this task sends the student to (office_id in RulesFile.offices).
     offices: list[str] = []
+    # None = every student sees this task.
+    applies_if: AppliesIf | None = None
 
 
 class RulesFile(BaseModel):

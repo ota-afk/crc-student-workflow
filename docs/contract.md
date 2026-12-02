@@ -650,6 +650,39 @@ The August mock explicitly selects Fall 2026. A calculated deadline carries its 
 verification status. `past_due` is `as_of > due_on`. Reminder emails include a known date.
 A deadline never changes the task status.
 
+## Profile questions that choose steps (local: hayley/profile-improvements)
+
+`StudentProfile` and `AssistantProfile` accept four more optional answers. Null means "not
+answered", and an unanswered profile gets exactly the workflow it got before.
+
+| Field | Values | What it changes |
+| --- | --- | --- |
+| `program_start_date` | date or null | Check-in deadline (from the Form I-20's program start date) |
+| `student_type` | `new`, `transfer` or null (null counts as `new`) | Which check-in deadline applies |
+| `has_campus_job` | true, false or null | With `has_ssn: false`, adds `task_ssn_application` |
+| `dmv_goal` | `id_card`, `driver_license` or null | Which DMV steps appear |
+
+A rules-file task may carry `applies_if`, which keeps the task only when every field it names
+matches the profile. Each field lists the answers that show the task; `null` in a list stands
+for "not answered", so a task everyone saw before keeps showing until the student says otherwise.
+`applies_if` accepts only the fields above and `has_ssn`; anything else fails validation.
+
+```json
+"applies_if": {"has_ssn": [false], "has_campus_job": [true]}
+"applies_if": {"dmv_goal": [null, "id_card"]}
+```
+
+A deadline may count from `program_start_date` instead of `enrollment_date`. It then takes
+`days_after` and an optional `student_type`, and no `cutoff`, `due_if_by_cutoff` or `term`:
+
+```json
+"deadline": {"from": "program_start_date", "student_type": "transfer", "days_after": 15}
+```
+
+Only the deadline rule for the student's type stays in the task's sources. With no program
+start date, `due` has `needs: "program_start_date"` and no date. New rules in this change
+(ICE, SSA, DHS and DMV sources, checked 2026-12-01) are all `needs_verification`.
+
 ## Registration priority periods
 
 Profiles accept optional `enrollment_priority`. The supported values are `0`, `0.5`,
@@ -982,6 +1015,10 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-01, hayley/profile-improvements (local): profile fields `program_start_date`,
+  `student_type`, `has_campus_job`, `dmv_goal`; rules-file `applies_if` on tasks; deadlines
+  from `program_start_date`; tasks `task_ssn_application` and `task_dmv_driver_license`.
 
 - 2026-11-17, STU-D07-due-dates: optional `enrollment_date` on the profiles, rule `deadline`,
   and `due` on each task (date, verification, past due, or which date is needed). Additive.

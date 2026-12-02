@@ -37,14 +37,19 @@ from .flyover_scenario import (
     notice_html,
 )
 from .flyover_signin import (
+    DMV_GOALS,
     ENROLLMENT_PRIORITIES,
     ENROLLMENT_TERMS,
     F1_ONLY,
+    STUDENT_TYPES,
     VISA_TYPE,
+    arrival_draft,
+    arrival_fields,
     arrival_summary,
     enrollment_fields,
     entered,
     masked,
+    profile_answers,
     render_signin,
     sign_out,
     step_label,
@@ -407,18 +412,14 @@ def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: i
         school_id = st.selectbox('School', school_ids, index=default,
             format_func=lambda key: schools[key]['institution'] if key else 'My school is not listed',
             key='flyover_school')
-        arrival = st.date_input('Arrival date',
-            value=date.fromisoformat(saved['arrival_date']), key='flyover_arrival')
-        ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
-            index=int(saved['has_ssn']), key='flyover_ssn', help='Yes or no only. Never enter the number.')
+        answers = arrival_fields('flyover', saved, profile['arrival_date'])
         submitted = st.form_submit_button('Next', type='primary', width='stretch',
                                           icon=':material/arrow_forward:')
     if submitted:
-        if arrival is None:
+        if answers['arrival_date'] is None:
             st.warning('Choose your arrival date first.')
             return
-        draft = {'school_id': school_id, 'visa_type': VISA_TYPE,
-                 'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes'}
+        draft = {'school_id': school_id, 'visa_type': VISA_TYPE, **arrival_draft(answers)}
         st.session_state['flyover_profile_draft'] = st.session_state['flyover_profile_saved'] = draft
         st.rerun()
 
@@ -448,8 +449,7 @@ def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, dr
     if has_progress and not reset:
         st.warning('Confirm “Start fresh” to apply a new profile. Your current progress has been kept.')
         return
-    changes = {'school_id': school_id, 'institution': institution, 'visa_type': draft['visa_type'],
-               'arrival_date': draft['arrival_date'], 'has_ssn': draft['has_ssn'],
+    changes = {**profile_answers(draft), 'institution': institution,
                'enrollment_date': enrolled.isoformat() if enrolled else None,
                'enrollment_term': term, 'enrollment_priority': priority}
     try:
@@ -1472,7 +1472,13 @@ def _profile_page(data: dict) -> None:
         facts = [('Walkthrough date', long_date(data['as_of'])),
                  ('School', profile['institution']), ('Visa type', profile['visa_type']),
                  ('Arrival date', f'{arrival:%B} {arrival.day}, {arrival.year} · {since}'),
+                 ('Program start date', long_date(profile['program_start_date'])
+                  if profile.get('program_start_date') else 'Not given'),
+                 ('Student type', STUDENT_TYPES.get(profile.get('student_type'), 'Not given')),
                  ('Has an SSN', 'Yes' if profile['has_ssn'] else 'No'),
+                 ('On-campus job', {True: 'Yes', False: 'No'}.get(profile.get('has_campus_job'),
+                                                                  'Not given')),
+                 ('From the DMV', DMV_GOALS.get(profile.get('dmv_goal'))),
                  ('Enrollment term', ENROLLMENT_TERMS.get(profile.get('enrollment_term'))),
                  ('Enrollment priority', ENROLLMENT_PRIORITIES.get(profile.get('enrollment_priority'))),
                  ('Enrollment date', date.fromisoformat(profile['enrollment_date']).strftime('%B %d, %Y')

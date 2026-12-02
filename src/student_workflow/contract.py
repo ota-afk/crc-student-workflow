@@ -15,6 +15,11 @@ MAX_ASSISTANT_QUESTION_CHARS = 500
 Status = Literal['Blocked', 'Ready', 'In Progress', 'Completed']
 Priority = Literal['Required', 'Recommended', 'Optional']
 EnrollmentTerm = Literal['fall_2026', 'spring_2027']
+# 'new' = an initial F-1 student just admitted to the U.S.; 'transfer' = a SEVIS transfer
+# from another U.S. school. None = not answered; the workflow then treats it as 'new'.
+StudentType = Literal['new', 'transfer']
+# What the student wants from DMV. None = not answered (the ID card steps, as before).
+DmvGoal = Literal['id_card', 'driver_license']
 RegistrationPriority = Literal[
     '0', '0.5', '0.75', '1', '1.1', '1.2', '1.3', '1.4', '2', '3',
     'open_by_appointment', 'open',
@@ -105,7 +110,7 @@ class TaskDue(BaseModel):
 
     # None = can't be worked out yet; `needs` says which profile date is missing.
     due_on: date | None = None
-    needs: Literal['enrollment_date', 'enrollment_term'] | None = None
+    needs: Literal['enrollment_date', 'enrollment_term', 'program_start_date'] | None = None
     rule_id: str
     verification_status: Literal['verified', 'needs_verification']
     # True = as_of is after due_on. None when due_on is unknown.
@@ -159,6 +164,13 @@ class StudentProfile(BaseModel):
     enrollment_date: date | None = None
     enrollment_term: EnrollmentTerm | None = None
     enrollment_priority: RegistrationPriority | None = None
+    # Profile questions that choose steps and deadlines. None = not answered.
+    # The program start date printed on the Form I-20: the check-in deadline counts from it.
+    program_start_date: date | None = None
+    student_type: StudentType | None = None
+    # An on-campus job or job offer: what makes an F-1 student eligible for an SSN.
+    has_campus_job: bool | None = None
+    dmv_goal: DmvGoal | None = None
 
 
 class Workflow(BaseModel):
@@ -195,6 +207,10 @@ class AssistantProfile(BaseModel):
     enrollment_date: date | None = None
     enrollment_term: EnrollmentTerm | None = None
     enrollment_priority: RegistrationPriority | None = None
+    program_start_date: date | None = None
+    student_type: StudentType | None = None
+    has_campus_job: bool | None = None
+    dmv_goal: DmvGoal | None = None
 
 
 # Where in Flyover the question was asked. A display hint only; see docs/contract.md.

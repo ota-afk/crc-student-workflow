@@ -49,7 +49,7 @@ class RulesError(ValueError):
 
 def resolve(rules: RulesFile, profile: StudentProfile, as_of: date) -> Workflow:
     # as_of is always passed in, never "today", so the demo and the tests repeat exactly.
-    scoped = _for_school(rules, profile.school_id, profile.enrollment_term)
+    scoped = _for_school(rules, profile.school_id, profile.enrollment_term, profile)
     _reject_repeats(profile)  # before the sets below, which would hide a repeat
     completed = set(profile.completed_tasks)
     awaiting = set(profile.awaiting_reply)
@@ -71,20 +71,27 @@ def resolve(rules: RulesFile, profile: StudentProfile, as_of: date) -> Workflow:
 
 def _for_school(
     rules: RulesFile, school_id: str | None, enrollment_term: EnrollmentTerm | None = None,
+    profile: StudentProfile | None = None,
 ) -> RulesFile:
     """Keep the tasks that apply to this school, each citing only the rules that apply.
 
     The choice is made per task (see rules.applicable_rules): a school's own rule replaces
-    the generic one for that task, and its other tasks keep their generic steps.
+    the generic one for that task, and its other tasks keep their generic steps. With a
+    profile, a task whose applies_if does not match the student's answers is left out.
     """
     tasks = []
     for task in rules.tasks:
+        if profile is not None and task.applies_if and not task.applies_if.matches(profile):
+            continue
         applicable = [
             rule for rule in applicable_rules(rules, task, school_id)
             if (enrollment_term is None or rule.deadline is None
                 or rule.deadline.term in (None, enrollment_term))
             and (enrollment_term is None or rule.registration is None
                  or rule.registration.term == enrollment_term)
+            # Only the deadline for this kind of student (unanswered counts as new).
+            and (profile is None or rule.deadline is None
+                 or rule.deadline.student_type in (None, profile.student_type or "new"))
         ]
         # Empty = only other schools' rules, so this task is not part of this workflow.
         if applicable:
@@ -265,8 +272,11 @@ def _registration_window(
 
 
 def _due(task_rules: list[Rule], profile: StudentProfile, as_of: date) -> TaskDue | None:
-    """The selected semester's deadline, or the input needed before calculating it."""
-    candidates = [rule for rule in task_rules if rule.deadline]
+    """The deadline that fits this student, or the input needed before calculating it."""
+    # An unanswered student type counts as a new student: the workflow's default story.
+    student_type = profile.student_type or "new"
+    candidates = [rule for rule in task_rules if rule.deadline
+                  and rule.deadline.student_type in (None, student_type)]
     if not candidates:
         return None
     rule = next(
@@ -278,13 +288,16 @@ def _due(task_rules: list[Rule], profile: StudentProfile, as_of: date) -> TaskDu
         # A selected semester is required for term-specific fees, including older profiles.
         return TaskDue(needs="enrollment_term", rule_id=candidates[0].rule_id,
                        verification_status=candidates[0].verification_status)
-    deadline, enrolled = rule.deadline, profile.enrollment_date
-    if enrolled is None:
+    deadline = rule.deadline
+    start = getattr(profile, deadline.from_)
+    if start is None:
         # Never guess a due date: say which date the student still has to give.
-        return TaskDue(needs="enrollment_date", rule_id=rule.rule_id,
+        return TaskDue(needs=deadline.from_, rule_id=rule.rule_id,
                        verification_status=rule.verification_status)
-    due_on = (deadline.due_if_by_cutoff if enrolled <= deadline.cutoff
-              else enrolled + timedelta(days=deadline.days_after))
+    if deadline.from_ == "enrollment_date" and start <= deadline.cutoff:
+        due_on = deadline.due_if_by_cutoff
+    else:
+        due_on = start + timedelta(days=deadline.days_after)
     return TaskDue(due_on=due_on, rule_id=rule.rule_id,
                    verification_status=rule.verification_status, past_due=as_of > due_on)
 

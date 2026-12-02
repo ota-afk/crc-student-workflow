@@ -58,7 +58,9 @@ def test_demo_tasks_resolve_with_the_correct_school_guidance(
         assert checkin.before_you_go.hours is None
     else:
         assert checkin.before_you_go is None
-        assert [source.rule_id for source in checkin.sources] == [checkin_rule]
+        # Plus the new-student reporting deadline (a transfer student gets the 15-day one).
+        assert [source.rule_id for source in checkin.sources] == [
+            checkin_rule, "rule_f1_initial_report_by_program_start"]
 
     dmv = tasks["task_dmv_id"]
     assert dmv.before_you_go is not None

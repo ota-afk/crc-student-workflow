@@ -93,6 +93,9 @@ def due_note(task: dict, as_of: str) -> tuple[str, str] | None:
         return None
     if due.get('needs') == 'enrollment_term':
         return 'info', 'Choose your enrollment term in Profile setup to see when tuition is due.'
+    if due.get('needs') == 'program_start_date':
+        return 'info', ('Add the program start date from your Form I-20 in Profile setup to see '
+                        'your check-in deadline.')
     if due.get('needs') == 'enrollment_date':
         return 'info', 'Add your enrollment date in Profile setup to see when this is due.'
     due_on, today = date.fromisoformat(due['due_on']), date.fromisoformat(as_of)

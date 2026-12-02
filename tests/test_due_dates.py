@@ -51,7 +51,8 @@ def test_tasks_without_a_deadline_rule_have_none():
     profile = StudentProfile(student_id='t', institution='Cosumnes River College', visa_type='F-1',
                              arrival_date=date(2026, 8, 11), has_ssn=False, school_id='crc')
     tasks = resolve(load_rules(), profile, date(2026, 8, 14)).workflow
-    assert [t.id for t in tasks if t.due] == [FEE]
+    # Check-in's deadline counts from the program start date (tests/test_profile_questions.py).
+    assert [t.id for t in tasks if t.due] == ['task_school_checkin', FEE]
 
 
 @pytest.mark.parametrize('change', [{'days_after': -1}, {'from': 'arrival_date'}, {'typo': 1}])
