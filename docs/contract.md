@@ -683,6 +683,18 @@ Only the deadline rule for the student's type stays in the task's sources. With 
 start date, `due` has `needs: "program_start_date"` and no date. New rules in this change
 (ICE, SSA, DHS and DMV sources, checked 2026-12-01) are all `needs_verification`.
 
+## Skipped steps (local: hayley/profile-improvements)
+
+`StudentProfile` and `AssistantProfile` accept `skipped_tasks` (a list of task ids, default
+`[]`): Recommended or Optional steps the student chose to leave out. Each task in the response
+has `skipped` (true or false). A skipped task keeps its computed status, so adding it back
+shows the right one; Flyover leaves skipped tasks out of progress and of "the step to do now".
+
+`POST /workflow` refuses (422) a profile that skips a Required task, lists a task as both
+skipped and completed (or awaiting a reply), repeats or names an unknown task, or skips a step
+that an unskipped, unfinished task still needs. A new profile from Profile setup starts with
+no skipped steps.
+
 ## Registration priority periods
 
 Profiles accept optional `enrollment_priority`. The supported values are `0`, `0.5`,
@@ -1015,6 +1027,9 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-01, hayley/profile-improvements (local): `skipped_tasks` on the profiles and
+  `skipped` on each task. Additive.
 
 - 2026-12-01, hayley/profile-improvements (local): profile fields `program_start_date`,
   `student_type`, `has_campus_job`, `dmv_goal`; rules-file `applies_if` on tasks; deadlines

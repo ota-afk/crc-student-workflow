@@ -144,6 +144,9 @@ class Task(BaseModel):
     # None = no deadline applies (or the task is completed).
     due: TaskDue | None = None
     registration_window: RegistrationWindow | None = None
+    # True = the student left this step out (profile.skipped_tasks). Its status is still
+    # worked out, so adding it back shows the right one; progress does not count it.
+    skipped: bool = False
 
 
 class StudentProfile(BaseModel):
@@ -158,6 +161,8 @@ class StudentProfile(BaseModel):
     completed_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     # Tasks whose office the student has written to ("Resolve blocker"); shown as In Progress.
     awaiting_reply: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
+    # Recommended or Optional tasks the student chose to leave out (never Required ones).
+    skipped_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     school_id: str | None = None
     school_verified: bool = False
     # None = not given. Only used to work out enrollment-based deadlines (CRC fees).
@@ -203,6 +208,7 @@ class AssistantProfile(BaseModel):
     school_id: str | None = None
     completed_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     awaiting_reply: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
+    skipped_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     # Accepted so a profile from a workflow response can be sent back as-is (deadlines only).
     enrollment_date: date | None = None
     enrollment_term: EnrollmentTerm | None = None

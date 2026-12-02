@@ -16,7 +16,8 @@ def task_queue(tasks: list[dict]) -> list[dict]:
     Required task waits on is shown first). At equal priority: Ready, then In Progress,
     then Blocked, then the rules file's order. Statuses are shown as the API returned them.
     """
-    pending = [task for task in tasks if task['status'] != 'Completed']
+    # Skipped steps are left out: they are never the one to do now.
+    pending = [task for task in tasks if task['status'] != 'Completed' and not task.get('skipped')]
     ids = {task['id'] for task in pending}
     index = {task['id']: i for i, task in enumerate(tasks)}
     effective = {task['id']: PRIORITY_ORDER.get(task.get('priority'), 3) for task in pending}

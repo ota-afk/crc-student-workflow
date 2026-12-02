@@ -53,9 +53,11 @@ def resolve(rules: RulesFile, profile: StudentProfile, as_of: date) -> Workflow:
     _reject_repeats(profile)  # before the sets below, which would hide a repeat
     completed = set(profile.completed_tasks)
     awaiting = set(profile.awaiting_reply)
-    _check_profile(scoped, completed, awaiting)
+    skipped = set(profile.skipped_tasks)
+    _check_profile(scoped, completed, awaiting, skipped)
     tasks = [
         _resolve_task(scoped, task, profile, completed, awaiting, as_of)
+        .model_copy(update={"skipped": task.id in skipped})
         for task in scoped.tasks
     ]
     return Workflow(
@@ -154,16 +156,19 @@ def _cited_rule_ids(task: RuleTask) -> list[str]:
 
 def _reject_repeats(profile: StudentProfile) -> None:
     # A task listed twice means the client built the profile wrong; say so instead of hiding it.
-    for field in ("completed_tasks", "awaiting_reply"):
+    for field in ("completed_tasks", "awaiting_reply", "skipped_tasks"):
         ids = getattr(profile, field)
         repeated = sorted(task_id for task_id, count in Counter(ids).items() if count > 1)
         if repeated:
             raise ValueError(f"{field} lists a task more than once: {', '.join(repeated)}")
 
 
-def _check_profile(rules: RulesFile, completed: set[str], awaiting: set[str]) -> None:
+def _check_profile(
+    rules: RulesFile, completed: set[str], awaiting: set[str], skipped: set[str] = frozenset(),
+) -> None:
     known = {t.id for t in rules.tasks}
-    for field, ids in (("completed_tasks", completed), ("awaiting_reply", awaiting)):
+    for field, ids in (("completed_tasks", completed), ("awaiting_reply", awaiting),
+                       ("skipped_tasks", skipped)):
         unknown = sorted(ids - known)
         if unknown:
             raise ValueError(f"{field} has unknown task ids: {', '.join(unknown)}")
@@ -173,6 +178,7 @@ def _check_profile(rules: RulesFile, completed: set[str], awaiting: set[str]) ->
         raise ValueError(
             f"tasks both completed and awaiting a reply: {', '.join(both)}"
         )
+    _check_skipped(rules, completed, awaiting, skipped)
     for task in rules.tasks:
         if task.id not in completed:
             continue
@@ -181,6 +187,27 @@ def _check_profile(rules: RulesFile, completed: set[str], awaiting: set[str]) ->
         if skipped:
             raise ValueError(
                 f"task {task.id} is completed but its prerequisites are not: {', '.join(skipped)}"
+            )
+
+
+def _check_skipped(
+    rules: RulesFile, completed: set[str], awaiting: set[str], skipped: set[str],
+) -> None:
+    """A skipped task is unfinished, never Required, and no task still to do waits on it."""
+    for field, ids in (("completed", completed), ("awaiting a reply", awaiting)):
+        if both := sorted(skipped & ids):
+            raise ValueError(f"tasks both skipped and {field}: {', '.join(both)}")
+    if required := sorted(t.id for t in rules.tasks if t.id in skipped
+                          and t.priority == "Required"):
+        raise ValueError(f"Required tasks cannot be skipped: {', '.join(required)}")
+    for task in rules.tasks:
+        if task.id in skipped or task.id in completed:
+            continue
+        # Skipping a step another one needs would leave that one blocked for good.
+        if needed := [p for p in task.prerequisites if p in skipped]:
+            raise ValueError(
+                f"task {task.id} needs {', '.join(needed)}, which cannot be skipped while "
+                f"{task.id} is still to do"
             )
 
 

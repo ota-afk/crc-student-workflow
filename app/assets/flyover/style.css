@@ -174,6 +174,12 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   background:var(--flyover-deep); border-color:var(--flyover-card); box-shadow:0 0 0 3px var(--flyover-sage); }
 [class*="st-key-fly_stop_"] [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] { align-items:flex-end; }
 [class*="st-key-fly_stop_"] .st-key-flyover_gate { margin:4px 0; }
+[class*="st-key-fly_stop_skipped_"] { border-left-style:dotted; }
+[class*="st-key-fly_stop_skipped_"]::before { border-color:#B9BEC4; background:#EEF0F2; }
+[class*="st-key-fly_stop_skipped_"] .fly-stop b { color:var(--flyover-soft); }
+.fly-route-label { margin:18px 0 4px 14px; color:var(--flyover-soft); font-size:.8rem; font-weight:800;
+  letter-spacing:.12em; text-transform:uppercase; }
+.fly-meter small { display:block; color:var(--flyover-soft); font-size:.82rem; font-weight:700; }
 .fly-stop { display:flex; gap:14px; align-items:flex-start; }
 .fly-stop .num { min-width:2ch; padding-top:2px; color:var(--flyover-soft); font-size:.82rem; font-weight:800; font-variant-numeric:tabular-nums; }
 .fly-stop b { color:var(--flyover-ink); font-size:1.02rem; }

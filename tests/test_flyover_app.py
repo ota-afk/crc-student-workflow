@@ -21,10 +21,10 @@ def signed_in_app(app_path) -> AppTest:
 
 
 def route_groups(app: AppTest) -> list[tuple[str, str]]:
-    """(task id, 'done' or 'ahead') for each stop on the route, in page order."""
+    """(task id, 'done', 'ahead' or 'skipped') for each stop on the route, in page order."""
     import re
     page = ' '.join(str(e.value) for e in app.get('html'))
-    return re.findall(r'data-task="([^"]+)" data-group="(done|ahead)"', page)
+    return re.findall(r'data-task="([^"]+)" data-group="(done|ahead|skipped)"', page)
 
 
 def route(app: AppTest) -> list[str]:

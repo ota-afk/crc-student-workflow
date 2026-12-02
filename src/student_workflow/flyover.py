@@ -817,19 +817,54 @@ def _step_label(task: dict, tasks: list[dict]) -> str:
     """'Step 03 of 08 · Now boarding': numbered by progress (completed, then the queue)."""
     if task['status'] == 'Completed':
         return 'Completed · Reopen it from the status control'
-    queue = task_queue(tasks)
-    done = sum(item['status'] == 'Completed' for item in tasks)
+    queue, counted = task_queue(tasks), _counted(tasks)
+    done = sum(item['status'] == 'Completed' for item in counted)
     position = next((i for i, item in enumerate(queue) if item['id'] == task['id']), 0)
     where = 'Now boarding' if position == 0 else 'Later in your route'
-    return f'Step {done + position + 1:02d} of {len(tasks):02d} · {where}'
+    return f'Step {done + position + 1:02d} of {len(counted):02d} · {where}'
 
 
 def _route_order(tasks: list[dict]) -> list[dict]:
-    """Completed steps first (history), then every unfinished one in task_queue order."""
-    return [t for t in tasks if t['status'] == 'Completed'] + task_queue(tasks)
+    """Completed steps first (history), every unfinished one in task_queue order, then the
+    steps the student skipped."""
+    return ([t for t in tasks if t['status'] == 'Completed'] + task_queue(tasks)
+            + [t for t in tasks if t.get('skipped') and t['status'] != 'Completed'])
+
+
+def _counted(tasks: list[dict]) -> list[dict]:
+    """The steps progress counts: every one the student has not skipped."""
+    return [t for t in tasks if not t.get('skipped')]
+
+
+def _skip(api_url: str, task_id: str, skipped: bool) -> None:
+    """Skip (or add back) callback. The API's answer replaces the workflow."""
+    data = st.session_state['flyover_data']
+    task = next((item for item in data['workflow'] if item['id'] == task_id), None)
+    if task is None:
+        return
+    try:
+        result = client.set_skipped(api_url, data, task_id, skipped)
+    except (requests.RequestException, ValueError):
+        st.session_state['flyover_status_error'] = ('Could not update this step. Your progress '
+                                                    'has been kept. Try again.')
+        return
+    st.session_state['flyover_data'] = result
+    st.session_state.pop('flyover_status_error', None)
+    if skipped:
+        # Open the next step to do; the skipped one waits at the bottom of the route.
+        upcoming = active_task(result['workflow'])
+        st.session_state[TASK_KEY] = upcoming['id'] if upcoming else None
+        st.session_state['flyover_flash'] = (f"Skipped: {task['title']}. Add it back any time "
+                                             'from the bottom of your route.')
+    else:
+        st.session_state[TASK_KEY] = task_id
+        st.session_state['flyover_flash'] = f"Added back: {task['title']}."
+
 
 
 STOP_STYLE = {'Completed': 'done', 'Blocked': 'blocked', 'In Progress': 'waiting', 'Ready': 'ready'}
+SKIP_HELP = ('Leave this step out of your route and progress. Only Recommended and Optional '
+             'steps can be skipped. You can add it back from the bottom of your route.')
 
 
 def _stop_hint(task: dict, by_id: dict, as_of: str) -> str:
@@ -853,10 +888,24 @@ def _route_stop(data: dict, task: dict, number: int, api_url: str,
                 boarding: dict | None) -> None:
     """A collapsed stop on the route, or the open one with everything needed to act on it."""
     tasks, by_id = data['workflow'], {t['id']: t for t in data['workflow']}
-    style = STOP_STYLE.get(task['status'], 'ready')
-    group = 'done' if task['status'] == 'Completed' else 'ahead'
+    skipped = bool(task.get('skipped')) and task['status'] != 'Completed'
+    style = 'skipped' if skipped else STOP_STYLE.get(task['status'], 'ready')
+    group = 'done' if task['status'] == 'Completed' else 'skipped' if skipped else 'ahead'
     marker = f'data-task="{esc(task["id"])}" data-group="{group}"'
     with st.container(key=f'fly_stop_{style}_{task["id"]}'):
+        if skipped:
+            text, action = st.columns([5, 1], vertical_alignment='center')
+            with text:
+                st.html(f'<div class="fly-stop" {marker}><span class="num">–</span>'
+                        f'<div><b>{esc(task["title"])}</b><div class="meta">'
+                        f'<span class="gate-priority">{esc(task["priority"])}</span>'
+                        '<span class="hint">Skipped · not counted in your progress</span>'
+                        '</div></div></div>')
+            with action:
+                st.button('Add back', key=f'fly_unskip:{task["id"]}', type='tertiary',
+                          icon=':material/undo:', on_click=_skip,
+                          args=(api_url, task['id'], False))
+            return
         if task['id'] != selected_task_id(tasks):
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
@@ -901,19 +950,26 @@ def _route_stop(data: dict, task: dict, number: int, api_url: str,
                               args=(task['id'],))
                 if task['status'] == 'Blocked':
                     _resolve_section(task, api_url)
+                if task['priority'] != 'Required' and task['status'] != 'Completed':
+                    reason = client.skip_blocker(data, task['id'])
+                    st.button('Skip this step', key='flyover_skip', type='tertiary',
+                              icon=':material/do_not_disturb_on:', disabled=bool(reason),
+                              help=reason or SKIP_HELP, on_click=_skip,
+                              args=(api_url, task['id'], True))
 
 
 def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
     """Your route: every step once, in order. The open stop has its status and details."""
     tasks = data['workflow']
-    done = sum(task['status'] == 'Completed' for task in tasks)
-    pieces = map_piece_count(done, len(tasks))
-    progress = map_progress(done, len(tasks))
+    counted = _counted(tasks)
+    done = sum(task['status'] == 'Completed' for task in counted)
+    pieces = map_piece_count(done, len(counted))
+    progress = map_progress(done, len(counted))
     previous_done = st.session_state.get('flyover_map_done', done)
     st.session_state['flyover_map_done'] = done
     with st.container(key='flyover_workflow'):
         st.html(flight_map(progress, animate=done > previous_done and not st.session_state.get('flyover_reduce_motion'),
-                           previous=map_progress(previous_done, len(tasks))))
+                           previous=map_progress(previous_done, len(counted))))
         # The API's answer is already in `data`; the feedback below only describes it.
         _status_feedback(data, boarding)
         head, meter = st.columns([2, 1], vertical_alignment='bottom')
@@ -922,17 +978,23 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
             st.caption(f'{pieces} of 3 route pieces assembled · Open any stop to see what it '
                        'needs. A step that another one needs always comes before it.')
         with meter:
-            width = 100 * done / len(tasks) if tasks else 0
-            st.html(f'<div class="fly-meter" role="status"><b>{done} of {len(tasks)} steps '
-                    f'complete · {len(tasks) - done} still ahead</b>'
-                    f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
+            width = 100 * done / len(counted) if counted else 0
+            skipped = len(tasks) - len(counted)
+            st.html(f'<div class="fly-meter" role="status"><b>{done} of {len(counted)} steps '
+                    f'complete · {len(counted) - done} still ahead</b>'
+                    + (f'<small>{skipped} skipped</small>' if skipped else '')
+                    + f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
         if not tasks:
             st.info('No workflow steps are available. Generate a profile or try again.')
             return
         if active_task(tasks) is None:
             st.success('Your checklist is complete. Confirm requirements with the relevant offices before your visit.')
         with st.container(key='fly_route'):
+            labelled = False
             for number, task in enumerate(_route_order(tasks), 1):
+                if task.get('skipped') and task['status'] != 'Completed' and not labelled:
+                    st.html('<div class="fly-route-label">Skipped steps</div>')
+                    labelled = True
                 _route_stop(data, task, number, api_url, boarding)
         _appointment_notice(tasks, data['as_of'])
     by_id = {task['id']: task for task in tasks}
@@ -1489,7 +1551,7 @@ def _profile_page(data: dict) -> None:
         columns = st.columns(4)
         for column, status in zip(columns, ('Completed', 'In Progress', 'Ready', 'Blocked'),
                                   strict=True):
-            column.metric(status, sum(task['status'] == status for task in tasks))
+            column.metric(status, sum(task['status'] == status for task in _counted(tasks)))
         if upcoming := active_task(tasks):
             st.markdown(f'**Next step:** {upcoming["title"]}')
             st.button('Open its checklist', key='flyover_profile_next', type='primary',
