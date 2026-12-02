@@ -123,3 +123,8 @@ def test_done_and_skipped_steps_have_no_time_line():
     from student_workflow.flyover import _when_line
     assert _when_line({'id': 'x', 'status': 'Completed'}, {}, '2026-08-14') == ''
     assert _when_line({'id': 'x', 'status': 'Ready', 'skipped': True}, {}, '2026-08-14') == ''
+
+
+def test_the_map_is_a_banner_under_the_heading_not_behind_the_steps(live):  # noqa: F811
+    html = page(signed_in_app(APP))
+    assert html.index('class="fly-meter"') < html.index('class="flight-map"') < html.index('fly-stop')

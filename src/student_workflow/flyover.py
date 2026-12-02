@@ -944,8 +944,6 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
     previous_done = st.session_state.get('flyover_map_done', done)
     st.session_state['flyover_map_done'] = done
     with st.container(key='flyover_workflow'):
-        st.html(flight_map(progress, animate=done > previous_done and not st.session_state.get('flyover_reduce_motion'),
-                           previous=map_progress(previous_done, len(counted))))
         # The API's answer is already in `data`; the feedback below only describes it.
         _status_feedback(data, boarding)
         head, meter = st.columns([2, 1], vertical_alignment='bottom')
@@ -960,6 +958,9 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
                     f'complete · {len(counted) - done} still ahead</b>'
                     + (f'<small>{skipped} skipped</small>' if skipped else '')
                     + f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
+        # The assembling map: a banner under the heading, never behind the steps' text.
+        st.html(flight_map(progress, animate=done > previous_done and not st.session_state.get('flyover_reduce_motion'),
+                           previous=map_progress(previous_done, len(counted))))
         if not tasks:
             st.info('No workflow steps are available. Generate a profile or try again.')
             return
