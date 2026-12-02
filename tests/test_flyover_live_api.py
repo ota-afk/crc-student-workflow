@@ -561,14 +561,15 @@ def test_source_links_match_the_field_and_text_and_reject_unsafe_urls():
 
 
 
-def test_an_office_without_hours_says_so_and_links_its_page(live):
+def test_an_office_without_hours_gets_no_calendar_and_says_why(live):
     app = open_checklist(signed_in_app(APP), 'task_school_checkin')
-    shown = values(app.markdown)
-    # The International Students Office comes first and publishes no hours.
-    assert any(v.startswith('**CRC International Students Office**') and 'fly-source-tag' in v
-               for v in shown)
-    assert any(v.startswith('This office publishes no in-person hours.') for v in shown)
-    assert not any('(Pacific time)' in v for v in shown if 'no in-person hours' in v)
+    assert ('CRC International Students Office doesn’t publish its office hours, so there’s no '
+            'calendar for it. Call or email the office to book a time before you go.'
+            in values(app.caption))
+    # Only Admissions and Records has a calendar, so there is nothing to switch between.
+    assert not app.get('button_group')
+    assert any(v.startswith('**CRC Admissions and Records Office**') and 'fly-source-tag' in v
+               for v in values(app.markdown))
 
 
 @pytest.mark.parametrize(('url', 'label'), [

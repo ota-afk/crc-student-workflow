@@ -1141,10 +1141,18 @@ def _cal_pick(key: str, value) -> None:
 def _office_calendar(task: dict, data: dict) -> None:
     """A month of one office's days for the student's semester: open, holiday, weekend or not
     confirmed, from the office's own sources. Pick a day to see its hours or the reason."""
-    offices = task.get('offices') or []
-    if not offices:
+    listed = task.get('offices') or []
+    if not listed:
         return
     st.markdown('#### Office calendar')
+    # An office that publishes no hours gets no calendar: it would only be guesses.
+    offices = [office for office in listed if office.get('weekly_hours')]
+    for office in listed:
+        if not office.get('weekly_hours'):
+            st.caption(f'{office["name"]} doesn’t publish its office hours, so there’s no '
+                       'calendar for it. Call or email the office to book a time before you go.')
+    if not offices:
+        return
     by_id = {office['office_id']: office for office in offices}
     pick_key = f'fly_cal_office:{task["id"]}'
     if len(offices) > 1:

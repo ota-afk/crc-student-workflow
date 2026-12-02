@@ -53,8 +53,7 @@ def test_the_calendar_shows_only_the_semesters_months(live):  # noqa: F811
 
 
 def test_picking_a_day_shows_its_hours_or_its_reason(live):  # noqa: F811
-    app = open_checklist(signed_in_app(APP), CHECKIN)
-    app.get('button_group')[0].set_value('crc_admissions_records').run()
+    app = open_checklist(signed_in_app(APP), CHECKIN)  # Admissions and Records' calendar
     app.button(key='fly_cal_pick:2026-08-17').click().run()
     shown = values(app.markdown)
     assert '**Monday, August 17**' in shown
