@@ -186,14 +186,13 @@ def test_failed_status_update_keeps_current_workflow(monkeypatch):
     assert not any('private internal' in text for text in values(app.error))
 
 
-def test_airshow_section_is_the_template_handoff_only(monkeypatch):
-    app = go_to(app_with(monkeypatch), 'handoff')  # its own destination now
+def test_the_handoff_page_is_talk_to_the_office(monkeypatch):
+    app = go_to(app_with(monkeypatch), 'handoff')  # from the selected task's page
     assert not app.exception
     assert app.session_state['flyover_page'] == 'handoff'
-    assert 'Handoff for your visit' in values(app.subheader)
+    assert 'Talk to the office' in values(app.subheader)
     assert 'Ask Airshow' not in values(app.subheader)  # the live chat lives in the dropdown
-    # The handoff is still a page template, and says so.
-    assert any('not by AI' in text for text in values(app.info))
+    assert any('Nothing is sent' in text for text in values(app.info))
 
 
 def test_empty_workflow_never_implies_readiness(monkeypatch):
@@ -353,21 +352,6 @@ def test_prerequisite_opens_documents_and_sources_and_advances_quote(monkeypatch
     assert 'Not verified' not in html_text
 
 
-def test_airshow_handoff_is_labeled_template_and_clears_on_change(monkeypatch):
-    app = go_to(app_with(monkeypatch), 'handoff')
-    assert app.button(key='flyover_prepare_handoff').disabled
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert not app.exception
-    handoff = app.session_state['flyover_handoff']
-    assert handoff['title'] == 'Handoff for your DMV clerk'
-    assert any(h == 'Questions to ask' for h, _ in handoff['sections'])
-    html_text = str([e.value for e in app.get('html')])
-    assert 'Not verified' not in html_text and 'not by AI' in html_text
-    app.selectbox(key='flyover_pro').select('Bank officer').run()
-    assert 'flyover_handoff' not in app.session_state
-
-
 def test_navigation_requests_a_scroll_to_where_the_click_points(monkeypatch):
     from student_workflow import flyover
     state = {}
@@ -386,77 +370,6 @@ def test_scroll_request_is_used_once(monkeypatch):
     app.button(key='flyover_checklist').click().run()
     assert not app.exception
     assert 'flyover_scroll' not in app.session_state  # consumed, so later reruns stay put
-
-
-def test_reduce_motion_renders_the_flight_without_scrubbing(monkeypatch):
-    app = app_with(monkeypatch)
-    app.session_state['flyover_reduce_motion'] = True
-    go_to(app, 'handoff')
-    html_text = str([e.value for e in app.get('html')])
-    assert 'fly-runway is-static' in html_text
-    assert 'animation:none' in html_text
-
-
-def _airshow_with_goal(monkeypatch):
-    app = go_to(app_with(monkeypatch), 'handoff')
-    app.text_area(key='flyover_goal').input('Ask about my enrollment letter').run()
-    return app
-
-
-def test_only_another_office_shows_the_office_name_field(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    assert not [w for w in app.text_input if w.key == 'flyover_office']
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    assert [w for w in app.text_input if w.key == 'flyover_office']
-
-
-def test_another_office_needs_a_name_before_generating(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    assert app.button(key='flyover_prepare_handoff').disabled
-    app.text_input(key='flyover_office').input('   ').run()
-    assert app.button(key='flyover_prepare_handoff').disabled
-
-
-def test_office_name_titles_the_handoff_and_keeps_the_generic_questions(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    app.text_input(key='flyover_office').input('  Student   services desk ').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert not app.exception
-    handoff = app.session_state['flyover_handoff']
-    assert handoff['title'] == 'Handoff for Student services desk'
-    questions = dict(handoff['sections'])['Questions to ask']
-    assert 'Which documents should I bring?' in questions
-
-
-def test_switching_to_a_preset_clears_the_office_name_and_handoff(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    app.text_input(key='flyover_office').input('Housing office').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    app.selectbox(key='flyover_pro').select('Bank officer').run()
-    assert 'flyover_handoff' not in app.session_state
-    assert 'flyover_office' not in app.session_state
-
-
-def test_typed_office_name_stays_literal_in_both_exports():
-    from student_workflow.flyover import _handoff_text
-    doc = {'title': 'Handoff for <b>*Desk*</b> #1', 'sections': [('What I’m here to do', ['F-1 (DSO)'])]}
-    markdown = _handoff_text(doc, markdown=True)
-    assert '# Handoff for \\<b\\>\\*Desk\\*\\</b\\> \\#1' in markdown
-    assert 'F-1 (DSO)' in markdown  # ordinary punctuation is not escaped
-    assert 'Handoff for <b>*Desk*</b> #1' in _handoff_text(doc, markdown=False)
-
-
-def test_office_name_is_html_escaped_on_the_page(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    app.text_input(key='flyover_office').input('<script>x</script> office').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    html_text = str([e.value for e in app.get('html')])
-    assert '<script>x</script>' not in html_text
-    assert '&lt;script&gt;' in html_text
 
 
 def test_redraws_do_not_dim_the_page():
@@ -611,7 +524,7 @@ def test_every_page_is_reachable_without_a_go_to_menu_and_keeps_the_task(live):
         go_to(app, page)
         assert not app.exception and heading in values(app.subheader)
     go_to(app, 'handoff')  # from the selected task's own page
-    assert not app.exception and 'Handoff for your visit' in values(app.subheader)
+    assert not app.exception and 'Talk to the office' in values(app.subheader)
     app.button(key='fly_handoff_back').click().run()
     assert (app.session_state['flyover_page'], app.session_state['flyover_detail']) == (
         'checklist', DMV)

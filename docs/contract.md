@@ -707,6 +707,21 @@ Each task in the response has `steps: [{id, kind, text, rule_id, verification_st
 the rules the steps cite are included in `sources`. Ticks and the student's appointment date
 are kept in the browser session only; the API stores nothing.
 
+## Talk to the office: `POST /handoff` (local: hayley/profile-improvements)
+
+Request: `{task_id, as_of, student_profile (AssistantProfile), office, message, presets,
+answers}`. `office` is the office's name (1–80 characters); `message` is the student's text in
+any language (up to 1,000); `presets` are up to 6 suggested questions they picked; `answers`
+are up to 4 `{question, answer}` pairs from earlier follow-up questions. Unknown task: 404.
+
+Response: `{status, mode, message, follow_up, language, topic_en, points_en, points_back,
+dso}`. `status` is `ask` (show `follow_up`, in the student's language), `ready` (English
+`points_en` about `topic_en`, with `points_back` translated back), `rephrase` (remove names or
+numbers; `message` says so) or `error`. `mode` is `ai` or `demo` (no model configured).
+`dso: true` means the question was high-risk and was not sent to the model. The client builds
+the phone, in-person and email text around the points (handoff_ai.spoken_script and
+email_parts). Policy: docs/ai-data-policy.md, "Talk to the office".
+
 ## Registration priority periods
 
 Profiles accept optional `enrollment_priority`. The supported values are `0`, `0.5`,
@@ -1040,6 +1055,9 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-02, hayley/profile-improvements (local): `POST /handoff` (Talk to the office). New
+  route; the template handoff page it replaces had no API.
 
 - 2026-12-02, hayley/profile-improvements (local): rules-file task `steps` and `steps` on each
   task in the response. Additive.

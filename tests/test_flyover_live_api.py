@@ -182,23 +182,6 @@ def test_dropdown_sends_readiness_and_the_chosen_task_on_page_two(live):
     assert answer.startswith('What this step needs before you go. Task status: Blocked.')
 
 
-def test_clearing_the_chat_keeps_the_handoff(live):
-    app = go_to(open_checklist(signed_in_app(APP), DMV), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    ask(app, 'What next?')
-    app.button(key='flyover_chat_clear').click().run()
-    assert 'flyover_popup_history' not in app.session_state
-    assert app.session_state['flyover_handoff']['title'] == 'Handoff for your DMV clerk'
-
-
-def test_generating_a_handoff_sends_nothing_to_the_assistant(live):
-    app = go_to(open_checklist(signed_in_app(APP), DMV), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert chat_bodies(live) == []
-
-
 def test_answer_is_marked_earlier_after_progress_changes(live):
     app = open_checklist(signed_in_app(APP), DMV)
     ask(app, 'Why is my ID blocked?')
@@ -490,22 +473,6 @@ def test_profile_progress_counts_follow_the_api(live):
     metrics = {m.label: m.value for m in app.metric}
     assert metrics['Completed'] == '1'
     assert sum(int(v) for v in metrics.values()) == 8
-
-
-def test_email_joins_the_handoff_only_when_switched_on(live):
-    app = go_to(open_checklist(signed_in_app(APP), DMV), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert 'student@example.com' not in str(app.session_state['flyover_handoff'])
-    app = go_to(app, 'profile')
-    app.toggle(key='flyover_handoff_email_widget').set_value(True).run()
-    app = go_to(app, 'handoff')
-    assert 'flyover_handoff' not in app.session_state  # the old handoff no longer matches
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    who = dict(app.session_state['flyover_handoff']['sections'])['Who I am'][0]
-    assert who.endswith('Contact: student@example.com')
-    assert 'student@example.com' not in str(live.calls)  # still never sent to the API
 
 
 def test_checklist_has_a_calendar_for_each_of_the_tasks_offices(live):

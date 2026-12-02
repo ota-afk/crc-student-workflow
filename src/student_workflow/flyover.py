@@ -7,13 +7,14 @@ import os
 import re
 import uuid
 from datetime import date, datetime, time, timedelta
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
 import streamlit as st
 
 from . import flyover_client as client
+from . import handoff_ai
 from .flyover_appointments import (
     DAYS,
     HOURS_NOT_CONFIRMED,
@@ -36,7 +37,6 @@ from .flyover_checklist import document_groups, phone_link, task_actions
 from .flyover_scenario import (
     DEMO_PROFILE,
     SCENARIO_AS_OF,
-    export_line,
     long_date,
     notice_html,
 )
@@ -94,7 +94,6 @@ PROFESSIONALS = {
 VISIT_FACTS = [('How to book', 'appointment_rules'), ('Phone', 'phone'), ('Fees', 'fees'),
                ('Hours', 'hours')]
 OTHER_OFFICE = 'Another office'  # the preset that asks for its own office name
-OFFICE_NAME_MAX = 80
 # Airshow's voice: fixed lines chosen by code from what the API answered. The model never
 # writes them, and they never replace or soften the cited answer that follows.
 AIRSHOW_GREETING = ("Hi, I'm Airshow, your co-pilot for your first weeks. Ask me about the "
@@ -1406,9 +1405,9 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
             st.link_button(action['label'], action['url'], type='primary', width='stretch')
             if action['note']:
                 st.caption(action['note'])
-        st.button('Prepare what to say at the office', key='fly_cl_handoff',
+        st.button('Talk to the office (phone, visit or email)', key='fly_cl_handoff',
                   icon=':material/record_voice_over:', on_click=go, args=('handoff', task['id']),
-                  help='A short handoff for your visit, from a template. Nothing is sent.')
+                  help='Write your question in any language; get English to say or send.')
         _office_calendar(task, data)
         if missing:
             # One quiet line for everything not on file.
@@ -1811,12 +1810,6 @@ def _updates() -> None:
         st.link_button('Read the project credits', CREDITS_URL, icon=':material/open_in_new:')
 
 
-def _handoff_contact() -> str:
-    """' Contact: <email>' when the student switched it on in their profile; '' otherwise."""
-    account = st.session_state.get('flyover_account') or {}
-    if st.session_state.get('flyover_handoff_email') and account.get('email'):
-        return ' Contact: ' + account['email']
-    return ''
 
 
 def _keep_handoff_email() -> None:
@@ -1878,123 +1871,189 @@ def _profile_page(data: dict) -> None:
         st.toggle('Include my email in handoffs', key='flyover_handoff_email_widget',
                   value=bool(st.session_state.get('flyover_handoff_email')),
                   on_change=_keep_handoff_email,
-                  help='Adds a Contact line to handoffs you generate and export. Off by default; '
-                       'nothing is sent anywhere.')
+                  help='Adds your email under your name in the email Flyover writes for you. '
+                       'Off by default; it never goes to the AI and nothing is sent.')
     st.caption('Everything here lives in this browser session. Sign out (in Settings) clears it.')
 
 
-def _handoff(data: dict, goal: str, professional: str, office: str = '') -> dict:
-    # office = the student's own label for "Another office"; '' for the preset professionals.
+# Who to talk to when a task names no office, and which suggested questions fit each task.
+TASK_CONTACTS = {'task_bank_account': 'the bank', 'task_ssn_application': 'the Social Security office',
+                 'task_i94_retrieval': 'U.S. Customs and Border Protection (CBP)',
+                 'task_sevis_fee': 'the SEVP Response Center',
+                 'task_proof_of_residency': 'California DMV'}
+TASK_PROFESSIONAL = {'task_dmv_id': 'DMV clerk', 'task_dmv_driver_license': 'DMV clerk',
+                     'task_proof_of_residency': 'DMV clerk', 'task_bank_account': 'Bank officer',
+                     'task_school_checkin': 'School DSO (international office)',
+                     'task_confirm_sevis_active': 'School DSO (international office)'}
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')
+
+
+def _task_email(task: dict) -> str | None:
+    """An email address the task's own sourced text gives for the office, if any."""
+    guide = task.get('before_you_go') or {}
+    texts = [step['text'] for step in task.get('steps') or []] + (guide.get('warnings') or []) \
+        + [guide.get(f) or '' for f in ('phone', 'appointment_rules')]
+    found = next((m.group().rstrip('.') for t in texts if (m := EMAIL.search(t))), None)
+    return found
+
+
+def _handoff_state(task_id: str) -> dict:
+    return st.session_state.setdefault('flyover_handoffs', {}).setdefault(
+        task_id, {'message': '', 'presets': [], 'answers': [], 'pending': [], 'result': None,
+                  'note': None})
+
+
+def _reset_handoff(task_id: str) -> None:
+    st.session_state.setdefault('flyover_handoffs', {}).pop(task_id, None)
+    st.session_state.pop(f'fly_ho_presets:{task_id}', None)
+
+
+def _ask_handoff(api_url: str, data: dict, task: dict, office: str, text: str) -> None:
+    """Send what the student wrote (a first message or an answer) and keep the reply."""
+    state = _handoff_state(task['id'])
+    if state['pending']:
+        state['answers'].append({'question': ' / '.join(state['pending']), 'answer': text})
+    else:
+        state['message'] = text
+        state['presets'] = list(st.session_state.get(f'fly_ho_presets:{task["id"]}') or [])
+    try:
+        with st.spinner('Writing your English…'):
+            reply = client.request_handoff(api_url, data, task['id'], office, state['message'],
+                                           state['presets'], state['answers'])
+    except (requests.RequestException, ValueError):
+        reply = {'status': 'error', 'message': 'Could not write the handoff right now. Try again.'}
+    state['pending'], state['note'] = [], None
+    if reply['status'] == 'ask':
+        state['pending'] = reply['follow_up']
+    elif reply['status'] == 'ready':
+        state['result'] = reply
+    else:
+        state['note'] = reply.get('message')
+        if state['answers'] and reply['status'] == 'rephrase':
+            state['answers'].pop()  # let them answer that question again, without the details
+
+
+def _handoff_result(data: dict, task: dict, office: dict | None, office_name: str,
+                    result: dict) -> None:
+    """The English, three ways: phone, in person and email. Plain code around the points."""
     profile = data['student_profile']
-    tasks = data['workflow']
-
-    def titles(status: str) -> str:
-        return ', '.join(t['title'] for t in tasks if t['status'] == status) or 'none'
-
-    task = next((t for t in tasks if t['id'] == st.session_state.get('flyover_detail')), None) or active_task(tasks)
-    documents = list(dict.fromkeys(((task or {}).get('before_you_go') or {}).get('required_documents') or []))
-    arrival = date.fromisoformat(profile['arrival_date'])
-    title = ('Handoff for ' + office) if office else 'Handoff for your ' + professional.split(' (')[0]
-    return {'title': title, 'scenario': export_line(data['as_of']), 'sections': [
-        ('Who I am', [(f'{profile["visa_type"]} student at {profile["institution"]}. Arrived '
-                       f'{arrival:%B} {arrival.day}, {arrival.year}. '
-                       f'{"Has an" if profile["has_ssn"] else "No"} SSN. Name: [YOUR NAME]'
-                       + _handoff_contact())]),
-        ('What I’m here to do', [goal]),
-        ('Where I am', [f'Done: {titles("Completed")}', f'In progress: {titles("In Progress")}',
-                        f'Blocked: {titles("Blocked")}']),
-        ('Questions to ask', PROFESSIONALS[professional]),
-        ('Bring with me', documents or ['No document list on file. Confirm with the office.']),
-    ]}
-
-
-def _md(text: str) -> str:
-    """Typed text stays literal in a Markdown export: '*' or '#' is shown, not formatted."""
-    # Only characters that format inline (emphasis, code, links, HTML, headings, tables);
-    # ordinary '-', '(' or '.' stay readable, as in "F-1" or "(DSO)".
-    return re.sub(r'([\\`*_\[\]<>#|])', r'\\\1', text)
-
-
-def _handoff_text(doc: dict, markdown: bool) -> str:
-    clean = _md if markdown else str
-    lines = [('# ' if markdown else '') + clean(doc['title']), '']
-    if doc.get('scenario'):
-        lines += [clean(doc['scenario']), '']
-    for heading, items in doc['sections']:
-        lines.append(('## ' if markdown else '') + heading)
-        items = [clean(item) for item in items]
-        lines += [('- ' if markdown else '• ') + item for item in items] if len(items) > 1 else items
-        lines.append('')
-    lines.append('Drafted from a template. Confirm every requirement with the office.')
-    return '\n'.join(lines)
-
-
-def _clear_handoff() -> None:
-    st.session_state.pop('flyover_handoff', None)
+    school_office = bool(office and profile.get('school_id')
+                         and office['office_id'].startswith(profile['school_id'] + '_'))
+    morning = datetime.now(PACIFIC).hour < 12
+    greeting = st.segmented_control(
+        'Time of day', ['Good morning', 'Good afternoon'], key=f'fly_ho_greet:{task["id"]}',
+        default='Good morning' if morning else 'Good afternoon') or 'Good morning'
+    if result.get('dso'):
+        st.warning('Questions about immigration status or work authorization go to your DSO. '
+                   'This script asks to speak with one; explain your question to them.')
+    phone, in_person, email = st.tabs(['📞 Phone', '🧑‍💼 In person', '✉️ Email'])
+    institution = profile['institution']
+    with phone:
+        number = (task.get('before_you_go') or {}).get('phone')
+        if (tel := phone_link(number)):
+            st.markdown(f'Call [{number}]({tel}) and read this out:')
+        st.code(handoff_ai.spoken_script(result, institution=institution, greeting=greeting,
+                                         in_person=False, school_office=school_office),
+                language=None, wrap_lines=True)
+        with st.expander('If you get stuck', icon=':material/support_agent:'):
+            st.markdown('\n'.join(f'- {phrase}' for phrase in handoff_ai.PHRASES))
+    with in_person:
+        st.caption('At the desk, say this. Check the office calendar on the task page first.')
+        st.code(handoff_ai.spoken_script(result, institution=institution, greeting=greeting,
+                                         in_person=True, school_office=school_office),
+                language=None, wrap_lines=True)
+    with email:
+        account = st.session_state.get('flyover_account') or {}
+        contact = (account.get('email') if st.session_state.get('flyover_handoff_email')
+                   else '') or ''
+        subject, body = handoff_ai.email_parts(result, institution=institution,
+                                               office=office_name, school_office=school_office,
+                                               contact=contact)
+        to = _task_email(task)
+        st.markdown(f'**To:** {to}' if to else
+                    "**To:** the office's email address (check its official page)")
+        st.markdown('**Subject**')
+        st.code(subject, language=None, wrap_lines=True)
+        st.markdown('**Message**')
+        st.code(body, language=None, wrap_lines=True)
+        st.link_button('Open in your email app', 'mailto:' + (to or '') + '?' + urlencode(
+            {'subject': subject, 'body': body}, quote_via=quote), icon=':material/mail:')
+    if result.get('language') and result['language'] != 'English':
+        with st.expander(f'What this says in {result["language"]}', icon=':material/translate:'):
+            st.markdown('\n'.join(f'{i}. {point}'
+                                  for i, point in enumerate(result['points_back'], 1)))
+    st.caption('Fill in every [box] yourself before you use it. Nothing is sent from Flyover.')
 
 
 def _assistant(data: dict, api_url: str) -> None:
-    if task_id := st.session_state.get(TASK_KEY):
-        st.button('Back to this task', key='fly_handoff_back', icon=':material/west:',
-                  type='tertiary', on_click=go, args=('checklist', task_id))
+    """Talk to the office: the student writes in any language; Flyover asks what's missing,
+    then gives English to read on the phone or at the desk, or to send as an email."""
+    tasks = data['workflow']
+    by_id = {task['id']: task for task in tasks}
+    task = by_id.get(st.session_state.get(TASK_KEY)) or active_task(tasks) or tasks[0]
+    st.button('Back to this task', key='fly_handoff_back', icon=':material/west:',
+              type='tertiary', on_click=go, args=('checklist', task['id']))
     st.html(flight_scene(static=bool(st.session_state.get('flyover_reduce_motion'))))
     with st.container(key='fly_airshow'):
-        # Includes the email switch, so turning it on or off clears an older handoff.
-        context = json.dumps([st.session_state.get('flyover_detail'), data['student_profile'],
-                              bool(st.session_state.get('flyover_handoff_email'))], sort_keys=True)
-        if st.session_state.get('flyover_handoff_context') != context:
-            st.session_state.pop('flyover_handoff', None)
-            st.session_state['flyover_handoff_context'] = context
-        st.subheader('Handoff for your visit')
-        st.info('The handoff below is drafted from a template on this page, not by AI, and '
-                'nothing is sent.')
-        with st.container(key='fly_prompt'):
-            goal = st.text_area('What you want to accomplish, given your situation', max_chars=1000,
-                                placeholder='For example: get my California ID. I have my passport, '
-                                            'I-20 and I-94 but no SSN.',
-                                key='flyover_goal', on_change=_clear_handoff)
-            pro_col, button_col = st.columns([2, 1], vertical_alignment='bottom')
-            with pro_col:
-                professional = st.selectbox('Professional you’ll visit', list(PROFESSIONALS),
-                                            key='flyover_pro', on_change=_clear_handoff)
-                office = ''
-                if professional == OTHER_OFFICE:
-                    # Its own field; the preset key above still picks the generic questions.
-                    office = ' '.join(st.text_input(
-                        'Office name', max_chars=OFFICE_NAME_MAX, key='flyover_office',
-                        on_change=_clear_handoff, placeholder='For example: Student services desk',
-                        help='The office, not a person. It stays on this page and in your export.',
-                    ).split())
-                    if not office:
-                        st.caption('Enter the office name to generate this handoff.')
-                else:
-                    # A label typed for another office must not follow you to a preset.
-                    st.session_state.pop('flyover_office', None)
-            with button_col:
-                if st.button('Generate handoff', key='flyover_prepare_handoff', type='primary',
-                             disabled=not goal.strip() or (professional == OTHER_OFFICE and not office),
-                             width='stretch'):
-                    st.session_state['flyover_handoff'] = _handoff(data, goal.strip(), professional,
-                                                                   office)
-        if doc := st.session_state.get('flyover_handoff'):
-            body = ''.join(f'<h4>{esc(h)}</h4>' + (f'<p>{esc(items[0])}</p>' if len(items) == 1 else
-                           '<ul>' + ''.join(f'<li>{esc(i)}</li>' for i in items) + '</ul>')
-                           for h, items in doc['sections'])
-            st.html(f'<article class="fly-doc"><div class="fly-doc-top"><h3>{esc(doc["title"])}</h3>'
-                    f'<span class="fly-tag">Preview</span></div>'
-                    f'<p class="fly-doc-scenario">{esc(doc.get("scenario", ""))}</p>{body}'
-                    '<p class="fine">Drafted from a template on this page, not by AI. '
-                    'Never add document numbers. Confirm every requirement with the office.</p></article>')
-            fmt_col, button_col, _ = st.columns([1, 1, 2], vertical_alignment='bottom')
-            with fmt_col:
-                extension = st.selectbox('Export as', ['Text (.txt)', 'Markdown (.md)'], key='flyover_export')
-            markdown = extension.startswith('Markdown')
-            with button_col:
-                st.download_button('Export handoff', _handoff_text(doc, markdown),
-                                   file_name='flyover-handoff.' + ('md' if markdown else 'txt'),
-                                   mime='text/markdown' if markdown else 'text/plain', key='flyover_download')
+        st.subheader('Talk to the office')
+        st.caption(f'For: {task["title"]}')
+        st.info('Write what you want to ask in any language. Flyover writes it in English for '
+                'a phone call, a visit or an email. Don’t type your name, student ID or any '
+                'numbers: the English has [boxes] for them. Nothing is sent.')
+        offices = task.get('offices') or []
+        names = [office['name'] for office in offices] or [TASK_CONTACTS.get(task['id'],
+                                                                             'the office')]
+        office_name = names[0]
+        if len(names) > 1:
+            office_name = st.segmented_control('Who you’re contacting', names,
+                                               key=f'fly_ho_office:{task["id"]}',
+                                               default=names[0]) or names[0]
         else:
-            st.caption('Your handoff document appears here once you generate it.')
+            st.markdown(f'**Who you’re contacting:** {office_name}')
+        office = next((o for o in offices if o['name'] == office_name), None)
+        state = _handoff_state(task['id'])
+        if not state['message'] and not state['result']:
+            suggestions = PROFESSIONALS[TASK_PROFESSIONAL.get(task['id'], OTHER_OFFICE)]
+            st.pills('Suggested questions (tap to add)', suggestions, selection_mode='multi',
+                     key=f'fly_ho_presets:{task["id"]}')
+        with st.container(key='fly_ho_chat'):
+            if state['message'] or state['presets']:
+                with st.chat_message('user'):
+                    st.markdown('\n'.join([*(f'- {p}' for p in state['presets']),
+                                           state['message']]).strip())
+            for turn in state['answers']:
+                with st.chat_message('assistant', avatar=':material/flight:'):
+                    st.markdown(turn['question'])
+                with st.chat_message('user'):
+                    st.markdown(turn['answer'])
+            if state['pending']:
+                with st.chat_message('assistant', avatar=':material/flight:'):
+                    st.markdown('\n\n'.join(state['pending']))
+            if state['note']:
+                with st.chat_message('assistant', avatar=':material/flight:'):
+                    st.markdown(state['note'])
+            if state['result']:
+                with st.chat_message('assistant', avatar=':material/flight:'):
+                    st.markdown('Here is your English. Fill in the [boxes] yourself.')
+                    if state['result'].get('mode') == 'demo':
+                        st.caption('AI is off in this demo (no OpenAI key), so only English '
+                                   'text and the suggested questions are used.')
+                    _handoff_result(data, task, office, office_name, state['result'])
+        if state['result'] or state['message']:
+            st.button('Start over', key='fly_ho_reset', icon=':material/restart_alt:',
+                      type='tertiary', on_click=_reset_handoff, args=(task['id'],))
+        if not state['result']:
+            placeholder = ('Answer in any language' if state['pending']
+                           else 'Write your question in any language')
+            if text := st.chat_input(placeholder, key=f'fly_ho_input:{task["id"]}',
+                                     max_chars=handoff_ai.MAX_MESSAGE_CHARS):
+                _ask_handoff(api_url, data, task, office_name, text)
+                st.rerun()
+            if (not state['message'] and st.session_state.get(f'fly_ho_presets:{task["id"]}')
+                    and st.button('Write it with these questions', key='fly_ho_presets_only',
+                                  type='primary')):
+                _ask_handoff(api_url, data, task, office_name, '')
+                st.rerun()
 
 
 def render_app() -> None:

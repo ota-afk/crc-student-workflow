@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 
 from .config import api_key
 from .contract import AssistantAnswer, ResolveResult, StudentProfile, Workflow
+from .handoff_ai import HandoffContent
 from .schools import School
 
 # The profile fields POST /assistant accepts (AssistantProfile); it rejects any other key, and
@@ -207,6 +208,21 @@ def ask_airshow(api_url: str, data: dict, question: str, task_id: str | None,
                              headers=_headers(), timeout=15)
     response.raise_for_status()
     return AssistantAnswer.model_validate(response.json()).model_dump(mode='json')
+
+
+def request_handoff(api_url: str, data: dict, task_id: str, office: str, message: str,
+                    presets: list[str], answers: list[dict]) -> dict:
+    """POST /handoff: English for the office from the student's own words (or follow-ups)."""
+    profile = data['student_profile']
+    body = {'task_id': task_id, 'as_of': data['as_of'], 'office': office, 'message': message,
+            'presets': presets, 'answers': answers,
+            'student_profile': {key: profile[key] for key in ASSISTANT_PROFILE_FIELDS
+                                if key in profile}}
+    # The model can take a while to write several sentences and their translations.
+    response = requests.post(f'{api_url.rstrip("/")}/handoff', json=body, headers=_headers(),
+                             timeout=45)
+    response.raise_for_status()
+    return HandoffContent.model_validate(response.json()).model_dump(mode='json')
 
 
 # ---- Reminder emails (POST /notifications/reminders, STU-D07-FE-reminders) ----

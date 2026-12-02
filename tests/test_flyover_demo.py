@@ -17,7 +17,6 @@ from test_streamlit import values
 
 from student_workflow import assistant
 from student_workflow.ai_assistant import IntentResult
-from student_workflow.flyover import _handoff_text
 
 APP = Path(__file__).resolve().parents[1] / 'app/flyover_app.py'
 DMV, RESIDENCY, FEE = 'task_dmv_id', 'task_proof_of_residency', 'task_crc_fee_payment'
@@ -184,15 +183,6 @@ def test_the_demo_notice_survives_a_failed_workflow_reload(live, monkeypatch):
     app.run()
     assert any('Could not load your workflow' in v for v in values(app.error))
     assert notice_count(app) == 1
-
-
-def test_exported_handoffs_carry_the_scenario_date(live):
-    app = go_to(demo(), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID.').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    doc = app.session_state['flyover_handoff']
-    for markdown in (False, True):
-        assert 'This walkthrough is set on August 14, 2026.' in _handoff_text(doc, markdown)
 
 
 def test_a_demo_visitor_is_offered_no_email_reminder(live):

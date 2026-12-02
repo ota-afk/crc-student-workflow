@@ -255,6 +255,30 @@ class AssistantRequest(BaseModel):
     student_profile: AssistantProfile
 
 
+class HandoffAnswer(BaseModel):
+    """A follow-up question the handoff asked, and the student's answer to it."""
+
+    model_config = STRICT
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class HandoffRequest(BaseModel):
+    """POST /handoff: what the student wants to ask an office, in any language."""
+
+    model_config = STRICT
+
+    task_id: str
+    as_of: date
+    student_profile: AssistantProfile
+    office: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ''
+    presets: list[Annotated[str, StringConstraints(max_length=200)]] = Field(
+        default_factory=list, max_length=6)
+    answers: list[HandoffAnswer] = Field(default_factory=list, max_length=4)
+
+
 class AnswerSource(BaseModel):
     model_config = STRICT
 
