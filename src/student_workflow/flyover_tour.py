@@ -23,8 +23,9 @@ TOUR_STEPS = [
      'route; your current one stays until you generate. Never enter your name or document '
      'numbers.'), 'rounded'),
     ('.st-key-fly_route', 'Your route',
-     ('Every step appears once, in order. Completed steps sit at the top; open any stop to see '
-     'its deadline and what it is waiting on.'), 'rounded'),
+     ('Every step appears once: what you can start now, what waits on an office, and what '
+     'opens later. Done steps fold away at the bottom; open any stop to see what it needs.'),
+     'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
      ('The open stop is the one to act on. Turn on Waiting on an office while you wait for a '
      'reply, and press Mark as done when it is done. Completion is self-reported.'), 'rounded'),

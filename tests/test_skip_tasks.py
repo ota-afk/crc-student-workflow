@@ -71,7 +71,7 @@ def test_skip_moves_a_step_to_the_bottom_and_out_of_progress(live):  # noqa: F81
     assert route_groups(app)[-1] == (BANK, 'skipped')
     assert meter(app) == '0 of 7 steps complete · 7 still ahead'
     assert app.session_state['flyover_detail'] != BANK  # the next step to do is open
-    assert 'Skipped steps' in ' '.join(str(e.value) for e in app.get('html'))
+    assert 'Not counted in your progress' in ' '.join(str(e.value) for e in app.get('html'))
     path, body = live.posts()[-1]
     assert path == '/workflow' and body['student_profile']['skipped_tasks'] == [BANK]
     # Add it back: it returns to the route ahead, and progress counts it again.

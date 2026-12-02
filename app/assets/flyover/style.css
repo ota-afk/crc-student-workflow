@@ -177,8 +177,12 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 [class*="st-key-fly_stop_skipped_"] { border-left-style:dotted; }
 [class*="st-key-fly_stop_skipped_"]::before { border-color:#B9BEC4; background:#EEF0F2; }
 [class*="st-key-fly_stop_skipped_"] .fly-stop b { color:var(--flyover-soft); }
-.fly-route-label { margin:18px 0 4px 14px; color:var(--flyover-soft); font-size:.8rem; font-weight:800;
+.fly-route-label { margin:22px 0 2px 0; color:var(--flyover-deep); font-size:.85rem; font-weight:800;
   letter-spacing:.12em; text-transform:uppercase; }
+.fly-route-label .count { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:99px;
+  background:#E4EFE7; color:var(--flyover-deep); letter-spacing:0; }
+.fly-route-note { margin:0 0 6px 0; color:var(--flyover-soft); font-size:.86rem; }
+.st-key-fly_route [data-testid="stExpander"] { margin-top:18px; }
 .fly-meter small { display:block; color:var(--flyover-soft); font-size:.82rem; font-weight:700; }
 /* Status in words, priority only when it matters, and due dates that stand out */
 .fly-status { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:99px; font-size:.88rem; font-weight:800; }

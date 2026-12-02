@@ -263,12 +263,14 @@ def test_a_new_visitor_starts_with_no_completed_tasks(live):
     assert status_of(app, DMV) == 'Blocked'
 
 
-def test_the_route_lists_the_queue_in_order_required_first(live):
+def test_the_route_lists_ready_steps_then_locked_ones_each_in_queue_order(live):
     from student_workflow.flyover_state import task_queue
     app = signed_in_app(APP)
     queue = task_queue(app.session_state['flyover_data']['workflow'])
     assert queue[0]['priority'] == 'Required'  # ENG's rules have Required tasks
-    assert route(app) == [task['id'] for task in queue]  # nothing completed yet
+    ready = [t['id'] for t in queue if t['status'] == 'Ready']
+    locked = [t['id'] for t in queue if t['status'] == 'Blocked']
+    assert route(app) == ready + locked  # nothing completed or waiting yet
 
 
 def test_the_first_stop_is_open_and_opens_its_checklist(live):

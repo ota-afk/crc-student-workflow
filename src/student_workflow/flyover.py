@@ -829,11 +829,25 @@ def _step_label(task: dict, tasks: list[dict]) -> str:
     return f'Step {done + position + 1:02d} of {len(counted):02d} · {where}'
 
 
-def _route_order(tasks: list[dict]) -> list[dict]:
-    """Completed steps first (history), every unfinished one in task_queue order, then the
-    steps the student skipped."""
-    return ([t for t in tasks if t['status'] == 'Completed'] + task_queue(tasks)
-            + [t for t in tasks if t.get('skipped') and t['status'] != 'Completed'])
+# The route's groups, by whether a step can be done now. (key, heading, note under it)
+ROUTE_GROUPS = [
+    ('Ready', 'Ready to start', ''),
+    ('In Progress', 'Waiting on an office',
+     'You contacted the office; mark the step done once it is sorted.'),
+    ('Blocked', 'Not yet', 'These open after another step is done or on a later date.'),
+]
+
+
+def _route_groups(tasks: list[dict]) -> list[tuple[str, str, list[dict]]]:
+    """(heading, note, tasks) for each group that has steps: Ready to start, Waiting on an
+    office, Not yet (each in task_queue order), then Done and Skipped."""
+    queue = task_queue(tasks)
+    groups = [(heading, note, [t for t in queue if t['status'] == status])
+              for status, heading, note in ROUTE_GROUPS]
+    groups.append(('Done', '', [t for t in tasks if t['status'] == 'Completed']))
+    groups.append(('Skipped', 'Not counted in your progress. Add a step back any time.',
+                   [t for t in tasks if t.get('skipped') and t['status'] != 'Completed']))
+    return [group for group in groups if group[2]]
 
 
 def _counted(tasks: list[dict]) -> list[dict]:
@@ -888,8 +902,7 @@ def _stop_hint(task: dict, by_id: dict, badge: str) -> str:
     return '' if badge else 'To do'
 
 
-def _route_stop(data: dict, task: dict, number: int, api_url: str,
-                boarding: dict | None) -> None:
+def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> None:
     """A collapsed stop on the route, or the open one with everything needed to act on it."""
     tasks, by_id = data['workflow'], {t['id']: t for t in data['workflow']}
     skipped = bool(task.get('skipped')) and task['status'] != 'Completed'
@@ -900,7 +913,7 @@ def _route_stop(data: dict, task: dict, number: int, api_url: str,
         if skipped:
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
-                st.html(f'<div class="fly-stop" {marker}><span class="num">–</span>'
+                st.html(f'<div class="fly-stop" {marker}>'
                         f'<div><b>{esc(task["title"])}</b><div class="meta">'
                         f'{_priority_chip(task)}'
                         '<span class="hint">Skipped · not counted in your progress</span>'
@@ -915,7 +928,7 @@ def _route_stop(data: dict, task: dict, number: int, api_url: str,
             with text:
                 badge = _due_badge(task, data['as_of'])
                 hint = _stop_hint(task, by_id, badge)
-                st.html(f'<div class="fly-stop" {marker}><span class="num">{number:02d}</span>'
+                st.html(f'<div class="fly-stop" {marker}>'
                         f'<div><b>{esc(task["title"])}</b><div class="meta">'
                         f'{_priority_chip(task)}{badge}'
                         + (f'<span class="hint">{esc(hint)}</span>' if hint else '')
@@ -1000,13 +1013,21 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
             parts = ([f'<span class="fly-due over">{overdue} overdue</span>'] if overdue else []) + (
                 [f'<span class="fly-due soon">{soon} due in the next 7 days</span>'] if soon else [])
             st.html(f'<div class="fly-due-summary">{"".join(parts)}</div>')
+        selected = selected_task_id(tasks)
         with st.container(key='fly_route'):
-            labelled = False
-            for number, task in enumerate(_route_order(tasks), 1):
-                if task.get('skipped') and task['status'] != 'Completed' and not labelled:
-                    st.html('<div class="fly-route-label">Skipped steps</div>')
-                    labelled = True
-                _route_stop(data, task, number, api_url, boarding)
+            for heading, note, items in _route_groups(tasks):
+                if heading == 'Done':
+                    # History stays folded away, unless the open step is one of them.
+                    with st.expander(f'Done · {len(items)}', icon=':material/check_circle:',
+                                     expanded=selected in {t['id'] for t in items}):
+                        for task in items:
+                            _route_stop(data, task, api_url, boarding)
+                    continue
+                st.html(f'<div class="fly-route-label">{esc(heading)} '
+                        f'<span class="count">{len(items)}</span></div>'
+                        + (f'<p class="fly-route-note">{esc(note)}</p>' if note else ''))
+                for task in items:
+                    _route_stop(data, task, api_url, boarding)
         _appointment_notice(tasks, data['as_of'])
     by_id = {task['id']: task for task in tasks}
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:

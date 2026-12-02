@@ -301,19 +301,22 @@ def test_the_profile_bar_summarises_the_answers(monkeypatch):
     assert 'Your profile' in page and 'Arrives' in page
 
 
-def test_the_route_shows_every_task_once_completed_first(monkeypatch):
+def test_the_route_groups_every_task_once_by_what_can_start_now(monkeypatch):
     data, _blocked = _live_like(base_payload())
     app = app_with(monkeypatch, data)
     assert not app.exception
     assert 'Readiness' not in values(app.subheader)
     order = route(app)
-    # Every task appears once; completed steps come first, then every other status.
+    # Every task appears once: Ready to start, Waiting on an office, Not yet, then Done.
     assert sorted(order) == sorted(t['id'] for t in data['workflow'])
+    status = {t['id']: t['status'] for t in data['workflow']}
+    rank = {'Ready': 0, 'In Progress': 1, 'Blocked': 2, 'Completed': 3}
+    assert [rank[status[i]] for i in order] == sorted(rank[status[i]] for i in order)
     groups = dict(route_groups(app))
     for task in data['workflow']:
         assert groups[task['id']] == ('done' if task['status'] == 'Completed' else 'ahead')
-    done = [i for i, (_, g) in enumerate(route_groups(app)) if g == 'done']
-    assert done == list(range(len(done)))
+    labels = ' '.join(str(e.value) for e in app.get('html'))
+    assert 'Ready to start' in labels and 'Not yet' in labels
     # Only the open stop has the status control; the others have an Open button.
     assert len([b for b in app.button if b.key and b.key.startswith('fly_open:')]) == len(order) - 1
 
