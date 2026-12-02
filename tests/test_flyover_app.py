@@ -20,6 +20,26 @@ def signed_in_app(app_path) -> AppTest:
     return app.run()
 
 
+def shown_status(app: AppTest, widget: str = 'flyover_status') -> str:
+    """The API status a status control shows (it displays the student's words for it)."""
+    import re
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    return re.search(rf'data-widget="{widget}" data-status="([^"]+)"', page).group(1)
+
+
+def can_change(app: AppTest, widget: str = 'flyover_status') -> bool:
+    """True when the control offers "Mark as done" (To do or Waiting on office)."""
+    return any(b.key == f'{widget}:done' for b in app.button)
+
+
+def mark_done(app: AppTest, widget: str = 'flyover_status') -> AppTest:
+    return app.button(key=f'{widget}:done').click().run()
+
+
+def set_waiting(app: AppTest, on: bool = True, widget: str = 'flyover_status') -> AppTest:
+    return app.toggle(key=f'{widget}:waiting').set_value(on).run()
+
+
 def route_groups(app: AppTest) -> list[tuple[str, str]]:
     """(task id, 'done', 'ahead' or 'skipped') for each stop on the route, in page order."""
     import re
@@ -92,7 +112,7 @@ def test_profile_bar_and_one_open_stop_share_the_homepage(monkeypatch):
     assert app.button(key='flyover_profile_edit_open')
     assert 'Your route' in values(app.subheader)
     assert len([b for b in app.button if b.key == 'flyover_checklist']) == 1
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
 
 
 def test_view_checklist_opens_the_checklist_tab_with_the_same_task(monkeypatch):
@@ -118,7 +138,7 @@ def test_completion_keeps_the_task_and_offers_the_next_one(monkeypatch):
     app = app_with(monkeypatch, data)
     app.session_state['flyover_detail'] = task['id']
     app.run()
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert app.session_state['flyover_data']['student_profile']['completed_tasks'] == updated['student_profile']['completed_tasks']
     # The selected task stays; the next suggested one is offered, not switched to.
@@ -137,10 +157,10 @@ def test_failed_status_update_keeps_current_workflow(monkeypatch):
     monkeypatch.setattr(requests, 'post', fail)
     app = app_with(monkeypatch)
     before = deepcopy(app.session_state['flyover_data'])
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert app.session_state['flyover_data'] == before
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
     assert '<div class="flyover-confetti"' not in str([e.value for e in app.get('html')])
     assert any('progress has been kept' in text for text in values(app.error))
     assert not any('private internal' in text for text in values(app.error))
@@ -219,14 +239,14 @@ def test_final_completion_finishes_map_and_has_no_next_task(monkeypatch):
     updated['workflow'][-1]['status'] = 'Completed'
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: FakeResponse(updated))
     app = app_with(monkeypatch, data)
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert any('3 of 3 route pieces' in text for text in values(app.caption))
     assert any('Your checklist is complete' in text for text in values(app.success))
     assert 'flyover_take_next' not in [b.key for b in app.button]  # nothing left to offer
-    # The finished task stays selected, read-only, with Reopen task.
-    assert app.selectbox(key='flyover_status').disabled
-    assert app.selectbox(key='flyover_status').value == 'Completed'
+    # The finished task stays selected, read-only, with Undo.
+    assert not can_change(app)
+    assert shown_status(app) == 'Completed'
     assert app.button(key='flyover_status:reopen')
 
 
@@ -239,10 +259,10 @@ def test_in_progress_saves_without_advancing_or_celebrating(monkeypatch):
     app = app_with(monkeypatch, data)
     app.session_state['flyover_detail'] = task['id']
     app.run()
-    app.selectbox(key='flyover_status').select('In Progress').run()
+    set_waiting(app)
     assert not app.exception
     assert app.session_state['flyover_detail'] == task['id']
-    assert app.selectbox(key='flyover_status').value == 'In Progress'
+    assert shown_status(app) == 'In Progress'
     assert '<div class="flyover-confetti"' not in str([e.value for e in app.get('html')])
 
 
@@ -251,10 +271,10 @@ def test_unconfirmed_completion_does_not_advance_or_celebrate(monkeypatch):
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: FakeResponse(data))
     app = app_with(monkeypatch, data)
     active = app.session_state['flyover_detail']
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert app.session_state['flyover_detail'] == active
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
     assert '<div class="flyover-confetti"' not in str([e.value for e in app.get('html')])
 
 
@@ -492,9 +512,8 @@ def test_one_student_journey(live, monkeypatch):
     choose(app, DMV)
     assert not app.exception
     assert app.session_state['flyover_detail'] == DMV
-    gate = app.selectbox(key='flyover_status')
-    assert (gate.value, gate.disabled) == ('Blocked', True)
-    assert ('Blocked until you finish: Gather residency evidence for California REAL ID'
+    assert shown_status(app) == 'Blocked' and not can_change(app)
+    assert ('Do “Gather residency evidence for California REAL ID” first.'
             in values(app.caption))
     assert DMV in rows(app, 'ahead')
     assert len(live.posts()) == posts
@@ -502,7 +521,7 @@ def test_one_student_journey(live, monkeypatch):
 
     # Open I-94 and set it to In Progress: it stays on the route, still ahead.
     choose(app, I94)
-    app.selectbox(key='flyover_status').select('In Progress').run()
+    set_waiting(app)
     assert not app.exception
     assert status_of(app, I94) == 'In Progress'
     assert I94 in rows(app, 'ahead')
@@ -511,7 +530,7 @@ def test_one_student_journey(live, monkeypatch):
     assert app.session_state['flyover_page'] == 'workflow'
 
     # Complete it from the gate: history, counter, and the same task stays selected.
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert status_of(app, I94) == 'Completed'
     assert I94 in rows(app, 'done') and I94 not in rows(app, 'ahead')
     assert counter(app) == '1 of 8 steps complete · 7 still ahead'
@@ -533,10 +552,10 @@ def test_one_student_journey(live, monkeypatch):
     def refuse(*args, **kwargs):
         raise requests.Timeout('private detail')
     monkeypatch.setattr(requests, 'post', refuse)
-    app.selectbox(key='flyover_status').select('In Progress').run()
+    set_waiting(app)
     assert not app.exception
     assert status_of(app, I94) == 'Ready'
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
     assert any('progress has been kept' in v for v in values(app.error))
     assert not any('private detail' in v for v in values(app.error))
     assert app.session_state['flyover_detail'] == I94
@@ -546,7 +565,7 @@ def test_reopening_a_prerequisite_names_the_completed_task_that_needs_it(live):
     app = signed_in_app(APP)
     for task_id in (RESIDENCY, DMV):  # residency unblocks REAL ID; complete both
         choose(app, task_id)
-        app.selectbox(key='flyover_status').select('Completed').run()
+        mark_done(app)
         assert status_of(app, task_id) == 'Completed'
     choose(app, RESIDENCY)
     posts = len(live.posts())
@@ -582,19 +601,19 @@ def test_go_to_navigates_without_duplicate_tabs_and_keeps_the_selected_task(live
         assert len(app.button_group) == 0
     go_to(app, 'workflow')
     assert app.session_state['flyover_detail'] == DMV  # kept across every page
-    assert app.selectbox(key='flyover_status').value == 'Blocked'  # DMV's stop is the open one
+    assert shown_status(app) == 'Blocked'  # DMV's stop is the open one
 
 
 def test_checklist_status_saves_against_its_task_and_stays_on_the_tab(live):
     app = open_checklist(signed_in_app(APP), I94)
-    app.selectbox(key='flyover_checklist_status').select('In Progress').run()
+    set_waiting(app, widget='flyover_checklist_status')
     assert not app.exception
     assert status_of(app, I94) == 'In Progress'
     assert app.session_state['flyover_page'] == 'checklist'
     assert app.selectbox(key='flyover_checklist_pick').value == I94
     # The route's open stop and the Checklist control have different keys for the same task.
     go_to(app, 'workflow')
-    assert app.selectbox(key='flyover_status').value == 'In Progress'
+    assert shown_status(app) == 'In Progress'
 
 
 def test_blocked_stop_offers_its_checklist_and_the_blocker_action(live):

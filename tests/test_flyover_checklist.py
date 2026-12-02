@@ -10,7 +10,13 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import choose, open_checklist, signed_in_app
+from test_flyover_app import (
+    can_change,
+    choose,
+    open_checklist,
+    set_waiting,
+    signed_in_app,
+)
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -190,7 +196,7 @@ def test_a_checked_document_stays_with_its_task_across_switches(live):
 
 def test_status_beside_the_title_saves_through_the_api_and_keeps_the_task(live):
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.selectbox(key='flyover_checklist_status').select('In Progress').run()
+    set_waiting(app, widget='flyover_checklist_status')
     assert not app.exception
     task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == RESIDENCY)
     assert task['status'] == 'In Progress'
@@ -201,4 +207,4 @@ def test_status_beside_the_title_saves_through_the_api_and_keeps_the_task(live):
 
 def test_a_blocked_task_cannot_change_status_here(live):
     app = open_checklist(signed_in_app(APP), DMV)
-    assert app.selectbox(key='flyover_checklist_status').disabled
+    assert not can_change(app, 'flyover_checklist_status')

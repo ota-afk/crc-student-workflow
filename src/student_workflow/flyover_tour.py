@@ -26,8 +26,8 @@ TOUR_STEPS = [
      ('Every step appears once, in order. Completed steps sit at the top; open any stop to see '
      'its deadline and what it is waiting on.'), 'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
-     ('The open stop is the one to act on. Set Status to In Progress while you wait on an '
-     "office, and Completed when it's done. Completion is self-reported."), 'rounded'),
+     ('The open stop is the one to act on. Turn on Waiting on an office while you wait for a '
+     'reply, and press Mark as done when it is done. Completion is self-reported.'), 'rounded'),
     ('.st-key-flyover_checklist', 'Open the checklist',
      ('See the documents to bring and visit details with a source link beside each detail. '
      'Confirm with the office. A blocked step has Resolve blocker, which drafts an email you '
