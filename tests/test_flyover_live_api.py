@@ -10,7 +10,13 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import go_to, open_checklist, profile_step_two, signed_in_app
+from test_flyover_app import (
+    go_to,
+    open_checklist,
+    profile_step_two,
+    route,
+    signed_in_app,
+)
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -251,34 +257,26 @@ def test_a_new_visitor_starts_with_no_completed_tasks(live):
     assert data['student_profile']['completed_tasks'] == []
     assert not [t for t in data['workflow'] if t['status'] == 'Completed']
     assert data['as_of'] == '2026-08-14'  # the demo's date, not today
-    assert any(v.startswith('0 of 8 steps completed') for v in values(app.caption))
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    assert '0 of 8 steps complete · 8 still ahead' in page
     # Statuses still come from the API: the REAL ID task is blocked by residency.
     assert status_of(app, DMV) == 'Blocked'
 
 
-def card_titles(app: AppTest) -> list[str]:
-    """Titles in the Now and Up next cards, in page order."""
-    import html
-    import re
-    page = ' '.join(str(e.value) for e in app.get('html'))
-    # The card HTML-escapes titles (an apostrophe becomes &#x27;), so undo that to compare.
-    return [html.unescape(t) for t in re.findall(r'class="fly-card-title">([^<]*)<', page)]
-
-
-def test_take_off_shows_one_now_card_then_up_next_required_first(live):
+def test_the_route_lists_the_queue_in_order_required_first(live):
     from student_workflow.flyover_state import task_queue
-    app = signed_in_app(APP)  # Before you take off shares the workflow's page
+    app = signed_in_app(APP)
     queue = task_queue(app.session_state['flyover_data']['workflow'])
     assert queue[0]['priority'] == 'Required'  # ENG's rules have Required tasks
-    assert card_titles(app) == [queue[0]['title'], queue[1]['title']]
+    assert route(app) == [task['id'] for task in queue]  # nothing completed yet
 
 
-def test_page_one_and_the_now_card_focus_the_same_step(live):
+def test_the_first_stop_is_open_and_opens_its_checklist(live):
     from student_workflow.flyover_state import task_queue
     app = signed_in_app(APP)
     first = task_queue(app.session_state['flyover_data']['workflow'])[0]
     assert app.session_state['flyover_detail'] == first['id']
-    app.button(key='fly_focus_open').click().run()
+    app.button(key='flyover_checklist').click().run()
     assert app.session_state['flyover_page'] == 'checklist'
     assert app.selectbox(key='flyover_checklist_pick').value == first['id']
 
@@ -470,7 +468,7 @@ def test_airshow_picks_its_line_from_the_api_answer(entry, kind):
 
 
 def open_profile(app: AppTest) -> AppTest:
-    return app.button(key='flyover_open_profile').click().run()
+    return go_to(app, 'profile')
 
 
 def test_profile_dashboard_shows_this_sessions_answers(live):

@@ -10,7 +10,7 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import open_checklist, signed_in_app
+from test_flyover_app import choose, open_checklist, signed_in_app
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -156,8 +156,8 @@ def html(app: AppTest) -> str:
 
 
 def test_preview_groups_real_id_then_its_residency_prerequisite(live):
-    app = signed_in_app(APP)  # Workflow and readiness: the task table opens the preview
-    app.button(key=f'fly_pre:takeoff:{DMV}').click().run()
+    app = choose(signed_in_app(APP), DMV)  # the open stop on the route opens the preview
+    app.button(key=f'fly_pre:{DMV}').click().run()
     page = html(app)
     selected = page.index('<span class="fly-group-kind">Selected step</span>')
     needs = page.index('<span class="fly-group-kind">Needs first</span>')

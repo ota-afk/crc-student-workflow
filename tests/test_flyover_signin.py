@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import open_checklist, profile_step_two
+from test_flyover_app import choose, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -98,7 +98,7 @@ def test_sign_in_answers_carry_into_the_workflow(live):
     assert (profile['school_id'], profile['arrival_date'], profile['has_ssn']) == (
         'crc', '2026-08-20', True)
     assert profile['completed_tasks'] == []
-    assert 'Profile setup' in values(app.subheader)  # straight into page 1, pre-filled
+    assert 'Your route' in values(app.subheader)  # straight to the route; profile in the bar
 
 
 def test_the_email_is_never_sent_to_the_api(live):
@@ -144,6 +144,7 @@ def test_spring_term_and_due_date_survive_sign_in_and_profile_edits(live):
     profile = app.session_state['flyover_data']['student_profile']
     assert profile['enrollment_term'] == 'spring_2027'
     assert profile['enrollment_priority'] == '2'
+    choose(app, 'task_crc_fee_payment')  # the registration dates show on the fee step
     assert any('Dec 14, 2026 to Dec 16, 2026' in value for value in values(app.info))
     profile_step_two(app)  # Profile setup's own enrollment step, pre-filled from sign-in
     assert app.selectbox(key='flyover_priority').value == '2'
@@ -156,6 +157,7 @@ def test_spring_term_and_due_date_survive_sign_in_and_profile_edits(live):
 def test_fall_priority_uses_the_archive_and_preserves_actual_fee_date(live):
     app = sign_in(first_screen(), term='fall_2026', priority='1.4',
                   enrolled=date(2026, 8, 13))
+    choose(app, 'task_crc_fee_payment')
     assert any('Apr 20, 2026 to May 01, 2026' in value for value in values(app.info))
     assert any('archived May 17, 2026' in value for value in values(app.caption))
     app = open_checklist(app, 'task_crc_fee_payment')

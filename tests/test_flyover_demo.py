@@ -71,7 +71,7 @@ def test_try_the_crc_demo_needs_no_email_or_password(live):
     assert (profile['school_id'], profile['arrival_date'], profile['enrollment_date'],
             profile['enrollment_term']) == ('crc', '2026-08-11', '2026-08-13', 'fall_2026')
     assert profile['completed_tasks'] == [] and profile['awaiting_reply'] == []
-    assert 'Profile setup' in values(app.subheader)
+    assert 'Your route' in values(app.subheader)  # Profile setup opens only on Edit profile
 
 
 def test_the_demo_sends_its_scenario_date_explicitly(live):

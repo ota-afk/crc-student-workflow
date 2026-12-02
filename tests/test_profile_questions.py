@@ -9,6 +9,7 @@ from datetime import date
 
 import pytest
 from pydantic import ValidationError
+from test_flyover_app import edit_profile
 from test_flyover_signin import first_screen, live  # noqa: F401  (live is a fixture)
 from test_streamlit import values
 
@@ -122,5 +123,6 @@ def test_the_new_answers_reach_the_workflow(live):  # noqa: F811
     ids = [task['id'] for task in data['workflow']]
     assert SSN in ids and LICENSE in ids and ID_CARD not in ids
     # Profile setup's step 1 opens with the same answers.
+    edit_profile(app)
     assert app.radio(key='flyover_student_type').value == 'transfer'
     assert app.selectbox(key='flyover_dmv_goal').value == 'driver_license'

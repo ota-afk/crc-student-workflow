@@ -151,6 +151,36 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .flyover-confetti i { position:absolute; left:var(--x); top:-20px; width:9px; height:15px; background:var(--color); animation:flyover-confetti-fall 2.4s ease-in var(--delay) both; }
 @keyframes flyover-confetti-fall { 0% {transform:translate(0,-20px) rotate(0);opacity:1} 80% {opacity:1} 100% {transform:translate(var(--drift),95vh) rotate(var(--spin));opacity:0} }
 
+/* ---- Profile summary bar: the answers the route was built from ---- */
+.st-key-flyover_profile_bar { background:var(--flyover-card); border:1px solid var(--flyover-line); border-radius:20px;
+  padding:14px 22px; margin:18px 0 6px; box-shadow:0 6px 18px rgba(40,50,60,.05); }
+.st-key-flyover_profile_bar [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] { align-items:flex-end; }
+.fly-profile-bar { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; }
+.fly-profile-bar .label { color:var(--flyover-deep); font-size:.8rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.fly-profile-bar .facts { color:var(--flyover-ink); font-size:.98rem; font-weight:700; }
+
+/* ---- Your route: one timeline, every step once (dot colour = status) ---- */
+.st-key-fly_route { margin-top:10px; }
+.st-key-fly_route > [data-testid="stVerticalBlock"] { gap:0; }
+[class*="st-key-fly_stop_"] { position:relative; margin-left:14px; padding:10px 6px 10px 34px;
+  border-left:2px dashed rgba(61,99,80,.38); }
+[class*="st-key-fly_stop_"]::before { content:""; position:absolute; left:-10px; top:18px; width:18px; height:18px;
+  border-radius:50%; background:var(--flyover-card); border:3px solid var(--flyover-sage); box-sizing:border-box; z-index:1; }
+[class*="st-key-fly_stop_done_"]::before { background:var(--flyover-sage); }
+[class*="st-key-fly_stop_done_"] .fly-stop b { color:var(--flyover-soft); text-decoration:line-through; text-decoration-color:rgba(87,97,108,.45); }
+[class*="st-key-fly_stop_blocked_"]::before { border-color:#B4533F; }
+[class*="st-key-fly_stop_waiting_"]::before { border-color:var(--flyover-sky); }
+[class*="st-key-fly_stop_"]:has(.st-key-flyover_gate)::before { top:34px; width:22px; height:22px; left:-12px;
+  background:var(--flyover-deep); border-color:var(--flyover-card); box-shadow:0 0 0 3px var(--flyover-sage); }
+[class*="st-key-fly_stop_"] [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] { align-items:flex-end; }
+[class*="st-key-fly_stop_"] .st-key-flyover_gate { margin:4px 0; }
+.fly-stop { display:flex; gap:14px; align-items:flex-start; }
+.fly-stop .num { min-width:2ch; padding-top:2px; color:var(--flyover-soft); font-size:.82rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.fly-stop b { color:var(--flyover-ink); font-size:1.02rem; }
+.fly-stop .meta { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:6px; }
+.fly-stop .meta .gate-priority { margin-top:0; }
+.fly-stop .hint { color:var(--flyover-soft); font-size:.86rem; }
+
 /* ---- Page 2: readiness and before-you-take-off tables (task left, status centre, prerequisite right) ---- */
 .st-key-fly_scroll, [data-testid="stLayoutWrapper"]:has(> .st-key-fly_scroll),
 .st-key-fly_tour, [data-testid="stLayoutWrapper"]:has(> .st-key-fly_tour) { display:none!important; }

@@ -34,7 +34,7 @@ def test_every_target_is_a_keyed_flyover_element():
 
 
 def test_the_tour_starts_with_the_profile_and_ends_on_settings():
-    assert TOUR_STEPS[0][0] == '.st-key-flyover_profile'
+    assert TOUR_STEPS[0][0] == '.st-key-flyover_profile_bar'
     assert TOUR_STEPS[-1][0] == '.st-key-flyover_settings'
 
 

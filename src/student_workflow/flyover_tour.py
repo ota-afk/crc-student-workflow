@@ -18,16 +18,16 @@ import json
 
 # (CSS selector, title, explanation, shape). 'circle' for small controls, 'rounded' for wide.
 TOUR_STEPS = [
-    ('.st-key-flyover_profile', 'Start with your profile',
-     ('Choose your school, arrival date and whether you have an SSN (yes or no only). '
-     'Never enter your name or document numbers.'), 'rounded'),
-    ('.st-key-flyover_profile [data-testid="stFormSubmitButton"]', 'Then your school',
-     ('Next shows your school’s own enrollment questions, like term and priority. Then '
-     'Flyover builds your steps from official sources, and asks first before replacing '
-     'progress you already have.'), 'rounded'),
+    ('.st-key-flyover_profile_bar', 'Your profile',
+     ('Your route is built from these answers. Edit profile changes them and builds a new '
+     'route; your current one stays until you generate. Never enter your name or document '
+     'numbers.'), 'rounded'),
+    ('.st-key-fly_route', 'Your route',
+     ('Every step appears once, in order. Completed steps sit at the top; open any stop to see '
+     'its deadline and what it is waiting on.'), 'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
-     ('This is the step to do now, most important first. Set Status to In Progress while you '
-     "wait on an office, and Completed when it's done. Completion is self-reported."), 'rounded'),
+     ('The open stop is the one to act on. Set Status to In Progress while you wait on an '
+     "office, and Completed when it's done. Completion is self-reported."), 'rounded'),
     ('.st-key-flyover_checklist', 'Open the checklist',
      ('See the documents to bring and visit details with a source link beside each detail. '
      'Confirm with the office. A blocked step has Resolve blocker, which drafts an email you '

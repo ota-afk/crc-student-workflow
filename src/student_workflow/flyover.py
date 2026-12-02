@@ -55,7 +55,6 @@ from .flyover_signin import (
     step_label,
 )
 from .flyover_state import (
-    ENCOURAGEMENTS,
     active_task,
     due_note,
     map_piece_count,
@@ -366,17 +365,56 @@ def _chat(data: dict, api_url: str, page: str) -> None:
               type='tertiary')
 
 
+# True while the student edits their profile: the form shows and the route is hidden, so the
+# route on screen always matches the answers it was built from.
+EDITING_KEY = 'flyover_profile_editing'
+
+
+def _start_editing() -> None:
+    st.session_state[EDITING_KEY] = True
+    st.session_state['flyover_page'] = 'workflow'
+    for key in ('flyover_profile_draft', 'flyover_profile_saved'):
+        st.session_state.pop(key, None)
+
+
+def _stop_editing() -> None:
+    for key in (EDITING_KEY, 'flyover_profile_draft', 'flyover_profile_saved'):
+        st.session_state.pop(key, None)
+
+
+def _profile_summary(profile: dict) -> str:
+    """'Cosumnes River College · F-1 · New student · Arrives August 11, 2026'."""
+    kind = {'new': 'New student', 'transfer': 'Transfer student'}.get(
+        profile.get('student_type') or 'new')
+    parts = [profile['institution'], profile['visa_type'], kind,
+             'Arrives ' + long_date(profile['arrival_date'])]
+    if profile.get('program_start_date'):
+        parts.append('Program starts ' + long_date(profile['program_start_date']))
+    return ' · '.join(parts)
+
+
 def _profile(data: dict, api_url: str) -> None:
     profile = data['student_profile']
     if st.session_state.pop('flyover_clear_reset_confirmation', False):
         st.session_state['flyover_new_profile'] = False
+    if not st.session_state.get(EDITING_KEY):
+        with st.container(key='flyover_profile_bar'):
+            text, action = st.columns([4, 1], vertical_alignment='center')
+            with text:
+                st.html('<div class="fly-profile-bar"><span class="label">Your profile</span>'
+                        f'<span class="facts">{esc(_profile_summary(profile))}</span></div>')
+            with action:
+                st.button('Edit profile', key='flyover_profile_edit_open', icon=':material/edit:',
+                          on_click=_start_editing)
+        return
     with st.container(key='flyover_hero'):
         st.html(banner())
         left, _ = st.columns([.95, 1.25], gap='large')
         with left, st.container(key='flyover_profile'):
-            st.html('<span class="fly-chip">Start here</span>')
+            st.html('<span class="fly-chip">Edit profile</span>')
             st.subheader('Profile setup')
-            st.caption('Your next chapter starts with a little preparation.')
+            st.caption('Change your answers, then generate a new route. Your current route '
+                       'stays as it is until you do.')
             if 'flyover_schools' not in st.session_state:
                 try:
                     st.session_state['flyover_schools'] = client.fetch_schools(api_url)
@@ -395,10 +433,8 @@ def _profile(data: dict, api_url: str) -> None:
             else:
                 _profile_step_two(data, api_url, profile, schools, draft)
             st.caption('No names, document numbers or uploads. Your profile stays in this session.')
-            for task in data['workflow']:
-                _registration_info(task)
-            st.button('View your profile', key='flyover_open_profile', type='tertiary',
-                      icon=':material/badge:', on_click=go, args=('profile',))
+            st.button('Cancel and keep my route', key='flyover_profile_cancel', type='tertiary',
+                      icon=':material/close:', on_click=_stop_editing)
 
 
 def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: int) -> None:
@@ -468,7 +504,7 @@ def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, dr
                 'flyover_chat_error', 'flyover_preferences',
                 'flyover_appt_dismissed', 'flyover_next_offer',
                 'flyover_reopen_block', 'flyover_boarding',
-                'flyover_profile_draft', 'flyover_profile_saved'):
+                'flyover_profile_draft', 'flyover_profile_saved', EDITING_KEY):
         st.session_state.pop(key, None)
     for key in list(st.session_state):
         if key.startswith('flyover_doc:'):
@@ -788,7 +824,87 @@ def _step_label(task: dict, tasks: list[dict]) -> str:
     return f'Step {done + position + 1:02d} of {len(tasks):02d} · {where}'
 
 
+def _route_order(tasks: list[dict]) -> list[dict]:
+    """Completed steps first (history), then every unfinished one in task_queue order."""
+    return [t for t in tasks if t['status'] == 'Completed'] + task_queue(tasks)
+
+
+STOP_STYLE = {'Completed': 'done', 'Blocked': 'blocked', 'In Progress': 'waiting', 'Ready': 'ready'}
+
+
+def _stop_hint(task: dict, by_id: dict, as_of: str) -> str:
+    """One short line under a collapsed stop: what it waits on, or when it is due."""
+    if task['status'] == 'Completed':
+        return 'Done'
+    missing = [by_id[key]['title'] for key in task.get('missing_prerequisites') or []
+               if key in by_id]
+    if missing:
+        return 'After: ' + ', '.join(missing)
+    unlocks = [b['unlocks_on'] for b in task.get('blockers') or [] if b.get('unlocks_on')]
+    if unlocks:
+        return 'Opens ' + long_date(max(unlocks))
+    if task['status'] == 'In Progress':
+        return 'Waiting on an office'
+    note = due_note(task, as_of)
+    return note[1].split(' · ')[0] if note else ''
+
+
+def _route_stop(data: dict, task: dict, number: int, api_url: str,
+                boarding: dict | None) -> None:
+    """A collapsed stop on the route, or the open one with everything needed to act on it."""
+    tasks, by_id = data['workflow'], {t['id']: t for t in data['workflow']}
+    style = STOP_STYLE.get(task['status'], 'ready')
+    group = 'done' if task['status'] == 'Completed' else 'ahead'
+    marker = f'data-task="{esc(task["id"])}" data-group="{group}"'
+    with st.container(key=f'fly_stop_{style}_{task["id"]}'):
+        if task['id'] != selected_task_id(tasks):
+            text, action = st.columns([5, 1], vertical_alignment='center')
+            with text:
+                hint = _stop_hint(task, by_id, data['as_of'])
+                st.html(f'<div class="fly-stop" {marker}><span class="num">{number:02d}</span>'
+                        f'<div><b>{esc(task["title"])}</b><div class="meta">'
+                        f'<span class="gate-priority">{esc(task["priority"])}</span>'
+                        f'{_pill(task["status"])}'
+                        + (f'<span class="hint">{esc(hint)}</span>' if hint else '')
+                        + '</div></div></div>')
+            with action:
+                st.button('Open', key=f'fly_open:{task["id"]}', type='tertiary',
+                          icon=':material/expand_more:', on_click=_select_task, args=(task['id'],))
+            return
+        # The open stop. Flip its title only when a completion just moved us here, never when
+        # the student merely opened another stop.
+        changing = bool(boarding) and boarding.get('next_id') == task['id']
+        with st.container(key='flyover_gate'):
+            title_col, status_col, action_col = st.columns([2.6, 1.3, 1.1], gap='large',
+                                                           vertical_alignment='center')
+            with title_col:
+                st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
+                        + _board(task['title'], changing)
+                        + f'<span class="gate-priority">{esc(task["priority"])}</span>')
+            with status_col:
+                _status_control(data, task, api_url, 'flyover_status')
+            with action_col:
+                st.button('View checklist', key='flyover_checklist', on_click=go, type='tertiary',
+                          args=('checklist', task['id']), icon=':material/checklist:')
+            with st.container(key='fly_gate_notes'):
+                if note := due_note(task, data['as_of']):
+                    getattr(st, note[0])(note[1] + _due_links(task))
+                if task.get('next_action'):
+                    st.info(task['next_action']['text'])
+                for blocker in task.get('blockers') or []:
+                    st.warning(blocker['explanation'])
+                _registration_info(task)
+                if task.get('prerequisites'):
+                    st.button('What the steps before this one need', key=f'fly_pre:{task["id"]}',
+                              type='tertiary', icon=':material/description:',
+                              help='Documents to bring and our sources', on_click=_open_prereqs,
+                              args=(task['id'],))
+                if task['status'] == 'Blocked':
+                    _resolve_section(task, api_url)
+
+
 def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
+    """Your route: every step once, in order. The open stop has its status and details."""
     tasks = data['workflow']
     done = sum(task['status'] == 'Completed' for task in tasks)
     pieces = map_piece_count(done, len(tasks))
@@ -800,47 +916,28 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
                            previous=map_progress(previous_done, len(tasks))))
         # The API's answer is already in `data`; the feedback below only describes it.
         _status_feedback(data, boarding)
-        st.subheader('Moving Forward (Workflow)')
-        st.caption(f'{done} of {len(tasks)} steps completed · {pieces} of 3 route pieces assembled')
+        head, meter = st.columns([2, 1], vertical_alignment='bottom')
+        with head:
+            st.subheader('Your route')
+            st.caption(f'{pieces} of 3 route pieces assembled · Open any stop to see what it '
+                       'needs. A step that another one needs always comes before it.')
+        with meter:
+            width = 100 * done / len(tasks) if tasks else 0
+            st.html(f'<div class="fly-meter" role="status"><b>{done} of {len(tasks)} steps '
+                    f'complete · {len(tasks) - done} still ahead</b>'
+                    f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
         if not tasks:
             st.info('No workflow steps are available. Generate a profile or try again.')
             return
         if active_task(tasks) is None:
             st.success('Your checklist is complete. Confirm requirements with the relevant offices before your visit.')
-        with st.container(key='flyover_choose_box'):
-            task_id = _task_picker(tasks, 'flyover_choose', 'Choose a task')
-        task = next(item for item in tasks if item['id'] == task_id)
-        # Flip the title only when a completion just moved us to this step, never when the
-        # student merely picked another task.
-        changing = bool(boarding) and boarding.get('next_id') == task_id
-        with st.container(key='flyover_gate'):
-            title_col, status_col, action_col = st.columns([2.6, 1.3, 1.1], gap='large',
-                                                           vertical_alignment='center')
-            with title_col:
-                st.html(f'<div class="gate-step">{esc(_step_label(task, tasks))}</div>'
-                        + _board(task['title'], changing)
-                        + f'<span class="gate-priority">{esc(task["priority"])}</span>')
-            with status_col:
-                _status_control(data, task, api_url, 'flyover_status')
-            with action_col:
-                st.button('View checklist', key='flyover_checklist', on_click=go, type='tertiary',
-                          args=('checklist', task_id), icon=':material/checklist:')
-        with st.container(key='fly_gate_notes'):
-            if note := due_note(task, data['as_of']):
-                getattr(st, note[0])(note[1] + _due_links(task))
-            if task.get('next_action'):
-                st.info(task['next_action']['text'])
-            for blocker in task.get('blockers') or []:
-                st.warning(blocker['explanation'])
-            if task['status'] == 'Blocked':
-                _resolve_section(task, api_url)
-                other_ready = [t for t in tasks if t['status'] in ('Ready', 'In Progress')]
-                if other_ready:
-                    st.caption('You can prepare another available task while this step is blocked:')
-                    for other in other_ready:
-                        st.button(other['title'], key='flyover_other:' + other['id'],
-                                  on_click=_select_task, args=(other['id'],))
+        with st.container(key='fly_route'):
+            for number, task in enumerate(_route_order(tasks), 1):
+                _route_stop(data, task, number, api_url, boarding)
         _appointment_notice(tasks, data['as_of'])
+    by_id = {task['id']: task for task in tasks}
+    if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
+        _prereq_dialog(by_id[opened], by_id)
 
 
 def _office_hours(task: dict, as_of: str) -> None:
@@ -1307,106 +1404,6 @@ setTimeout(() => {{
 </script>''', height=1)
 
 
-def _task_table(group: str, tasks: list[dict], data: dict, api_url: str, empty: str) -> None:
-    """Rows of Task | Status | Needs first | Edit status. Each Edit status targets its row's
-    task ID and has its own widget key (fly_status:<group>:<id>), apart from the Checklist's."""
-    by_id = {task['id']: task for task in data['workflow']}
-    with st.container(key=f'fly_table_{group}'):
-        st.html('<div class="fly-thead"><span>Task</span><span>Status</span>'
-                '<span>Needs first</span><span>Edit</span></div>')
-        if not tasks:
-            st.html(f'<p class="fly-empty">{esc(empty)}</p>')
-        for task in tasks:
-            with st.container(key=f'fly_row_{group}_{task["id"]}'):
-                left, mid, right, edit = st.columns([1.6, .95, 1.2, .95], vertical_alignment='center',
-                                                    gap='small')
-                with edit, st.popover('Edit status', key=f'fly_edit:{group}:{task["id"]}',
-                                      icon=':material/edit:'):
-                    st.markdown(f'**{task["title"]}**')
-                    _status_control(data, task, api_url, f'fly_status:{group}:{task["id"]}',
-                                    resolve=True, checklist_link=True)
-                with left:
-                    st.html(f'<div class="fly-task">{esc(task["title"])}<small>{esc(task["priority"])}</small></div>')
-                with mid:
-                    st.html(f'<div class="fly-center">{_pill(task["status"])}</div>')
-                with right:
-                    names = [by_id[key]['title'] for key in task.get('prerequisites') or [] if key in by_id]
-                    st.button(' · '.join(names) if names else 'No prerequisites',
-                              key=f'fly_pre:{group}:{task["id"]}', type='tertiary',
-                              help='Documents to bring and our sources', on_click=_open_prereqs,
-                              args=(task['id'],))
-
-
-def _focus_card(task: dict, kind: str) -> None:
-    """kind 'now': the step to do first, with its checklist button. 'next': a quieter preview."""
-    with st.container(key=f'fly_{kind}_card'):
-        label = 'Now' if kind == 'now' else 'Up next'
-        st.html(f'<div class="fly-card-label">{label}</div>'
-                f'<div class="fly-card-title">{esc(task["title"])}</div>'
-                f'<div class="fly-card-meta"><span class="gate-priority">{esc(task["priority"])}'
-                f'</span>{_pill(task["status"])}</div>')
-        if task['status'] == 'In Progress':
-            # In Progress means waiting on an office, never that the task is done.
-            st.caption('Waiting on an office.')
-        if note := due_note(task, st.session_state['flyover_data']['as_of']):
-            st.caption(note[1] + _due_links(task))
-        if kind == 'now':
-            if task.get('next_action'):
-                st.caption(task['next_action']['text'])
-            st.button('Open checklist', key='fly_focus_open', type='primary',
-                      icon=':material/checklist:', on_click=go, args=('checklist', task['id']))
-
-
-def _quote_card() -> None:
-    index = st.session_state.get('flyover_quote', 0) % len(ENCOURAGEMENTS)
-    dots = ''.join(f'<i class="{"on" if k == index else ""}"></i>' for k in range(len(ENCOURAGEMENTS)))
-    st.html(f'<aside class="fly-quote" aria-label="Encouragement" data-quote="{index}">'
-            '<span class="mark" aria-hidden="true">“</span>'
-            f'<blockquote>{esc(ENCOURAGEMENTS[index])}</blockquote>'
-            '<footer><span>A new line each time you open a checklist</span>'
-            f'<span class="dots" aria-hidden="true">{dots}</span></footer></aside>')
-
-
-def _readiness(data: dict, api_url: str) -> None:
-    """Progress, Before you take off (every unfinished task) and completed history."""
-    tasks = data['workflow']
-    by_id = {task['id']: task for task in tasks}
-    done = sum(task['status'] == 'Completed' for task in tasks)
-    queue = task_queue(tasks)  # every unfinished task: Ready, In Progress and Blocked
-    with st.container(key='fly_readiness'):
-        head, meter = st.columns([2, 1], vertical_alignment='bottom')
-        with head:
-            st.subheader('Readiness')
-            st.caption('Where you stand. Tap a prerequisite for the documents to bring and where '
-                       'the guidance comes from.')
-        with meter:
-            width = 100 * done / len(tasks) if tasks else 0
-            st.html(f'<div class="fly-meter" role="status"><b>{done} of {len(tasks)} steps '
-                    f'complete · {len(queue)} still ahead</b>'
-                    f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
-        main, aside = st.columns([2.4, 1], gap='large')
-        with main:
-            st.markdown('#### Completed')
-            _task_table('done', [t for t in tasks if t['status'] == 'Completed'], data, api_url,
-                        'Nothing finished yet. Your first completed step will land here.')
-            st.caption('Completing a step does not confirm eligibility. Backend status and '
-                       'prerequisites decide. Use Edit status to reopen a step.')
-        with aside, st.container(key='fly_quote_col'):
-            _quote_card()
-    with st.container(key='fly_takeoff'):
-        st.subheader('Before you take off')
-        if queue:
-            st.caption('One step at a time, most important first. A step another one needs '
-                       'always comes before it.')
-            _focus_card(queue[0], 'now')
-            if len(queue) > 1:
-                _focus_card(queue[1], 'next')
-        _task_table('takeoff', queue, data, api_url,
-                    'Nothing left ahead. Confirm requirements with each office before you visit.')
-    if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
-        _prereq_dialog(by_id[opened], by_id)
-
-
 def _checklist_page(data: dict, api_url: str) -> None:
     """The Checklist tab: the selected task's status control, then its full checklist."""
     tasks = data['workflow']
@@ -1485,8 +1482,8 @@ def _profile_page(data: dict) -> None:
                   if profile.get('enrollment_date') else 'Not given')]
         st.html('<dl class="fly-facts">' + ''.join(
             f'<dt>{esc(label)}</dt><dd>{esc(value)}</dd>' for label, value in facts) + '</dl>')
-        st.button('Edit in Profile setup', key='flyover_profile_edit', on_click=go,
-                  args=('workflow',), icon=':material/edit:')
+        st.button('Edit in Profile setup', key='flyover_profile_edit', on_click=_start_editing,
+                  icon=':material/edit:')
     with st.container(key='fly_profile_progress'):
         st.subheader('Progress')
         columns = st.columns(4)
@@ -1670,10 +1667,11 @@ def render_app() -> None:
     boarding = st.session_state.pop('flyover_boarding', None)
     if page == 'workflow':
         _profile(data, api_url)
-        if data.get('is_mock'):
-            st.warning('Sample data. Do not rely on it.')
-        _workflow(data, api_url, boarding)
-        _readiness(data, api_url)
+        # While the profile is being edited, the old route is hidden: it no longer matches.
+        if not st.session_state.get(EDITING_KEY):
+            if data.get('is_mock'):
+                st.warning('Sample data. Do not rely on it.')
+            _workflow(data, api_url, boarding)
     else:
         _status_feedback(data, boarding)
         if page == 'checklist':
