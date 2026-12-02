@@ -39,6 +39,8 @@ from .flyover_scenario import (
 from .flyover_signin import (
     ENROLLMENT_PRIORITIES,
     ENROLLMENT_TERMS,
+    F1_ONLY,
+    VISA_TYPE,
     arrival_summary,
     enrollment_fields,
     entered,
@@ -401,16 +403,12 @@ def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: i
         default = school_ids.index(saved['school_id'])
     with st.form('flyover_profile_form', border=False):
         step_label(1, 'About your arrival')
-        st.caption('California · F-1 student guidance')
+        st.caption(F1_ONLY)
         school_id = st.selectbox('School', school_ids, index=default,
             format_func=lambda key: schools[key]['institution'] if key else 'My school is not listed',
             key='flyover_school')
-        first, second = st.columns([1.15, 1])
-        with first:
-            arrival = st.date_input('Arrival date',
-                value=date.fromisoformat(saved['arrival_date']), key='flyover_arrival')
-        with second:
-            visa = st.selectbox('Visa type', ['F-1'], key='flyover_visa')
+        arrival = st.date_input('Arrival date',
+            value=date.fromisoformat(saved['arrival_date']), key='flyover_arrival')
         ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
             index=int(saved['has_ssn']), key='flyover_ssn', help='Yes or no only. Never enter the number.')
         submitted = st.form_submit_button('Next', type='primary', width='stretch',
@@ -419,7 +417,7 @@ def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: i
         if arrival is None:
             st.warning('Choose your arrival date first.')
             return
-        draft = {'school_id': school_id, 'visa_type': visa,
+        draft = {'school_id': school_id, 'visa_type': VISA_TYPE,
                  'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes'}
         st.session_state['flyover_profile_draft'] = st.session_state['flyover_profile_saved'] = draft
         st.rerun()

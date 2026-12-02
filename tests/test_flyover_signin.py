@@ -165,8 +165,9 @@ def test_fall_priority_uses_the_archive_and_preserves_actual_fee_date(live):
 def test_step_one_asks_only_the_questions_every_school_shares(live):
     app = first_screen()
     keys = {w.key for w in [*app.selectbox, *app.date_input, *app.radio]}
-    assert {'flyover_signin_school', 'flyover_signin_arrival', 'flyover_signin_visa',
-            'flyover_signin_ssn'} <= keys
+    assert {'flyover_signin_school', 'flyover_signin_arrival', 'flyover_signin_ssn'} <= keys
+    assert 'flyover_signin_visa' not in keys  # F-1 only: a line of text, not a one-choice list
+    assert any('supports F-1 students' in v for v in values(app.caption))
     assert not keys & {'flyover_signin_term', 'flyover_signin_priority',
                        'flyover_signin_enrollment'}
 

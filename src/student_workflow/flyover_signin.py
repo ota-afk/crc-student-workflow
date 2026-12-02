@@ -37,6 +37,9 @@ ENROLLMENT_PRIORITIES = {
 # data/rules/rules.json. The term and priority choices above are Los Rios/CRC's, so any
 # other school gets no enrollment questions rather than another school's options.
 SCHOOLS_WITH_ENROLLMENT = {'crc'}
+# Flyover's guidance is written for F-1 students only, so there is nothing to choose.
+VISA_TYPE = 'F-1'
+F1_ONLY = 'Flyover currently supports F-1 students in California.'
 
 
 def has_enrollment_info(school_id: str | None) -> bool:
@@ -171,6 +174,7 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
     saved = st.session_state.get('flyover_signin_saved', {})
     with st.form('flyover_signin_form', border=False):
         step_label(1, 'About your arrival')
+        st.caption(F1_ONLY)
         email = st.text_input('Email', key='flyover_signin_email', max_chars=EMAIL_MAX,
                               value=saved.get('email', ''), placeholder='you@example.com',
                               help='Used only for reminders you ask for. Kept in this '
@@ -181,14 +185,10 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
             if 'school_id' in saved and saved['school_id'] in options else default,
             format_func=lambda key: schools[key]['institution'] if key
             else 'My school is not listed')
-        first, second = st.columns([1.15, 1])
-        with first:
-            # The demo's arrival date by default: the walkthrough is set in August 2026.
-            arrival = st.date_input(
-                'Arrival date', key='flyover_signin_arrival',
-                value=date.fromisoformat(saved.get('arrival_date', DEMO_PROFILE['arrival_date'])))
-        with second:
-            visa = st.selectbox('Visa type', ['F-1'], key='flyover_signin_visa')
+        # The demo's arrival date by default: the walkthrough is set in August 2026.
+        arrival = st.date_input(
+            'Arrival date', key='flyover_signin_arrival',
+            value=date.fromisoformat(saved.get('arrival_date', DEMO_PROFILE['arrival_date'])))
         ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
                        index=int(saved.get('has_ssn', False)), key='flyover_signin_ssn',
                        help='Yes or no only. Never enter the number.')
@@ -202,7 +202,7 @@ def _signin_step_one(schools: dict, options: list, default: int) -> None:
         if arrival is None:
             st.error('Choose your arrival date.')
             return
-        draft = {'email': email, 'school_id': school_id, 'visa_type': visa,
+        draft = {'email': email, 'school_id': school_id, 'visa_type': VISA_TYPE,
                  'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes'}
         st.session_state['flyover_signin_draft'] = st.session_state['flyover_signin_saved'] = draft
         st.rerun()
