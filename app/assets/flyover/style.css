@@ -71,6 +71,11 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   color:var(--flyover-ink)!important; box-shadow:none; border-radius:12px; font-size:0!important; gap:0!important; }
 .st-key-flyover_ai button p, .st-key-flyover_ai button [data-testid="stMarkdownContainer"],
 .st-key-flyover_ai button [data-testid="stIconMaterial"] { font-size:0!important; width:0; overflow:hidden; }
+/* The icons say what they are: a small label under each (the button's own label, shown). */
+.st-key-flyover_ai button { height:64px; min-height:64px!important; width:auto; min-width:64px; padding:0 6px 5px!important;
+  background-position:center 2px!important; background-size:40px 40px!important; flex-direction:column; justify-content:flex-end; }
+.st-key-flyover_ai button [data-testid="stMarkdownContainer"] { width:auto; overflow:visible; }
+.st-key-flyover_ai button p { font-size:.78rem!important; font-weight:800; line-height:1.1; width:auto; overflow:visible; white-space:nowrap; }
 /* Hover: a charcoal ring (8.6:1 on the header) instead of a fill, so the logo stays readable. */
 .st-key-flyover_ai button:hover { background-color:rgba(247,244,239,.6)!important;
   outline:2.5px solid var(--flyover-ink); outline-offset:1px; color:var(--flyover-ink)!important; }
@@ -82,7 +87,9 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .st-key-flyover_header button:focus-visible { outline-color:var(--flyover-ink); }
 .st-key-flyover_settings button { border:0!important; background:transparent!important; box-shadow:none; font-size:0!important; gap:0!important; min-height:44px; }
 .st-key-flyover_settings button:hover { background:rgba(98,150,119,.14)!important; }
-.st-key-flyover_settings button [data-testid="stMarkdownContainer"] { width:0; overflow:hidden; }
+.st-key-flyover_settings button { flex-direction:column; gap:1px!important; min-height:64px; padding:2px 8px 5px; }
+.st-key-flyover_settings button [data-testid="stMarkdownContainer"] { width:auto; overflow:visible; }
+.st-key-flyover_settings button p { font-size:.78rem!important; font-weight:800; line-height:1.1; color:var(--flyover-ink); white-space:nowrap; }
 .st-key-flyover_settings button [data-testid="stIconMaterial"] { font-size:30px; color:var(--flyover-ink); }
 
 /* ---- Page 1: profile over the travel banner ---- */
@@ -169,6 +176,15 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 [class*="st-key-fly_stop_"] [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] { align-items:flex-end; }
 [class*="st-key-fly_stop_"] .st-key-flyover_gate { margin:4px 0; }
 [class*="st-key-fly_stop_skipped_"] { border-left-style:dotted; }
+/* A collapsed stop opens from anywhere on its row: its "Open" button stretches over the row
+   (the wrappers in between stay unpositioned, so the button's ::after covers the stop). */
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"]) { border-radius:0 14px 14px 0; transition:background-color .15s; }
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"]) :is([data-testid="stHorizontalBlock"], [data-testid="stColumn"],
+  [data-testid="stVerticalBlock"], [data-testid="stElementContainer"], .stButton, [data-testid="stTooltipHoverTarget"]) { position:static; }
+[class*="st-key-fly_open"] button { position:static; }
+[class*="st-key-fly_open"] button::after { content:""; position:absolute; inset:0; border-radius:inherit; cursor:pointer; }
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"] button:hover) { background:rgba(98,150,119,.08); }
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"] button:focus-visible) { outline:3px solid var(--flyover-sky); outline-offset:2px; }
 [class*="st-key-fly_stop_skipped_"]::before { border-color:#B9BEC4; background:#EEF0F2; }
 [class*="st-key-fly_stop_skipped_"] .fly-stop b { color:var(--flyover-soft); }
 .fly-route-label { margin:22px 0 2px 0; color:var(--flyover-deep); font-size:.85rem; font-weight:800;

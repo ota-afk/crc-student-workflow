@@ -25,6 +25,7 @@ from .flyover_appointments import (
     visit_hours,
 )
 from .flyover_art import ASSETS, banner, flight_map, flight_scene, logo, svg_asset
+from .flyover_calendar import calendar_file
 from .flyover_checklist import document_groups, phone_link, task_actions
 from .flyover_scenario import (
     DEMO_PROFILE,
@@ -927,6 +928,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                               icon=':material/do_not_disturb_on:', disabled=bool(reason),
                               help=reason or SKIP_HELP, on_click=_skip,
                               args=(api_url, task['id'], True))
+                _calendar_button([task], 'fly_ics_task', 'Add to calendar', f'{task["id"]}.ics')
                 st.space('stretch')
                 st.button('View checklist', key='flyover_checklist', on_click=go, type='tertiary',
                           args=('checklist', task['id']), icon=':material/checklist:')
@@ -972,6 +974,7 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
             parts = ([f'<span class="fly-due over">{overdue} overdue</span>'] if overdue else []) + (
                 [f'<span class="fly-due soon">{soon} due in the next 7 days</span>'] if soon else [])
             st.html(f'<div class="fly-due-summary">{"".join(parts)}</div>')
+        _calendar_button(counted, 'fly_ics_all', 'Add all dates to calendar', 'flyover-dates.ics')
         selected = selected_task_id(tasks)
         with st.container(key='fly_route'):
             for heading, note, items in _route_groups(tasks):
@@ -1258,6 +1261,21 @@ def _clear_appointment(task_id: str) -> None:
         st.session_state.pop(key, None)
 
 
+def _calendar_button(tasks: list[dict], key: str, label: str, file_name: str) -> None:
+    """A .ics download of these tasks' deadlines and recorded appointments; nothing if none.
+
+    Built here from what the page shows and never sent anywhere (flyover_calendar).
+    """
+    ics = calendar_file(tasks, st.session_state.get('appointments', {}))
+    if ics:
+        st.download_button(label, data=ics, file_name=file_name, mime='text/calendar',
+                           key=key, icon=':material/calendar_add_on:', type='tertiary',
+                           on_click='ignore',
+                           help='Downloads a calendar file (.ics) with a reminder the day '
+                                'before. Open it to add the dates to your phone or computer '
+                                'calendar. Nothing is sent anywhere.')
+
+
 def _appointment_section(data: dict, task: dict) -> None:
     """Where the student records the visit they booked; warns if an office is closed then."""
     task_id = task['id']
@@ -1283,8 +1301,11 @@ def _appointment_section(data: dict, task: dict) -> None:
                     continue  # publishes no hours: nothing to check against
                 if found := appointment_check(office, day, at):
                     getattr(st, found[0])(found[1])
-            st.button('Clear appointment', key=f'fly_appt_clear:{task_id}', type='tertiary',
-                      icon=':material/close:', on_click=_clear_appointment, args=(task_id,))
+            with st.container(horizontal=True, vertical_alignment='center'):
+                _calendar_button([{**task, 'due': None}], f'fly_appt_ics:{task_id}',
+                                 'Add this appointment to calendar', f'{task_id}-appointment.ics')
+                st.button('Clear appointment', key=f'fly_appt_clear:{task_id}', type='tertiary',
+                          icon=':material/close:', on_click=_clear_appointment, args=(task_id,))
 
 
 def _task_steps(data: dict, task: dict, api_url: str) -> None:
@@ -1330,7 +1351,9 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
             f'{_status_mark(task, "flyover_checklist_status")}</div>'
             + _when_line(task, {t['id']: t for t in data['workflow']}, data['as_of']))
     # The shared status buttons (Mark as done, Waiting on office, Undo); the Checklist's keys.
-    _status_control(data, task, api_url, 'flyover_checklist_status')
+    _status_control(data, task, api_url, 'flyover_checklist_status',
+                    trailing=lambda: _calendar_button([task], 'fly_ics_checklist',
+                                                      'Add to calendar', f'{task["id"]}.ics'))
     guide = task.get('before_you_go') or {}
 
     with st.container(key='fly_cl_todo'):
