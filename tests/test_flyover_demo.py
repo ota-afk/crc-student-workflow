@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import go_to, open_checklist
+from test_flyover_app import go_to, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -103,7 +103,7 @@ def test_actions_chat_and_profile_changes_all_keep_the_scenario_date(live):
     app.button(key='flyover_resolve:' + DMV).click().run()
     app.text_area(key='flyover_question').input('What next?')
     next(b for b in app.button if b.label == 'Send').click().run()
-    go_to(app, 'workflow')
+    profile_step_two(go_to(app, 'workflow'))
     app.checkbox(key='flyover_new_profile').check()
     next(b for b in app.button if b.label == 'Generate workflow').click().run()
     assert not app.exception

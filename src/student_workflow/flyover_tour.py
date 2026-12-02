@@ -21,9 +21,10 @@ TOUR_STEPS = [
     ('.st-key-flyover_profile', 'Start with your profile',
      ('Choose your school, arrival date and whether you have an SSN (yes or no only). '
      'Never enter your name or document numbers.'), 'rounded'),
-    ('.st-key-flyover_profile [data-testid="stFormSubmitButton"]', 'Generate your workflow',
-     ('Flyover builds your steps from official sources. Starting over asks first if you '
-     'already have progress.'), 'rounded'),
+    ('.st-key-flyover_profile [data-testid="stFormSubmitButton"]', 'Then your school',
+     ('Next shows your school’s own enrollment questions, like term and priority. Then '
+     'Flyover builds your steps from official sources, and asks first before replacing '
+     'progress you already have.'), 'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
      ('This is the step to do now, most important first. Set Status to In Progress while you '
      "wait on an office, and Completed when it's done. Completion is self-reported."), 'rounded'),

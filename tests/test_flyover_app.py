@@ -20,6 +20,13 @@ def signed_in_app(app_path) -> AppTest:
     return app.run()
 
 
+def profile_step_two(app: AppTest) -> AppTest:
+    """Profile setup's "Next": from the shared questions to the school's enrollment step."""
+    next(b for b in app.button if b.label == 'Next').click().run()
+    assert not app.exception
+    return app
+
+
 def go_to(app: AppTest, page: str) -> AppTest:
     """Navigate with the header's Go to selector, as a student would."""
     return app.selectbox(key='flyover_goto').select(page).run()
@@ -131,6 +138,7 @@ def test_profile_reset_requires_explicit_confirmation(monkeypatch):
         AssertionError('No request before reset confirmation')))
     app = app_with(monkeypatch)
     before = deepcopy(app.session_state['flyover_data'])
+    profile_step_two(app)
     next(button for button in app.button if button.label == 'Generate workflow').click().run()
     assert not app.exception
     assert app.session_state['flyover_data'] == before
@@ -160,13 +168,15 @@ def test_profile_reset_confirmation_is_consumed_after_success(monkeypatch):
         if task['status'] == 'Completed':
             task['status'] = 'Ready'
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: FakeResponse(fresh))
-    app = app_with(monkeypatch)
+    app = profile_step_two(app_with(monkeypatch))
     # Form values reach the server together with the submit action.
     app.checkbox(key='flyover_new_profile').check()
     next(button for button in app.button if button.label == 'Generate workflow').click().run()
     assert not app.exception
     assert app.session_state['flyover_data']['student_profile']['completed_tasks'] == []
-    assert app.checkbox(key='flyover_new_profile').value is False
+    # Back on step 1 after success; the next visit to step 2 starts unconfirmed.
+    assert [b for b in app.button if b.label == 'Next']
+    assert profile_step_two(app).checkbox(key='flyover_new_profile').value is False
 
 
 def test_final_completion_finishes_map_and_has_no_next_task(monkeypatch):
@@ -384,7 +394,7 @@ def test_generate_shows_a_building_spinner(monkeypatch):
     payload['student_profile']['awaiting_reply'] = []
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: seen.append(list(spinning))
                         or FakeResponse(payload))
-    app = app_with(monkeypatch, payload)
+    app = profile_step_two(app_with(monkeypatch, payload))
     next(b for b in app.button if b.label == 'Generate workflow').click().run()
     assert not app.exception
     assert ['Building your workflow…'] in seen

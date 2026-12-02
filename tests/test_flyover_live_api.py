@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import go_to, open_checklist, signed_in_app
+from test_flyover_app import go_to, open_checklist, profile_step_two, signed_in_app
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -417,6 +417,7 @@ def test_generating_a_new_profile_clears_free_times(live):
     app = add_free_time(signed_in_app(APP),
                         'Monday', (9, 0), (12, 0))
     assert app.session_state['flyover_preferences']['availability']
+    profile_step_two(app)
     next(b for b in app.button if b.label == 'Generate workflow').click().run()
     assert not app.exception
     assert 'flyover_preferences' not in app.session_state or not app.session_state[

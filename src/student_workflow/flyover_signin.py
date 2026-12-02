@@ -33,6 +33,55 @@ ENROLLMENT_PRIORITIES = {
     '2': 'Priority 2', '3': 'Priority 3',
     'open_by_appointment': 'Open enrollment by appointment', 'open': 'Open enrollment',
 }
+# Schools whose own enrollment rules (registration dates, payment deadlines) are in
+# data/rules/rules.json. The term and priority choices above are Los Rios/CRC's, so any
+# other school gets no enrollment questions rather than another school's options.
+SCHOOLS_WITH_ENROLLMENT = {'crc'}
+
+
+def has_enrollment_info(school_id: str | None) -> bool:
+    return school_id in SCHOOLS_WITH_ENROLLMENT
+
+
+def step_label(step: int, title: str) -> None:
+    st.caption(f'Step {step} of 2 · {title}')
+
+
+def arrival_summary(draft: dict, institution: str) -> None:
+    """Step 1's answers, shown above step 2 so the student sees what they chose."""
+    ssn = 'has an SSN' if draft['has_ssn'] else 'no SSN yet'
+    st.caption(f'{institution} · {draft["visa_type"]} · arrives '
+               f'{long_date(draft["arrival_date"])} · {ssn}')
+
+
+def enrollment_fields(prefix: str, school_id: str | None, institution: str,
+                      defaults: dict) -> tuple:
+    """Step 2's questions, which depend on the school. Returns (term, priority, enrolled)."""
+    if not has_enrollment_info(school_id):
+        st.info(f'Flyover doesn’t have enrollment terms or priority dates for {institution} '
+                'yet. Check your school’s registration page or ask its international student '
+                'office. You can still build your workflow.')
+        return None, None, None
+    term_default = defaults.get('enrollment_term')
+    priority_default = defaults.get('enrollment_priority')
+    term = st.selectbox(
+        'Enrollment term', list(ENROLLMENT_TERMS),
+        index=list(ENROLLMENT_TERMS).index(term_default if term_default in ENROLLMENT_TERMS else None),
+        format_func=ENROLLMENT_TERMS.get, key=f'{prefix}_term',
+        help='Choose the semester these classes belong to.')
+    priority = st.selectbox(
+        'Enrollment priority', list(ENROLLMENT_PRIORITIES),
+        index=list(ENROLLMENT_PRIORITIES).index(
+            priority_default if priority_default in ENROLLMENT_PRIORITIES else None),
+        format_func=ENROLLMENT_PRIORITIES.get, key=f'{prefix}_priority',
+        help='Use the priority listed in eServices. We show your group’s date range; '
+             'check eServices for your exact appointment.')
+    enrolled = st.date_input(
+        'Enrollment date (optional)', key=f'{prefix}_enrollment',
+        value=date.fromisoformat(defaults['enrollment_date'])
+        if defaults.get('enrollment_date') else None,
+        help='The day you enrolled in classes. Only used to work out your tuition deadline.')
+    return term, priority, enrolled
 
 
 def valid_email(email: str) -> bool:
@@ -110,59 +159,84 @@ def _own_details_form(api_url: str) -> None:
     default = options.index('crc') if 'crc' in options else len(options) - 1
     st.caption(f'Your plan is still worked out as of {long_date(SCENARIO_AS_OF)}, the demo’s '
                'date, so it matches the rest of this walkthrough.')
+    draft = st.session_state.get('flyover_signin_draft')
+    if draft is None:
+        _signin_step_one(schools, options, default)
+    else:
+        _signin_step_two(api_url, draft, schools)
+
+
+def _signin_step_one(schools: dict, options: list, default: int) -> None:
+    """Email and the questions every school shares. "Next" keeps them for step 2."""
+    saved = st.session_state.get('flyover_signin_saved', {})
     with st.form('flyover_signin_form', border=False):
+        step_label(1, 'About your arrival')
         email = st.text_input('Email', key='flyover_signin_email', max_chars=EMAIL_MAX,
-                              placeholder='you@example.com',
+                              value=saved.get('email', ''), placeholder='you@example.com',
                               help='Used only for reminders you ask for. Kept in this '
                                    'browser session; never sent to the AI.')
-        st.markdown('##### About your arrival')
         school_id = st.selectbox(
-            'School', options, index=default, key='flyover_signin_school',
+            'School', options, key='flyover_signin_school',
+            index=options.index(saved['school_id'])
+            if 'school_id' in saved and saved['school_id'] in options else default,
             format_func=lambda key: schools[key]['institution'] if key
             else 'My school is not listed')
         first, second = st.columns([1.15, 1])
         with first:
             # The demo's arrival date by default: the walkthrough is set in August 2026.
-            arrival = st.date_input('Arrival date',
-                                    value=date.fromisoformat(DEMO_PROFILE['arrival_date']),
-                                    key='flyover_signin_arrival')
+            arrival = st.date_input(
+                'Arrival date', key='flyover_signin_arrival',
+                value=date.fromisoformat(saved.get('arrival_date', DEMO_PROFILE['arrival_date'])))
         with second:
             visa = st.selectbox('Visa type', ['F-1'], key='flyover_signin_visa')
         ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
-                       key='flyover_signin_ssn',
+                       index=int(saved.get('has_ssn', False)), key='flyover_signin_ssn',
                        help='Yes or no only. Never enter the number.')
-        term = st.selectbox(
-            'Enrollment term', list(ENROLLMENT_TERMS),
-            format_func=ENROLLMENT_TERMS.get, key='flyover_signin_term',
-            help='Choose the semester these classes belong to.')
-        priority = st.selectbox(
-            'Enrollment priority', list(ENROLLMENT_PRIORITIES),
-            format_func=ENROLLMENT_PRIORITIES.get, key='flyover_signin_priority',
-            help='Use the priority listed in eServices. We show your group’s date range; '
-                 'check eServices for your exact appointment.')
-        enrolled = st.date_input(
-            'Enrollment date (optional)', value=None, key='flyover_signin_enrollment',
-            help='The day you enrolled in classes. Only used to work out your tuition '
-                 'deadline.')
-        submitted = st.form_submit_button('Start with my details', width='stretch')
+        submitted = st.form_submit_button('Next', width='stretch', icon=':material/arrow_forward:')
     st.caption('No names, document numbers, passwords or uploads.')
     if submitted:
-        _sign_in(api_url, email.strip(), school_id, schools, arrival, visa, ssn, enrolled,
-                 term, priority)
+        email = email.strip()
+        if not valid_email(email):
+            st.error('Enter a real email address, like you@example.com.')
+            return
+        if arrival is None:
+            st.error('Choose your arrival date.')
+            return
+        draft = {'email': email, 'school_id': school_id, 'visa_type': visa,
+                 'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes'}
+        st.session_state['flyover_signin_draft'] = st.session_state['flyover_signin_saved'] = draft
+        st.rerun()
 
 
-def _sign_in(api_url: str, email: str, school_id, schools: dict, arrival, visa: str,
-             ssn: str, enrolled=None, term=None, priority=None) -> None:
-    if not valid_email(email):
-        st.error('Enter a real email address, like you@example.com.')
-        return
-    if arrival is None:
-        st.error('Choose your arrival date.')
-        return
-    changes = {'student_id': SESSION_STUDENT_ID, 'school_id': school_id,
-               'institution': schools[school_id]['institution'] if school_id
-               else 'School not listed',
-               'visa_type': visa, 'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes',
+def _signin_step_two(api_url: str, draft: dict, schools: dict) -> None:
+    """The school's own enrollment questions, then build the workflow."""
+    school_id = draft['school_id']
+    institution = schools[school_id]['institution'] if school_id in schools else 'School not listed'
+    with st.form('flyover_signin_enrollment_form', border=False):
+        step_label(2, 'School enrollment')
+        arrival_summary(draft, institution)
+        term, priority, enrolled = enrollment_fields('flyover_signin', school_id, institution, {})
+        back, start = st.columns([1, 2])
+        with back:
+            went_back = st.form_submit_button('Back', width='stretch',
+                                              icon=':material/arrow_back:')
+        with start:
+            submitted = st.form_submit_button('Start with my details', type='primary',
+                                              width='stretch')
+    st.caption('No names, document numbers, passwords or uploads.')
+    if went_back:
+        st.session_state.pop('flyover_signin_draft', None)
+        st.rerun()
+    if submitted:
+        _sign_in(api_url, draft, institution, enrolled, term, priority)
+
+
+def _sign_in(api_url: str, draft: dict, institution: str, enrolled=None, term=None,
+             priority=None) -> None:
+    email = draft['email']
+    changes = {'student_id': SESSION_STUDENT_ID, 'school_id': draft['school_id'],
+               'institution': institution, 'visa_type': draft['visa_type'],
+               'arrival_date': draft['arrival_date'], 'has_ssn': draft['has_ssn'],
                'enrollment_date': enrolled.isoformat() if enrolled else None,
                'enrollment_term': term, 'enrollment_priority': priority}
     try:

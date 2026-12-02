@@ -39,10 +39,13 @@ from .flyover_scenario import (
 from .flyover_signin import (
     ENROLLMENT_PRIORITIES,
     ENROLLMENT_TERMS,
+    arrival_summary,
+    enrollment_fields,
     entered,
     masked,
     render_signin,
     sign_out,
+    step_label,
 )
 from .flyover_state import (
     ENCOURAGEMENTS,
@@ -379,77 +382,101 @@ def _profile(data: dict, api_url: str) -> None:
             school_ids = list(schools) + [None]
             selected = profile.get('school_id')
             default = school_ids.index(selected) if selected in school_ids else len(school_ids) - 1
-            with st.form('flyover_profile_form', border=False):
-                st.caption('California · F-1 student guidance')
-                school_id = st.selectbox('School', school_ids, index=default,
-                    format_func=lambda key: schools[key]['institution'] if key else 'My school is not listed',
-                    key='flyover_school')
-                first, second = st.columns([1.15, 1])
-                with first:
-                    arrival = st.date_input('Arrival date',
-                        value=date.fromisoformat(profile['arrival_date']), key='flyover_arrival')
-                with second:
-                    visa = st.selectbox('Visa type', ['F-1'], key='flyover_visa')
-                ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
-                    index=int(profile['has_ssn']), key='flyover_ssn', help='Yes or no only. Never enter the number.')
-                term = st.selectbox(
-                    'Enrollment term', list(ENROLLMENT_TERMS),
-                    index=list(ENROLLMENT_TERMS).index(profile.get('enrollment_term')),
-                    format_func=ENROLLMENT_TERMS.get, key='flyover_term',
-                    help='Choose the semester these classes belong to.')
-                priority = st.selectbox(
-                    'Enrollment priority', list(ENROLLMENT_PRIORITIES),
-                    index=list(ENROLLMENT_PRIORITIES).index(profile.get('enrollment_priority')),
-                    format_func=ENROLLMENT_PRIORITIES.get, key='flyover_priority',
-                    help='Use the priority listed in eServices. Your group determines the '
-                         'published date range; eServices gives your exact appointment.')
-                enrolled = st.date_input(
-                    'Enrollment date (optional)', key='flyover_enrollment',
-                    value=date.fromisoformat(profile['enrollment_date'])
-                    if profile.get('enrollment_date') else None,
-                    help='The day you enrolled in classes. Only used to work out your tuition deadline.')
-                has_progress = bool(profile.get('completed_tasks') or profile.get('awaiting_reply'))
-                reset = st.checkbox('Start fresh and clear current progress', key='flyover_new_profile')
-                submitted = st.form_submit_button('Generate workflow', type='primary', width='stretch')
-                if submitted:
-                    if has_progress and not reset:
-                        st.warning('Confirm “Start fresh” to apply a new profile. Your current progress has been kept.')
-                    elif arrival is None:
-                        st.warning('Choose your arrival date first.')
-                    else:
-                        changes = {'school_id': school_id, 'institution': schools[school_id]['institution']
-                            if school_id else 'School not listed', 'visa_type': visa,
-                            'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes',
-                            'enrollment_date': enrolled.isoformat() if enrolled else None,
-                            'enrollment_term': term, 'enrollment_priority': priority}
-                        try:
-                            # The spinner is the feedback; the page itself no longer dims.
-                            with st.spinner('Building your workflow…'):
-                                # The workflow's date (the scenario), never the API's today.
-                                result = client.generate_workflow(
-                                    api_url, profile, changes, as_of=data['as_of'])
-                        except (requests.RequestException, ValueError):
-                            st.error('Could not generate your workflow. Your progress has been kept. Try again.')
-                        else:
-                            st.session_state['flyover_data'] = result
-                            st.session_state['flyover_clear_reset_confirmation'] = True
-                            for key in (TASK_KEY, 'flyover_handoff',
-                                        'flyover_map_done', 'flyover_celebrate', 'flyover_status_error',
-                                        'flyover_email', 'flyover_resolve_error', 'flyover_popup_history',
-                                        'flyover_chat_error', 'flyover_preferences',
-                                        'flyover_appt_dismissed', 'flyover_next_offer',
-                                        'flyover_reopen_block', 'flyover_boarding'):
-                                st.session_state.pop(key, None)
-                            for key in list(st.session_state):
-                                if key.startswith('flyover_doc:'):
-                                    del st.session_state[key]
-                            st.session_state['flyover_flash'] = 'Your new workflow is ready to explore.'
-                            st.rerun()
+            draft = st.session_state.get('flyover_profile_draft')
+            if draft is None:
+                _profile_step_one(profile, schools, school_ids, default)
+            else:
+                _profile_step_two(data, api_url, profile, schools, draft)
             st.caption('No names, document numbers or uploads. Your profile stays in this session.')
             for task in data['workflow']:
                 _registration_info(task)
             st.button('View your profile', key='flyover_open_profile', type='tertiary',
                       icon=':material/badge:', on_click=go, args=('profile',))
+
+
+def _profile_step_one(profile: dict, schools: dict, school_ids: list, default: int) -> None:
+    """The questions every school shares. "Next" keeps them for the school's own step."""
+    saved = st.session_state.get('flyover_profile_saved') or profile
+    if 'school_id' in saved and saved['school_id'] in school_ids:
+        default = school_ids.index(saved['school_id'])
+    with st.form('flyover_profile_form', border=False):
+        step_label(1, 'About your arrival')
+        st.caption('California · F-1 student guidance')
+        school_id = st.selectbox('School', school_ids, index=default,
+            format_func=lambda key: schools[key]['institution'] if key else 'My school is not listed',
+            key='flyover_school')
+        first, second = st.columns([1.15, 1])
+        with first:
+            arrival = st.date_input('Arrival date',
+                value=date.fromisoformat(saved['arrival_date']), key='flyover_arrival')
+        with second:
+            visa = st.selectbox('Visa type', ['F-1'], key='flyover_visa')
+        ssn = st.radio('Do you have an SSN?', ['No', 'Yes'], horizontal=True,
+            index=int(saved['has_ssn']), key='flyover_ssn', help='Yes or no only. Never enter the number.')
+        submitted = st.form_submit_button('Next', type='primary', width='stretch',
+                                          icon=':material/arrow_forward:')
+    if submitted:
+        if arrival is None:
+            st.warning('Choose your arrival date first.')
+            return
+        draft = {'school_id': school_id, 'visa_type': visa,
+                 'arrival_date': arrival.isoformat(), 'has_ssn': ssn == 'Yes'}
+        st.session_state['flyover_profile_draft'] = st.session_state['flyover_profile_saved'] = draft
+        st.rerun()
+
+
+def _profile_step_two(data: dict, api_url: str, profile: dict, schools: dict, draft: dict) -> None:
+    """The chosen school's enrollment questions, then generate the workflow."""
+    school_id = draft['school_id']
+    institution = schools[school_id]['institution'] if school_id in schools else 'School not listed'
+    # The student's current answers carry over only when the school stays the same.
+    defaults = profile if profile.get('school_id') == school_id else {}
+    with st.form('flyover_profile_enrollment_form', border=False):
+        step_label(2, 'School enrollment')
+        arrival_summary(draft, institution)
+        term, priority, enrolled = enrollment_fields('flyover', school_id, institution, defaults)
+        has_progress = bool(profile.get('completed_tasks') or profile.get('awaiting_reply'))
+        reset = st.checkbox('Start fresh and clear current progress', key='flyover_new_profile')
+        back, generate = st.columns([1, 2])
+        with back:
+            went_back = st.form_submit_button('Back', width='stretch', icon=':material/arrow_back:')
+        with generate:
+            submitted = st.form_submit_button('Generate workflow', type='primary', width='stretch')
+    if went_back:
+        st.session_state.pop('flyover_profile_draft', None)
+        st.rerun()
+    if not submitted:
+        return
+    if has_progress and not reset:
+        st.warning('Confirm “Start fresh” to apply a new profile. Your current progress has been kept.')
+        return
+    changes = {'school_id': school_id, 'institution': institution, 'visa_type': draft['visa_type'],
+               'arrival_date': draft['arrival_date'], 'has_ssn': draft['has_ssn'],
+               'enrollment_date': enrolled.isoformat() if enrolled else None,
+               'enrollment_term': term, 'enrollment_priority': priority}
+    try:
+        # The spinner is the feedback; the page itself no longer dims.
+        with st.spinner('Building your workflow…'):
+            # The workflow's date (the scenario), never the API's today.
+            result = client.generate_workflow(api_url, profile, changes, as_of=data['as_of'])
+    except (requests.RequestException, ValueError):
+        st.error('Could not generate your workflow. Your progress has been kept. Try again.')
+        return
+    st.session_state['flyover_data'] = result
+    st.session_state['flyover_clear_reset_confirmation'] = True
+    for key in (TASK_KEY, 'flyover_handoff',
+                'flyover_map_done', 'flyover_celebrate', 'flyover_status_error',
+                'flyover_email', 'flyover_resolve_error', 'flyover_popup_history',
+                'flyover_chat_error', 'flyover_preferences',
+                'flyover_appt_dismissed', 'flyover_next_offer',
+                'flyover_reopen_block', 'flyover_boarding',
+                'flyover_profile_draft', 'flyover_profile_saved'):
+        st.session_state.pop(key, None)
+    for key in list(st.session_state):
+        if key.startswith('flyover_doc:'):
+            del st.session_state[key]
+    st.session_state['flyover_flash'] = 'Your new workflow is ready to explore.'
+    st.rerun()
 
 
 SAVE_FAILED = 'Could not update this step. Your progress has been kept. Try again.'
