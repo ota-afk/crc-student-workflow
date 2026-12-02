@@ -183,16 +183,17 @@ def test_see_an_example_plays_a_sample_conversation_without_the_api(live):  # no
     assert not app.exception
     assert len(live.posts()) == before  # written in advance: no API call
     shown = ' '.join(values(app.markdown))
-    assert '我想辦 REAL ID' in shown and '只要身分證' in shown  # message, follow-up answer
+    assert 'Quiero sacar la REAL ID' in shown and 'Solo la tarjeta' in shown  # message, answer
     assert any(c.startswith('Sample: this conversation was written in advance') for c in values(app.caption))
     code = ' '.join(c.value for c in app.code)
     assert 'my first California REAL ID card' in code and '[Your name]' in code
-    assert any('沒有社會安全號碼' in v for v in values(app.markdown))  # the translation back
+    assert any('No tengo número de Seguro Social' in v for v in values(app.markdown))  # back
+    assert any('What this says in Spanish' in e.label for e in app.expander)
 
 
 @pytest.mark.parametrize('task_id', ['task_school_checkin', 'task_dmv_id', 'task_bank_account',
                                      'task_ssn_application', 'task_i94_retrieval'])
-def test_every_sample_has_matching_english_and_chinese_points(task_id):
+def test_every_sample_has_matching_english_and_spanish_points(task_id):
     result = handoff_ai.sample_for(task_id)['result']
     assert len(result['points_en']) == len(result['points_back']) >= 2
     assert all(p.isascii() for p in result['points_en'])

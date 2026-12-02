@@ -203,16 +203,19 @@ def draft_handoff(
 
 def _sample(message, follow_up, answer, topic, points_en, points_back):
     return {'message': message, 'follow_up': follow_up, 'answer': answer,
-            'result': {'status': 'ready', 'mode': 'sample', 'language': 'Chinese (Traditional)',
+            'result': {'status': 'ready', 'mode': 'sample', 'language': 'Spanish',
                        'topic_en': topic, 'points_en': points_en, 'points_back': points_back,
                        'dso': False, 'follow_up': [], 'message': None}}
 
 
 SAMPLES = {
     'task_school_checkin': _sample(
-        '我剛到美國，想去國際學生辦公室報到，要準備什麼？',
-        '你想約什麼時候去報到？還有你有沒有已經收到的歡迎資料包（Welcome Packet）？',
-        '這週四或週五都可以。歡迎資料包我有收到，但看不太懂報到的部分。',
+        ('Acabo de llegar a Estados Unidos y quiero hacer el check-in en la oficina de '
+         'estudiantes internacionales. ¿Qué tengo que preparar?'),
+        ('¿Qué día te gustaría ir a hacer el check-in? ¿Ya recibiste el paquete de bienvenida '
+         '(Welcome Packet)?'),
+        ('Este jueves o viernes me viene bien. Sí recibí el paquete de bienvenida, pero no '
+         'entiendo bien la parte del check-in.'),
         'my check-in as a new international student',
         [('I just arrived in the United States and I would like to check in with the '
          'International Student Advisor.'),
@@ -220,50 +223,62 @@ SAMPLES = {
          'Which documents should I bring to my check-in?',
          ('I received the Welcome Packet, but I did not fully understand the check-in part. '
          'Could you explain it to me?')],
-        ['我剛到美國，想找國際學生顧問報到。', '我可以這週四或週五過去嗎？',
-         '報到時我應該帶哪些文件？', '我有收到歡迎資料包，但不太懂報到的部分，可以跟我解釋嗎？']),
+        [('Acabo de llegar a Estados Unidos y quiero hacer el check-in con el asesor de '
+          'estudiantes internacionales.'),
+         '¿Puedo ir este jueves o viernes?',
+         '¿Qué documentos debo llevar al check-in?',
+         ('Recibí el paquete de bienvenida, pero no entendí bien la parte del check-in. '
+          '¿Me la puede explicar?')]),
     'task_dmv_id': _sample(
-        '我想辦 REAL ID，但是我沒有 SSN，可以辦嗎？',
-        '你是要辦身分證（ID card），還是駕照？你已經在網路上預約了嗎？',
-        '只要身分證。還沒預約。',
+        'Quiero sacar la REAL ID, pero no tengo SSN. ¿Puedo hacerlo?',
+        ('¿Quieres una tarjeta de identificación (ID card) o una licencia de manejo? '
+         '¿Ya hiciste una cita en línea?'),
+        'Solo la tarjeta de identificación. Todavía no tengo cita.',
         'my first California REAL ID card',
         ['I would like to apply for my first California REAL ID card, not a driver\'s license.',
          'I do not have a Social Security number. Can I still apply?',
          'I have not made an appointment yet. How can I book one?'],
-        ['我想申請第一張加州 REAL ID 身分證，不是駕照。', '我沒有社會安全號碼，還可以申請嗎？',
-         '我還沒預約，要怎麼預約？']),
+        ['Quiero solicitar mi primera tarjeta REAL ID de California, no una licencia de manejo.',
+         'No tengo número de Seguro Social. ¿Puedo solicitarla de todos modos?',
+         'Todavía no he hecho una cita. ¿Cómo puedo reservar una?']),
     'task_bank_account': _sample(
-        '我想開銀行帳戶，但是沒有 SSN',
-        '你想開哪一種帳戶？支票帳戶（checking）還是儲蓄帳戶（savings）？',
-        '支票帳戶，最好不要月費',
+        'Quiero abrir una cuenta bancaria, pero no tengo SSN',
+        ('¿Qué tipo de cuenta quieres abrir? ¿Una cuenta de cheques (checking) o de ahorros '
+         '(savings)?'),
+        'De cheques, y si es posible sin cuota mensual',
         'opening a checking account as an international student',
         ['I would like to open a checking account.',
          'I do not have a Social Security number yet. Can I open an account without one?',
          'Do you have a student account with no monthly fee?'],
-        ['我想開一個支票帳戶。', '我還沒有社會安全號碼，沒有的話可以開戶嗎？',
-         '你們有沒有不收月費的學生帳戶？']),
+        ['Quiero abrir una cuenta de cheques.',
+         'Todavía no tengo número de Seguro Social. ¿Puedo abrir una cuenta sin él?',
+         '¿Tienen una cuenta para estudiantes sin cuota mensual?']),
     'task_ssn_application': _sample(
-        '我找到了學校的工作，想申請 SSN',
-        '你已經拿到學校國際學生辦公室（DSO）的信和雇主的信了嗎？',
-        'DSO 的信拿到了，雇主的信還沒有',
+        'Conseguí un trabajo en el campus y quiero solicitar el SSN',
+        ('¿Ya tienes la carta de la oficina de estudiantes internacionales (DSO) y la carta de '
+         'tu empleador?'),
+        'Ya tengo la carta del DSO, pero todavía no la del empleador',
         'my first Social Security number for my on-campus job',
         [('I have an on-campus job, and I would like to apply for my first Social Security '
          'number.'),
          ('I already have the letter from my DSO, but not the letter from my employer yet. '
          'Can I start my application now?'),
          'Do I need an appointment to bring my documents to the office?'],
-        ['我有一份校內工作，想申請第一個社會安全號碼。',
-         '我已經拿到 DSO 的信，但雇主的信還沒拿到。我現在可以先開始申請嗎？',
-         '我帶文件去辦公室需要預約嗎？']),
+        ['Tengo un trabajo en el campus y quiero solicitar mi primer número de Seguro Social.',
+         ('Ya tengo la carta de mi DSO, pero todavía no la de mi empleador. ¿Puedo empezar mi '
+          'solicitud ahora?'),
+         '¿Necesito una cita para llevar mis documentos a la oficina?']),
 }
 GENERIC_SAMPLE = _sample(
-    '我不太確定這一步要怎麼做，可以問誰？',
-    '你想先問清楚哪一部分？例如要準備的文件、要不要預約，還是截止日期？',
-    '要準備的文件，還有要不要預約',
+    'No estoy seguro de cómo hacer este paso. ¿A quién le puedo preguntar?',
+    ('¿Qué parte quieres aclarar primero? Por ejemplo, los documentos que necesitas, si hace '
+     'falta una cita o la fecha límite.'),
+    'Los documentos que necesito y si hace falta una cita',
     'this step',
     ['I am not sure how to complete this step.',
      'Which documents should I prepare?', 'Do I need to make an appointment?'],
-    ['我不太確定要怎麼完成這一步。', '我應該準備哪些文件？', '我需要預約嗎？'])
+    ['No estoy seguro de cómo completar este paso.', '¿Qué documentos debo preparar?',
+     '¿Necesito hacer una cita?'])
 
 
 def sample_for(task_id: str) -> dict:

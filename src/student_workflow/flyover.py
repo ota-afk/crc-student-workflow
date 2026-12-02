@@ -2075,7 +2075,7 @@ def _assistant(data: dict, api_url: str) -> None:
             if not state['message']:
                 st.button('See an example', key='fly_ho_sample', icon=':material/play_circle:',
                           type='tertiary', on_click=_load_sample, args=(task['id'],),
-                          help='A sample conversation written in advance, in Chinese. No AI.')
+                          help='A sample conversation written in advance, in Spanish. No AI.')
 
 
 def render_app() -> None:
