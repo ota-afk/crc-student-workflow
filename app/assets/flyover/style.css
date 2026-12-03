@@ -594,3 +594,81 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   .stApp [class*="st-key-fly_cal_"][class*="_20"] button p em { display:none; }
   .st-key-fly_cal_grid [data-testid="stHorizontalBlock"] { gap:2px!important; }
 }
+
+/* ---- View Checklist redesign (STU-D08-FE): task header, status bars, steps one at a time,
+   Before you go, the appointment section and the low-poly art. Quiet structure, strong task. ---- */
+.st-key-fly_cl_task { margin-top:26px; }
+.fly-eyebrow { font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--flyover-soft); }
+.stApp h2.fly-cl-heading, .stApp h3.fly-cl-heading { margin:0; padding:0; font-family:var(--fly-display);
+  color:var(--flyover-deep); font-weight:600; letter-spacing:-.02em; line-height:1.1; }
+.stApp h2.fly-cl-heading { font-size:2.6rem; }
+.stApp h3.fly-cl-heading { font-size:2.1rem; }
+.st-key-fly_cl_task > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:first-child {
+  border-bottom:1px solid var(--flyover-line); padding-bottom:10px; margin-bottom:4px; }
+/* One bar per task: the button's words stay for screen readers and the tooltip, drawn at 0. */
+.stApp [class*="st-key-fly_bar_"] button { width:22px; min-width:22px; height:9px; min-height:9px!important;
+  padding:0!important; border-radius:3px; border:0; box-shadow:none; }
+.stApp [class*="st-key-fly_bar_"] button p, .stApp [class*="st-key-fly_bar_"] button [data-testid="stMarkdownContainer"] { font-size:0!important; }
+.stApp [class*="st-key-fly_bar_done"] button, .fly-bar-sw.done { background:#629677; }
+.stApp [class*="st-key-fly_bar_wait"] button, .fly-bar-sw.wait { background:#D9B36E; }
+.stApp [class*="st-key-fly_bar_todo"] button, .fly-bar-sw.todo { background:#DAD5CC; }
+.stApp [class*="st-key-fly_bar_lock"] button, .fly-bar-sw.lock { background:transparent; border:1.5px dashed #B4483C; }
+.stApp [class*="st-key-fly_bar_skip"] button, .fly-bar-sw.skip { background:transparent; border:1.5px solid #C9CCD0; }
+.stApp [class*="st-key-fly_bar_"][class*="_cur_"] button { box-shadow:0 0 0 2px #FBFAF7, 0 0 0 4px var(--flyover-ink); }
+.stApp [class*="st-key-fly_bar_"] button:hover { transform:scaleY(1.4); }
+.st-key-fly_cl_bars_info button { min-height:32px; padding:0 6px; color:var(--flyover-soft); }
+.st-key-fly_cl_bars_info button p { font-size:0; }
+.st-key-fly_cl_bars_info button div[aria-hidden="true"] { display:none; }
+.st-key-fly_cl_bars [data-testid="stCaptionContainer"] { margin-left:8px; font-weight:700; }
+.fly-bar-legend { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; align-items:center; font-size:.88rem; }
+.fly-bar-legend span { display:contents; }
+.fly-bar-sw { width:22px; height:9px; border-radius:3px; display:inline-block; box-sizing:border-box; }
+[class*="st-key-fly_cl_pick"] { max-width:620px; }
+[class*="st-key-fly_cl_pick"] [data-baseweb="select"] > div { font-weight:800; min-height:46px; }
+.fly-cl-note { margin:6px 0 0; padding:10px 14px; border-radius:12px; background:#EEF2EC; color:#2F3A33;
+  font-size:.92rem; line-height:1.5; }
+.fly-cl-note::before { content:"ⓘ "; color:var(--flyover-deep); font-weight:800; }
+
+/* Section headings with their art: art is decoration, small and faded so it never competes. */
+.fly-section-head { display:flex; align-items:flex-end; gap:16px; border-bottom:1px solid var(--flyover-line);
+  padding-bottom:8px; margin-bottom:2px; }
+.fly-section-progress { font-size:.88rem; font-weight:700; color:var(--flyover-soft); margin:0 auto 6px 0; }
+.fly-section-head > div:first-child { flex:none; }
+.fly-art-tower { width:96px; height:auto; margin:-22px 0 -2px auto; opacity:.95; }
+.fly-art-sky { position:relative; width:200px; height:86px; margin:-40px 0 -24px auto; flex:none; }
+.fly-art-plane { position:absolute; left:34px; top:0; width:100px; opacity:.95; animation:fly-bob 5s ease-in-out infinite; }
+.fly-art-cloud-s { position:absolute; left:6px; top:28px; width:50px; opacity:.9; }
+.fly-art-cloud-l { position:absolute; right:0; bottom:0; width:92px; }
+@keyframes fly-bob { 50% { transform:translateY(-4px) rotate(-1deg); } }
+.fly-progress { height:4px; border-radius:2px; background:#E8E4DC; overflow:hidden; margin-bottom:12px; }
+.fly-progress i { display:block; height:100%; background:var(--flyover-sage); transition:width .4s var(--fly-ease); }
+
+/* Steps: one card each; a new one slides in from the left (off with reduced motion). */
+.st-key-fly_cl_steps > [data-testid="stVerticalBlock"] { gap:8px; }
+.stApp [class*="st-key-fly_step_"] { padding:12px 14px; border-radius:14px; animation:fly-step-in .45s var(--fly-ease) both; }
+.stApp [class*="st-key-fly_step_now_"] { background:#FFFFFF; border:1px solid var(--flyover-line); }
+.stApp [class*="st-key-fly_step_done_"] { opacity:.78; }
+@keyframes fly-step-in { from { opacity:0; transform:translateX(-18px); } to { opacity:1; transform:none; } }
+.fly-step-top { display:flex; align-items:center; gap:8px; margin-bottom:2px; }
+.fly-step-num { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  background:#E3ECE4; color:#2F5040; font-weight:800; font-size:.85rem; }
+.stApp [class*="st-key-fly_step_done_"] .fly-step-num { background:var(--flyover-deep); color:#fff; }
+.fly-step-kind { font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--flyover-soft); }
+.st-key-fly_cl_bag { background:#FFFDF9; border:1px solid var(--flyover-line); border-radius:16px; padding:14px 16px; }
+.st-key-fly_cl_bag h4 { padding-top:0; color:var(--flyover-ink); font-size:1rem; }
+
+/* The cloud strip under the page (an iframe with the canvas), then Previous / Next task. */
+.st-key-fly_cl_clouds { margin:6px 0 -8px; }
+.st-key-fly_cl_clouds [data-testid="stIFrame"], .st-key-fly_cl_clouds iframe { width:100%!important; }
+.st-key-fly_cl_clouds iframe { display:block; border:0; }
+.st-key-fly_checklist_end .st-key-fly_cl_pager { margin-top:0; border-top:0; padding-top:4px; }
+@media (max-width: 640px) {
+  .stApp h2.fly-cl-heading { font-size:2rem; } .stApp h3.fly-cl-heading { font-size:1.6rem; }
+  .fly-section-head { flex-wrap:wrap; row-gap:2px; }
+  .fly-section-progress { order:3; flex:1 1 100%; margin:0; }
+  .fly-art-tower { width:64px; margin-top:-10px; } .fly-art-sky { zoom:.6; margin:-20px 0 -10px auto; }
+  .st-key-fly_cl_bars { flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stApp [class*="st-key-fly_step_"], .fly-art-plane { animation:none; }
+}

@@ -62,23 +62,53 @@ def test_malformed_steps_are_rejected(change, message):
 # ---- The page ----
 
 def tick_all(app, task_id):
-    for box in [b for b in app.checkbox if b.key.startswith((f'flyover_step:{task_id}:',
-                                                             f'flyover_doc:{task_id}:'))]:
-        app.checkbox(key=box.key).check().run()
+    """Tick every step and document. Steps appear one at a time (ticking one shows the
+    next), so keep going until nothing unticked is left."""
+    while unticked := [b for b in app.checkbox if not b.value and b.key.startswith(
+            (f'flyover_step:{task_id}:', f'flyover_doc:{task_id}:'))]:
+        app.checkbox(key=unticked[0].key).check().run()
     return app
 
 
-def test_steps_are_grouped_prepare_book_do(live):  # noqa: F811
+def step_boxes(app, task_id):
+    return [b for b in app.checkbox if b.key.startswith(f'flyover_step:{task_id}:')]
+
+
+def test_steps_appear_one_at_a_time_in_prepare_book_do_order(live):  # noqa: F811
     app = open_checklist(signed_in_app(APP), DMV)
-    shown = values(app.markdown)
-    order = [label for label in (':material/inventory_2: **Prepare**', ':material/event: **Book**',
-                                 ':material/check_circle: **Go and do it**') if label in shown]
-    assert len(order) == 3 and [shown.index(x) for x in order] == sorted(shown.index(x) for x in order)
+    assert len(step_boxes(app, DMV)) == 1  # only the first step to start with
+    seen = []
+    while True:
+        boxes = step_boxes(app, DMV)
+        seen = [b.key for b in boxes]
+        if all(b.value for b in boxes):
+            break
+        app.button(key='fly_step_next').click().run()  # "Done · next step" ticks and moves on
+    task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == DMV)
+    kinds = {step['id']: step['kind'] for step in task['steps']}
+    order = [kinds[key.rsplit(':', 1)[1]] for key in seen]
+    rank = {'prepare': 0, 'book': 1, 'do': 2}
+    assert len(seen) == len(task['steps']) and order == sorted(order, key=rank.get)
     labels = [b.label for b in app.checkbox]
-    # The residency document is already a step (same source), so it is listed once.
-    assert len([label for label in labels if 'residency documents' in label
-                or 'address documents' in label]) == 1
     assert any(label.startswith('Book a First-time REAL ID Application appointment.') for label in labels)
+    # The residency documents: once as a step to do, once in Before you go to pack.
+    residency = lambda key: [b for b in app.checkbox if b.key.startswith(key)
+                             and ('residency documents' in b.label or 'address documents' in b.label)]
+    assert len(residency(f'flyover_step:{DMV}:')) == 1
+    assert len(residency(f'flyover_doc:{DMV}:')) == 1
+    assert not [b for b in app.button if b.key == 'fly_step_next']  # nothing left to reveal
+
+
+def test_documents_to_bring_are_in_before_you_go_and_count_as_packed(live):  # noqa: F811
+    app = signed_in_app(APP)
+    for task in app.session_state['flyover_data']['workflow']:  # the first task with documents
+        app = open_checklist(app, task['id'])
+        if docs := [b for b in app.checkbox if b.key.startswith(f'flyover_doc:{task["id"]}:')]:
+            break
+    assert '#### Before you go' in values(app.markdown)
+    assert docs and all(not b.value for b in docs)
+    app.checkbox(key=docs[0].key).check().run()
+    assert f'1 of {len(docs)} packed' in values(app.caption)
 
 
 def test_ticking_every_step_offers_to_mark_the_task_done(live):  # noqa: F811

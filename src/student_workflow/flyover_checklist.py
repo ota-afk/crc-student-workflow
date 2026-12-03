@@ -110,3 +110,59 @@ def task_actions(task: dict, page_name=lambda url: url) -> list[dict]:
         actions.append({'label': 'Open ' + page_name(official), 'url': official,
                         'note': None})
     return actions
+
+
+# ---- View Checklist redesign (STU-D08-FE): pure helpers for the task header, the step
+# reveal, Before you go and the office search. Statuses always come from the API.
+
+def task_number(tasks: list[dict], task_id: str) -> tuple[int, int]:
+    """(n, total): this task's place in the workflow's own order, which never moves when a
+    status changes, so "Task 5 of 10" stays put while the student works through it."""
+    ids = [task['id'] for task in tasks]
+    return (ids.index(task_id) + 1 if task_id in ids else 0), len(ids)
+
+
+def other_open_tasks(tasks: list[dict], task_id: str) -> int:
+    """Tasks still to do besides this one: not Completed and not skipped."""
+    return sum(1 for task in tasks if task['id'] != task_id
+               and task['status'] != 'Completed' and not task.get('skipped'))
+
+
+def next_unfinished(order: list[str], by_id: dict, task_id: str) -> str | None:
+    """The next task after this one in route order (wrapping round) that is not Completed or
+    skipped; None when every other task is finished."""
+    if task_id not in order:
+        return None
+    start = order.index(task_id)
+    for offset in range(1, len(order)):
+        task = by_id[order[(start + offset) % len(order)]]
+        if task['status'] != 'Completed' and not task.get('skipped'):
+            return task['id']
+    return None
+
+
+def revealed_steps(step_ids: list[str], done: dict) -> int:
+    """How many steps to show: every step finished in a row from the first, plus the next
+    one. A step ticked further down (an older session) stays shown, never hidden."""
+    shown = 0
+    for step_id in step_ids:
+        shown += 1
+        if not done.get(step_id):
+            break
+    last_ticked = max((i + 1 for i, step_id in enumerate(step_ids) if done.get(step_id)), default=0)
+    return max(shown, last_ticked)
+
+
+def _normal(text: str) -> str:
+    return re.sub(r'\s+', ' ', (text or '').casefold()).strip()
+
+
+def search_offices(offices: list[dict], query: str | None) -> list[dict]:
+    """Offices whose name or address holds every word of the query (case and spacing
+    ignored), in their listed order. An empty query keeps them all."""
+    words = _normal(query).split()
+    if not words:
+        return list(offices)
+    return [office for office in offices
+            if all(word in _normal(f'{office.get("name", "")} {office.get("address", "")}')
+                   for word in words)]

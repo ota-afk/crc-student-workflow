@@ -549,9 +549,15 @@ def test_the_profile_bar_opens_the_profile_page(live):
     assert app.session_state['flyover_page'] == 'profile'
 
 
-def test_the_task_page_has_no_selector_and_pages_through_the_route(live):
+def test_the_task_page_has_a_task_picker_and_pages_through_the_route(live):
     app = open_checklist(signed_in_app(APP), I94)
-    assert not [s for s in app.selectbox if s.key == 'flyover_checklist_pick']
+    assert not [s for s in app.selectbox if s.key == 'flyover_checklist_pick']  # the old one
+    pick = app.selectbox(key='fly_cl_pick:en')  # View Checklist redesign: pick any task
+    assert pick.options[0].startswith('1. ')  # numbered in the workflow's order
+    other = next(t['id'] for t in app.session_state['flyover_data']['workflow'] if t['id'] != I94)
+    pick.set_value(other).run()
+    assert app.session_state['flyover_detail'] == other
+    app = open_checklist(app, I94)
     go_to(app, 'workflow')
     order = route(app)
     app = open_checklist(app, order[0])

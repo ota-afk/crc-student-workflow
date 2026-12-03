@@ -32,6 +32,7 @@ def used_keys() -> set[str]:
     keys |= set(f.STATUS_LABELS.values()) | {label for _, label in f.CATEGORIES.values()}
     keys |= {text for group in f.ROUTE_GROUPS for text in group[1:] if text}
     keys |= {heading for _, heading, _ in f.STEP_GROUPS} | {text for _, text in f.CAL_LEGEND}
+    keys |= {text for _, text in f.BAR_LEGEND}
     keys |= {label for label, _ in f.VISIT_FACTS} | set(f.DUE_NEEDS.values())
     keys |= set(s.ENROLLMENT_TERMS.values()) | set(s.ENROLLMENT_PRIORITIES.values())
     keys |= set(s.STUDENT_TYPES.values()) | set(s.DMV_GOALS.values())
