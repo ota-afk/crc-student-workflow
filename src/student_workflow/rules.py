@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .config import rules_path
+from .config import guides_path, rules_path
 from .contract import (
     DmvGoal,
     EnrollmentTerm,

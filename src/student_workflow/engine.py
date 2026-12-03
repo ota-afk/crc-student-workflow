@@ -65,7 +65,7 @@ def resolve(
     skipped = set(profile.skipped_tasks)
     _check_profile(scoped, completed, awaiting, skipped)
     tasks = [
-<        _resolve_task(scoped, task, profile, completed, awaiting, as_of).model_copy(
+        _resolve_task(scoped, task, profile, completed, awaiting, as_of).model_copy(
             update={"skipped": task.id in skipped,
                     "guide": _guide(scoped, task, (guides or {}).get(task.id))}
         )

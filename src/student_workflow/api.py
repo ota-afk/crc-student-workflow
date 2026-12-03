@@ -49,8 +49,8 @@ from .contract import (
     WorkflowRequest,
 )
 from .engine import RulesError, resolve
-from .rules import RuleGuide, RulesFile, load_guides, load_rules
 from .handoff_ai import HandoffContent, draft_handoff
+from .rules import RuleGuide, RulesFile, load_guides, load_rules
 from .schools import School, search_schools
 
 logger = logging.getLogger(__name__)
