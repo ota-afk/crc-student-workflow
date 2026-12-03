@@ -9,8 +9,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .config import guides_path, rules_path
-from .contract import EnrollmentTerm, Priority, RegistrationPriority
+from .config import rules_path
+from .contract import (
+    DmvGoal,
+    EnrollmentTerm,
+    Priority,
+    RegistrationPriority,
+    StudentType,
+    TaskCategory,
+)
 
 # extra='forbid': an unknown key (a typo like "timming") is an error, not silently ignored.
 STRICT = ConfigDict(extra="forbid")
@@ -33,17 +40,30 @@ class Timing(BaseModel):
 class Deadline(BaseModel):
     """A due date worked out from a date in the student's profile (STU-D07-due-dates).
 
-    For the selected term (docs/sources.md): enrolled on or before `cutoff` → due on
-    `due_if_by_cutoff`; enrolled later → due `days_after` days after enrolling.
+    From enrollment_date, for the selected term (docs/sources.md): enrolled on or before
+    `cutoff` → due on `due_if_by_cutoff`; enrolled later → due `days_after` days after
+    enrolling. From program_start_date: due `days_after` days after the program start date
+    on the Form I-20, for the `student_type` named (None = every student).
     """
 
     model_config = STRICT
 
-    from_: Literal["enrollment_date"] = Field(alias="from")
+    from_: Literal["enrollment_date", "program_start_date"] = Field(alias="from")
     term: EnrollmentTerm | None = None
-    cutoff: date
-    due_if_by_cutoff: date
+    student_type: StudentType | None = None
+    cutoff: date | None = None
+    due_if_by_cutoff: date | None = None
     days_after: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _cutoff_goes_with_enrollment(self) -> "Deadline":
+        has_cutoff = self.cutoff is not None and self.due_if_by_cutoff is not None
+        if self.from_ == "enrollment_date" and not has_cutoff:
+            raise ValueError("an enrollment_date deadline needs cutoff and due_if_by_cutoff")
+        if self.from_ == "program_start_date" and (self.cutoff or self.due_if_by_cutoff
+                                                    or self.term):
+            raise ValueError("a program_start_date deadline takes no cutoff or term")
+        return self
 
 
 class RegistrationPeriod(BaseModel):
@@ -219,6 +239,9 @@ class Closure(BaseModel):
 
     date: date
     note: str = Field(min_length=1)
+    # The page that lists this closure, when it isn't the office's own page (an academic
+    # calendar, DMV's holiday list). None = the office's source_url.
+    source_url: str | None = None
 
 
 class Office(BaseModel):
@@ -263,6 +286,40 @@ class Office(BaseModel):
         return self
 
 
+class TaskStep(BaseModel):
+    """One small step inside a task, from a cited rule: what to prepare, book or do."""
+
+    model_config = STRICT
+
+    # Stable within its task, so a ticked step stays ticked when the workflow is rebuilt.
+    id: str = Field(pattern=r"^[a-z0-9_]+$")
+    kind: Literal["prepare", "book", "do"]
+    text: str = Field(min_length=1)
+    rule_id: str
+
+
+class AppliesIf(BaseModel):
+    """Profile answers a task depends on. Each field given must match; None = any answer.
+
+    A list names the answers that show the task. null in a list stands for "not answered",
+    so a task every student used to see keeps showing until the student says otherwise.
+    """
+
+    model_config = STRICT
+
+    student_type: list[StudentType | None] | None = Field(default=None, min_length=1)
+    has_ssn: list[bool] | None = Field(default=None, min_length=1)
+    has_campus_job: list[bool | None] | None = Field(default=None, min_length=1)
+    dmv_goal: list[DmvGoal | None] | None = Field(default=None, min_length=1)
+
+    def matches(self, profile) -> bool:
+        return all(
+            getattr(profile, field) in allowed
+            for field in type(self).model_fields
+            if (allowed := getattr(self, field)) is not None
+        )
+
+
 class RuleTask(BaseModel):
     """A task as ENG writes it. The engine turns it into a contract Task with a status."""
 
@@ -271,6 +328,8 @@ class RuleTask(BaseModel):
     id: str
     title: str
     priority: Priority
+    # None = not grouped yet; the route then shows no category label.
+    category: TaskCategory | None = None
     prerequisites: list[str] = []
     # min_length=1: every task needs a source. Unfinished research still cites a rule,
     # marked needs_verification, so it shows as "Not verified" instead of looking sourced.
@@ -279,6 +338,10 @@ class RuleTask(BaseModel):
     before_you_go: RuleBeforeYouGo | None = None
     # The offices this task sends the student to (office_id in RulesFile.offices).
     offices: list[str] = []
+    # None = every student sees this task.
+    applies_if: AppliesIf | None = None
+    # The task's small steps, in order; [] = none written yet (never "nothing to do").
+    steps: list[TaskStep] = []
 
 
 class GuideDocument(BaseModel):
@@ -334,6 +397,11 @@ class RulesFile(BaseModel):
             for rule_id in task.rule_ids:
                 if rule_id not in rule_ids:
                     raise ValueError(f"task {task.id} cites unknown rule {rule_id}")
+            _unique([step.id for step in task.steps], f"step in task {task.id}")
+            for step in task.steps:
+                if step.rule_id not in rule_ids:
+                    raise ValueError(f"task {task.id} step {step.id} cites unknown rule "
+                                     f"{step.rule_id}")
             # A visit-details fact must point at a real rule, or its source would be missing.
             for field, fact in task.before_you_go.facts() if task.before_you_go else []:
                 if fact.rule_id not in rule_ids:
@@ -435,6 +503,27 @@ def applicable_facts(
             or (rule.school_id == GENERIC and task_uses_generic)
         ):
             kept.append((field, fact))
+    return kept
+
+
+def applicable_steps(rules: RulesFile, task: RuleTask, school_id: str | None) -> list[TaskStep]:
+    """The task's steps that apply to this school, chosen exactly like applicable_facts: a
+    school step only for that school's students, a _generic one while the task uses the
+    generic steps, every federal or California step for everyone."""
+    own_school = school_id not in (None, GENERIC)
+    task_uses_generic = not own_school or not any(
+        r.layer == "school" and r.school_id == school_id
+        for r in (rules.rule(rule_id) for rule_id in task.rule_ids)
+    )
+    kept = []
+    for step in task.steps:
+        rule = rules.rule(step.rule_id)
+        if (
+            rule.layer != "school"
+            or (own_school and rule.school_id == school_id)
+            or (rule.school_id == GENERIC and task_uses_generic)
+        ):
+            kept.append(step)
     return kept
 
 

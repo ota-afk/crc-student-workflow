@@ -135,7 +135,8 @@ def test_confirmed_hours_without_overlap_say_so():
 
 @pytest.mark.parametrize(('office', 'reason'), [
     (_office(None), 'no_hours'),
-    (_office(WEEK, in_effect=None), 'undated'),  # the DMV case: no dates on the schedule
+    # The DMV case: no dates on the schedule are its regular hours, but not double-checked.
+    (_office(WEEK, in_effect=None, status='needs_verification'), 'unverified'),
     (_office(WEEK, in_effect=False), 'other_period'),
     (_office(WEEK, status='needs_verification'), 'unverified'),
     (_office(WEEK, office_id='crc_admissions_records'), 'other_service'),
@@ -176,3 +177,8 @@ def test_upcoming_closures_lists_only_the_next_two_weeks():
 def test_times_use_the_12_hour_clock(moment, shown):
     from student_workflow.flyover_appointments import clock
     assert clock(time(*moment)) == shown
+
+
+def test_undated_verified_hours_are_the_offices_regular_hours():
+    from student_workflow.flyover_appointments import visit_hours
+    assert visit_hours(_office(WEEK, in_effect=None), AUGUST_14)['confirmed'] is True

@@ -63,3 +63,28 @@ Test labels do not define the final workflow task IDs.
 Keep .env and secret backups out of Git.
 Use deployment secret settings for hosted credentials.
 Revoke exposed keys and update local or deployment configuration.
+
+## Talk to the office (`POST /handoff`)
+
+Added on branch hayley/profile-improvements (2026-12-02). Until now the model only picked a
+task ID. This feature lets it write text, within these limits:
+
+- **What the model writes:** up to two follow-up questions in the student's own language
+  (only when the office could not answer without them), and the student's own points
+  rewritten as polite English, each with a translation back so the student can check it.
+- **What plain code writes:** the greeting, who the student is, the office, the thanks, the
+  email subject and layout, and the placeholders `[Your name]` and `[Your student ID]`.
+- **Any language** is accepted here (the intent mapper still refuses unsupported languages).
+- **Never sent to the model:** high-risk questions (immigration status, work authorization)
+  get one fixed English line asking to speak with a DSO; text with a self-introduction
+  (“my name is”, “我叫”…) or numbers, emails or IDs is refused with a request to leave them
+  out. Names and IDs are only ever placeholders the student fills in on their own screen.
+- **No added facts:** the instructions forbid adding requirements, documents, fees, dates or
+  facts the student didn't write; an output containing a number is discarded.
+- `store=False`, no retries, 30-second timeout, 900 output tokens. With no `OPENAI_API_KEY`
+  or `OPENAI_MODEL`, the API answers in demo mode: English text and suggested questions only.
+- The student's sign-in email can be added to the email signature on their screen (Profile
+  switch); it is never sent to the API or the model.
+
+Limitation: name detection is pattern-based. A name typed in another script without an
+introduction phrase may not be caught, so the page tells students not to type names.

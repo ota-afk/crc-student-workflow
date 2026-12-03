@@ -10,7 +10,13 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import open_checklist, signed_in_app
+from test_flyover_app import (
+    can_change,
+    choose,
+    open_checklist,
+    set_waiting,
+    signed_in_app,
+)
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -156,8 +162,8 @@ def html(app: AppTest) -> str:
 
 
 def test_preview_groups_real_id_then_its_residency_prerequisite(live):
-    app = signed_in_app(APP)  # Workflow and readiness: the task table opens the preview
-    app.button(key=f'fly_pre:takeoff:{DMV}').click().run()
+    app = choose(signed_in_app(APP), DMV)  # the open stop on the route opens the preview
+    app.button(key=f'fly_pre:{DMV}').click().run()
     page = html(app)
     selected = page.index('<span class="fly-group-kind">Selected step</span>')
     needs = page.index('<span class="fly-group-kind">Needs first</span>')
@@ -175,22 +181,21 @@ def test_preview_groups_real_id_then_its_residency_prerequisite(live):
         'checklist', DMV)
 
 
-def test_a_checked_document_stays_with_its_task_across_switches(live):
+def test_a_ticked_step_stays_with_its_task_across_switches(live):
     app = open_checklist(signed_in_app(APP), DMV)
-    box = next(b for b in app.checkbox if b.key.startswith(f'flyover_doc:{DMV}:'))
+    box = next(b for b in app.checkbox if b.key.startswith(f'flyover_step:{DMV}:'))
     box.check().run()
-    app = app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
-    assert not any(b.key.startswith(f'flyover_doc:{DMV}:') for b in app.checkbox)
-    app = app.selectbox(key='flyover_checklist_pick').select(DMV).run()
+    app = open_checklist(app, RESIDENCY)
+    assert not any(b.key.startswith(f'flyover_step:{DMV}:') for b in app.checkbox)
+    app = open_checklist(app, DMV)
     assert app.checkbox(key=box.key).value is True
-    assert app.session_state['documents_on_hand'][DMV]  # inventory, not progress
-    assert RESIDENCY not in app.session_state['documents_on_hand'] or not any(
-        app.session_state['documents_on_hand'][RESIDENCY].values())
+    assert any(app.session_state['steps_done'][DMV].values())  # inventory, not progress
+    assert not any(app.session_state['steps_done'].get(RESIDENCY, {}).values())
 
 
 def test_status_beside_the_title_saves_through_the_api_and_keeps_the_task(live):
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.selectbox(key='flyover_checklist_status').select('In Progress').run()
+    set_waiting(app, widget='flyover_checklist_status')
     assert not app.exception
     task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == RESIDENCY)
     assert task['status'] == 'In Progress'
@@ -201,4 +206,4 @@ def test_status_beside_the_title_saves_through_the_api_and_keeps_the_task(live):
 
 def test_a_blocked_task_cannot_change_status_here(live):
     app = open_checklist(signed_in_app(APP), DMV)
-    assert app.selectbox(key='flyover_checklist_status').disabled
+    assert not can_change(app, 'flyover_checklist_status')

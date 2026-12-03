@@ -14,7 +14,14 @@ MAX_ASSISTANT_QUESTION_CHARS = 500
 
 Status = Literal['Blocked', 'Ready', 'In Progress', 'Completed']
 Priority = Literal['Required', 'Recommended', 'Optional']
+# What a task is about, for its label on the route (School, Immigration, DMV, Bank, SSN & work).
+TaskCategory = Literal['school', 'immigration', 'dmv', 'bank', 'ssn_work']
 EnrollmentTerm = Literal['fall_2026', 'spring_2027']
+# 'new' = an initial F-1 student just admitted to the U.S.; 'transfer' = a SEVIS transfer
+# from another U.S. school. None = not answered; the workflow then treats it as 'new'.
+StudentType = Literal['new', 'transfer']
+# What the student wants from DMV. None = not answered (the ID card steps, as before).
+DmvGoal = Literal['id_card', 'driver_license']
 RegistrationPriority = Literal[
     '0', '0.5', '0.75', '1', '1.1', '1.2', '1.3', '1.4', '2', '3',
     'open_by_appointment', 'open',
@@ -77,6 +84,7 @@ class OfficeHoursWindow(BaseModel):
 class OfficeClosure(BaseModel):
     date: date
     note: str
+    source_url: str | None = None
 
 
 class TaskOffice(BaseModel):
@@ -90,6 +98,9 @@ class TaskOffice(BaseModel):
     # True = the source's dates cover the workflow's as_of; False = they don't;
     # None = the source gives no dates (current hours), so they may not match as_of.
     in_effect: bool | None = None
+    # The dates the source says these hours apply to; None = it gives none.
+    valid_from: date | None = None
+    valid_to: date | None = None
     # None = the source publishes no hours for this office.
     weekly_hours: list[OfficeHoursWindow] | None = None
     closures: list[OfficeClosure] = []
@@ -105,7 +116,7 @@ class TaskDue(BaseModel):
 
     # None = can't be worked out yet; `needs` says which profile date is missing.
     due_on: date | None = None
-    needs: Literal['enrollment_date', 'enrollment_term'] | None = None
+    needs: Literal['enrollment_date', 'enrollment_term', 'program_start_date'] | None = None
     rule_id: str
     verification_status: Literal['verified', 'needs_verification']
     # True = as_of is after due_on. None when due_on is unknown.
@@ -149,11 +160,23 @@ class Guide(BaseModel):
     steps: list[GuideStep]
 
 
+class TaskStep(BaseModel):
+    """One small step of a task: what to prepare, book or do, with the rule it comes from."""
+
+    id: str
+    kind: Literal['prepare', 'book', 'do']
+    text: str
+    rule_id: str
+    verification_status: Literal['verified', 'needs_verification']
+
+
 class Task(BaseModel):
     id: str
     title: str
     status: Status
     priority: Priority
+    # None = no category on file for this task.
+    category: TaskCategory | None = None
     prerequisites: list[str] = []
     missing_prerequisites: list[str] = []
     next_action: NextAction | None = None
@@ -167,6 +190,11 @@ class Task(BaseModel):
     registration_window: RegistrationWindow | None = None
     # None = no guide written for this task yet, or not one for this student's school.
     guide: Guide | None = None
+    # The task's small steps, in order; [] = none on file for this student's school.
+    steps: list[TaskStep] = []
+    # True = the student left this step out (profile.skipped_tasks). Its status is still
+    # worked out, so adding it back shows the right one; progress does not count it.
+    skipped: bool = False
 
 
 class StudentProfile(BaseModel):
@@ -181,12 +209,21 @@ class StudentProfile(BaseModel):
     completed_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     # Tasks whose office the student has written to ("Resolve blocker"); shown as In Progress.
     awaiting_reply: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
+    # Recommended or Optional tasks the student chose to leave out (never Required ones).
+    skipped_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     school_id: str | None = None
     school_verified: bool = False
     # None = not given. Only used to work out enrollment-based deadlines (CRC fees).
     enrollment_date: date | None = None
     enrollment_term: EnrollmentTerm | None = None
     enrollment_priority: RegistrationPriority | None = None
+    # Profile questions that choose steps and deadlines. None = not answered.
+    # The program start date printed on the Form I-20: the check-in deadline counts from it.
+    program_start_date: date | None = None
+    student_type: StudentType | None = None
+    # An on-campus job or job offer: what makes an F-1 student eligible for an SSN.
+    has_campus_job: bool | None = None
+    dmv_goal: DmvGoal | None = None
 
 
 class Workflow(BaseModel):
@@ -219,10 +256,15 @@ class AssistantProfile(BaseModel):
     school_id: str | None = None
     completed_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     awaiting_reply: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
+    skipped_tasks: list[str] = Field(default_factory=list, max_length=MAX_PROGRESS_TASKS)
     # Accepted so a profile from a workflow response can be sent back as-is (deadlines only).
     enrollment_date: date | None = None
     enrollment_term: EnrollmentTerm | None = None
     enrollment_priority: RegistrationPriority | None = None
+    program_start_date: date | None = None
+    student_type: StudentType | None = None
+    has_campus_job: bool | None = None
+    dmv_goal: DmvGoal | None = None
 
 
 # Where in Flyover the question was asked. A display hint only; see docs/contract.md.
@@ -243,6 +285,30 @@ class AssistantRequest(BaseModel):
     # None = the caller didn't say (older clients): the answer is unchanged.
     page_context: PageContext | None = None
     student_profile: AssistantProfile
+
+
+class HandoffAnswer(BaseModel):
+    """A follow-up question the handoff asked, and the student's answer to it."""
+
+    model_config = STRICT
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class HandoffRequest(BaseModel):
+    """POST /handoff: what the student wants to ask an office, in any language."""
+
+    model_config = STRICT
+
+    task_id: str
+    as_of: date
+    student_profile: AssistantProfile
+    office: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ''
+    presets: list[Annotated[str, StringConstraints(max_length=200)]] = Field(
+        default_factory=list, max_length=6)
+    answers: list[HandoffAnswer] = Field(default_factory=list, max_length=4)
 
 
 class AnswerSource(BaseModel):
