@@ -314,6 +314,12 @@
   services' health endpoints and updated the README status and a deploy troubleshooting line
   that still said nothing was deployed. Docs only.
 
+- STU-T1-guides (Dec 3 2026): AI assistance (Claude Code) wrote the guides for the other
+  nine tasks (`data/guides/`, worded only from `rules.json` and the cleaned pages in
+  `data/knowledge/`), the Checklist page's guide section (`flyover.py`, `style.css`, the
+  `es`/`zh-Hant` strings), the guide loader fix in `rules.py`, per-step school scoping in
+  `engine.py`, and the tests. Guide text
+  needs a team read before it counts as reviewed.
 - STU-W3-guides (Dec 2 2026): AI assistance (Claude Code) wrote the guide format (`rules.py`,
   `contract.py`, `engine.py`, `api.py`, `config.py`), the REAL ID guide
   (`data/guides/task_dmv_id.json`, worded only from rules already in `rules.json`), the mock

@@ -1,0 +1,17 @@
+{
+  "task_id": "task_confirm_sevis_active",
+  "steps": [
+    {
+      "title": "Ask your DSO to confirm your SEVIS record is Active",
+      "instructions": "DHS's driver's-license guidance says to ask your designated school official (DSO) to confirm your SEVIS record is Active before you apply for a driver's license. Ask your DSO any questions about your own immigration status.",
+      "next_step": "When your DSO confirms your record is Active, mark this task done.",
+      "rule_id": "rule_dso_sevis_confirmation_referral"
+    },
+    {
+      "title": "Mark this task done",
+      "instructions": "Once your DSO has confirmed your record is Active, mark this task done. This step is for a driver's license; the source does not make it a requirement for a California REAL ID card.",
+      "next_step": "If you plan to drive, your route shows when your driver's license task can start.",
+      "rule_id": "rule_dso_sevis_confirmation_referral"
+    }
+  ]
+}

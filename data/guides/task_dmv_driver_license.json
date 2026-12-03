@@ -1,0 +1,45 @@
+{
+  "task_id": "task_dmv_driver_license",
+  "steps": [
+    {
+      "title": "Wait 10 days after you arrive",
+      "instructions": "DHS suggests waiting 10 days after arriving in the U.S. before applying for a driver's license, and confirming with your DSO that your SEVIS record is Active.",
+      "next_step": "Fill in the DMV application.",
+      "rule_id": "rule_dhs_driver_license_wait"
+    },
+    {
+      "title": "Fill in the DMV application",
+      "instructions": "If you are 18 or older, complete the California driver's license or ID card application.",
+      "next_step": "Get your identity documents ready.",
+      "rule_id": "rule_dmv_instruction_permit"
+    },
+    {
+      "title": "Get your identity documents ready",
+      "instructions": "California DMV lists your unexpired foreign passport with a valid U.S. visa and your approved I-94 as one identity option. Follow DMV's original or certified-copy instructions, and bring name-change documents if your name differs.",
+      "document": {
+        "name": "Form I-94",
+        "meaning": "Your record of legal admission to the U.S.",
+        "where_to_get": "CBP's official I-94 service, online."
+      },
+      "next_step": "Get your instruction permit at a DMV office.",
+      "rule_id": "rule_dmv_real_id_identity"
+    },
+    {
+      "title": "Get your instruction permit at a DMV office",
+      "instructions": "If you are 18 or older: visit a DMV office with proof of identity and residency, pay the application fee, pass a vision exam, have a photo taken and pass the knowledge test. You need 80% to pass the knowledge test. If you are under 18, DMV's instruction permit page lists different steps.",
+      "document": {
+        "name": "Instruction permit",
+        "meaning": "The permit a first-time adult driver gets before the driving test.",
+        "where_to_get": "A DMV office, after you pass the vision exam and knowledge test."
+      },
+      "next_step": "Book your driving test.",
+      "rule_id": "rule_dmv_instruction_permit"
+    },
+    {
+      "title": "Book your driving test",
+      "instructions": "If you are 18 or older: driving tests are not given without an appointment, and you need proof of insurance. If you are under 18, check DMV's instruction permit page before you book.",
+      "next_step": "After you pass, mark this task done in Flyover.",
+      "rule_id": "rule_dmv_driver_license_steps"
+    }
+  ]
+}

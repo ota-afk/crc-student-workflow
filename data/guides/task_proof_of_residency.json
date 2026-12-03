@@ -1,0 +1,22 @@
+{
+  "task_id": "task_proof_of_residency",
+  "steps": [
+    {
+      "title": "Pick two residency documents",
+      "instructions": "For a California REAL ID, bring two different printed documents that show your California mailing address. They need not come from different institutions. This count does not apply to a Standard ID.",
+      "document": {
+        "name": "California residency documents",
+        "meaning": "Printed documents that show your California mailing address. They prove that you live in California.",
+        "where_to_get": "DMV's REAL ID checklist lists the accepted kinds of documents."
+      },
+      "next_step": "Check the name and address on them.",
+      "rule_id": "rule_california_real_id_residency"
+    },
+    {
+      "title": "Check the name and address on them",
+      "instructions": "Make sure the name and address follow the instructions in DMV's REAL ID checklist, including its exceptions.",
+      "next_step": "Mark this task done in Flyover, then bring the documents to your REAL ID visit.",
+      "rule_id": "rule_california_real_id_residency"
+    }
+  ]
+}

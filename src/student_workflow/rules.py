@@ -547,10 +547,12 @@ def load_guides(rules: RulesFile, folder: Path | None = None) -> dict[str, RuleG
         if guide.task_id not in task_ids:
             raise ValueError(f"guide {path.name} is for unknown task {guide.task_id}")
         task = rules.task(guide.task_id)
-        # Only rules the task already cites (its own or its visit details'): the step's
-        # source is then one the team already checked for this task.
+        # Only rules the task already cites (its own, its visit details' or its checklist
+        # steps', the same set the engine uses): the step's source is then one the team
+        # already checked for this task.
         facts = task.before_you_go.facts() if task.before_you_go else []
-        cited = set(task.rule_ids) | {fact.rule_id for _field, fact in facts}
+        cited = (set(task.rule_ids) | {fact.rule_id for _field, fact in facts}
+                 | {step.rule_id for step in task.steps})
         for number, step in enumerate(guide.steps, 1):
             if step.rule_id not in cited:
                 raise ValueError(

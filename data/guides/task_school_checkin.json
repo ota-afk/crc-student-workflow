@@ -1,0 +1,58 @@
+{
+  "task_id": "task_school_checkin",
+  "steps": [
+    {
+      "title": "Transferring from another U.S. school? Report within 15 days",
+      "instructions": "If you are transferring from another U.S. school, contact your new school's DSO and register for classes within 15 days of the program start date on your new Form I-20.",
+      "next_step": "Then follow the steps below for your school.",
+      "rule_id": "rule_f1_transfer_report_within_15_days"
+    },
+    {
+      "title": "New F-1 student? Report by your program start date",
+      "instructions": "New F-1 students must report to their school by the program start date on the Form I-20. If you do not report by then, your DSO may terminate your SEVIS record.",
+      "next_step": "Then follow the steps below for your school.",
+      "rule_id": "rule_f1_initial_report_by_program_start"
+    },
+    {
+      "title": "Read your Welcome Packet",
+      "instructions": "CRC sends a Welcome Packet with your admission letter. It has your arrival information.",
+      "next_step": "Get your entry documents together.",
+      "rule_id": "rule_crc_international_appointment"
+    },
+    {
+      "title": "Entering the U.S.? Get your entry documents together",
+      "instructions": "If you are entering the U.S.: CRC tells new international students to have a valid passport, a valid F-1 visa and their Form I-20. The port of entry admits you on your I-20 and I-94. If you are transferring from another U.S. school, ask the International Student Advisor which documents to bring.",
+      "document": {
+        "name": "Form I-20",
+        "meaning": "The \"Certificate of Eligibility for Nonimmigrant Student Status\". It is a record of your information in SEVIS, the government's student database.",
+        "where_to_get": "Your school's designated school official (DSO) sends it to you after you are accepted."
+      },
+      "next_step": "Book a time with the International Student Advisor.",
+      "rule_id": "rule_crc_entry_documents"
+    },
+    {
+      "title": "Book a time with the International Student Advisor",
+      "instructions": "Call (916) 691-7411 if you would like an in-person or phone appointment, or email crc-internationalstudents@crc.losrios.edu with questions.",
+      "next_step": "Report to the advisor as soon as you arrive.",
+      "rule_id": "rule_crc_international_appointment"
+    },
+    {
+      "title": "Report to the advisor as soon as you arrive",
+      "instructions": "Report to CRC's International Student Advisor as soon as you arrive. Checking in does not by itself confirm that your SEVIS record is Active.",
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_crc_arrival_reporting"
+    },
+    {
+      "title": "Contact your school's DSO",
+      "instructions": "If you are entering the United States, contact your school's designated school official (DSO) as soon as you enter.",
+      "next_step": "Follow your school's arrival-reporting instructions.",
+      "rule_id": "rule_generic_f1_arrival_reporting"
+    },
+    {
+      "title": "Follow your school's arrival-reporting instructions",
+      "instructions": "Each school has its own check-in steps. Follow the arrival-reporting instructions your school gives you.",
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_generic_f1_arrival_reporting"
+    }
+  ]
+}

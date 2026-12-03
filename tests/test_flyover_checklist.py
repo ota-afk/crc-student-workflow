@@ -4,6 +4,7 @@ Pure checks of flyover_checklist.py, then the real page against the real API in 
 (test_live_api's Bridge). Only synthetic profiles; no network, no model, no email.
 """
 
+from html import escape
 from pathlib import Path
 
 import pytest
@@ -207,3 +208,92 @@ def test_status_beside_the_title_saves_through_the_api_and_keeps_the_task(live):
 def test_a_blocked_task_cannot_change_status_here(live):
     app = open_checklist(signed_in_app(APP), DMV)
     assert not can_change(app, 'flyover_checklist_status')
+
+
+# ---- The task guide (T1) ----
+
+def guide_of(app: AppTest, task_id: str) -> list[dict]:
+    task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == task_id)
+    return task['guide']['steps']
+
+
+def test_the_real_id_guide_shows_every_step_in_order_on_the_page(live):
+    # Plan T1 "done when": REAL ID from "no documents" to "at the DMV" on this one page.
+    app = open_checklist(signed_in_app(APP), DMV)
+    steps, page = guide_of(app, DMV), html(app)
+    places = [page.index(f'<strong>{escape(step["title"])}</strong>') for step in steps]
+    assert len(steps) > 3 and places == sorted(places)
+
+
+def test_each_guide_document_gets_a_what_is_this_expander(live):
+    app = open_checklist(signed_in_app(APP), DMV)
+    documents = [step for step in guide_of(app, DMV) if step.get('document')]
+    labels = [e.label for e in app.expander if e.label == 'What is this document?']
+    assert documents and len(labels) == len(documents)
+
+
+def test_each_guide_step_has_a_next_line(live):
+    app = open_checklist(signed_in_app(APP), DMV)
+    assert html(app).count('class="fly-guide-next"') == len(guide_of(app, DMV))
+
+
+def test_only_unverified_guide_steps_say_not_verified(live):
+    # One verified and one unverified step, set here, so the test doesn't depend on which
+    # rules the team has verified so far (Codex review of T1).
+    # The first step's rule is verified with a verification date but no check date, which
+    # a Rule allows; the badge must follow the task's source, not last_checked.
+    app = open_checklist(signed_in_app(APP), DMV)
+    first, second = guide_of(app, DMV)[:2]
+    assert first['rule_id'] != second['rule_id']
+    first['last_checked'] = None
+    task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == DMV)
+    for source in task['sources']:
+        if source['rule_id'] == first['rule_id']:
+            source.update(verification_status='verified', last_verified='2026-11-12')
+        elif source['rule_id'] == second['rule_id']:
+            source.update(verification_status='needs_verification')
+    app.run()
+    blocks = [v for v in values(app.get('html')) if 'fly-guide-step' in v]
+    block = {step['title']: next(b for b in blocks if escape(step['title']) in b)
+             for step in (first, second)}
+    assert 'Not verified' not in block[first['title']]
+    assert '<span class="fly-tag">Not verified</span>' in block[second['title']]
+
+
+def test_each_guide_step_shows_its_last_checked_date(live):
+    app = open_checklist(signed_in_app(APP), DMV)
+    page = html(app)
+    steps = guide_of(app, DMV)
+    assert all(step['last_checked'] for step in steps)
+    assert page.count('class="fly-guide-date"') == len(steps)
+    assert all(f'Last checked {step["last_checked"]}' in page for step in steps)
+
+
+def test_a_blocked_tasks_guide_says_it_is_a_preview_and_when_it_starts(live):
+    # Codex review of T1: the guide marks where the student is, from status and prerequisites.
+    app = open_checklist(signed_in_app(APP), DMV)
+    line = next(c for c in values(app.caption) if c.endswith('you can read the steps now'))
+    assert line.startswith('🔒 Start')
+
+
+def test_a_ready_tasks_guide_says_start_now(live):
+    app = open_checklist(signed_in_app(APP), RESIDENCY)
+    assert '▶ Start now' in values(app.caption)
+
+
+def test_a_waiting_tasks_guide_does_not_say_start_now(live):
+    # Codex review of T1: "Start now" only for a task that is actually ready.
+    app = set_waiting(open_checklist(signed_in_app(APP), RESIDENCY),
+                      widget='flyover_checklist_status')
+    captions = values(app.caption)
+    assert '▶ Start now' not in captions
+    assert 'Waiting on office · the steps stay here for reference' in captions
+
+
+def test_a_translated_page_says_the_guide_is_in_english(live):
+    # Codex review of T1 / locale plan: label the English fallback instead of mixing silently.
+    app = signed_in_app(APP)
+    app.session_state['flyover_lang'] = 'es'
+    app = open_checklist(app, DMV)
+    assert 'These steps are in English for now.' not in values(app.caption)  # translated
+    assert any('inglés' in c for c in values(app.caption))

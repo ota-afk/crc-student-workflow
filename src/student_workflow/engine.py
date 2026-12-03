@@ -412,9 +412,11 @@ def _before_you_go(rules: RulesFile, task: RuleTask) -> BeforeYouGo | None:
 
 def _guide(rules: RulesFile, task: RuleTask, guide: RuleGuide | None) -> Guide | None:
     """The task's guide, each step carrying its rule's URL, check date and status (W3)."""
-    # None = no guide for this task, or a step cites a rule this school's version of the
-    # task doesn't use: another school's step would be wrong advice, so no guide instead.
-    if guide is None or any(s.rule_id not in _cited_rule_ids(task) for s in guide.steps):
+    # A step citing a rule this school's version of the task doesn't use is left out:
+    # another school's step would be wrong advice. None = no guide, or no step left.
+    cited = _cited_rule_ids(task)
+    steps = [s for s in guide.steps if s.rule_id in cited] if guide else []
+    if not steps:
         return None
     return Guide(steps=[
         GuideStep(
@@ -423,7 +425,7 @@ def _guide(rules: RulesFile, task: RuleTask, guide: RuleGuide | None) -> Guide |
             last_checked=rule.last_checked,
             verification_status=rule.verification_status,
         )
-        for step in guide.steps
+        for step in steps
     ])
 
 
