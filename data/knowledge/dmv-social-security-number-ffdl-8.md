@@ -3,7 +3,7 @@ title: FFDL 8, Social Security Number (SSN) Fast Fact
 source_url: https://www.dmv.ca.gov/portal/driver-education-and-safety/educational-materials/fast-facts/social-security-number-ffdl-8/
 publisher: California DMV
 retrieved_on: 2026-12-02
-task_ids: task_dmv_id
+task_ids: task_dmv_id, task_dmv_driver_license
 verification_status: needs_verification
 ---
 

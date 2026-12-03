@@ -3,7 +3,7 @@ title: REAL ID Info: Non-U.S. Citizens - California DMV
 source_url: https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/real-id/what-is-real-id/real-id-info-non-u-s-citizens/
 publisher: California DMV
 retrieved_on: 2026-12-02
-task_ids: task_dmv_id
+task_ids: task_dmv_id, task_dmv_driver_license
 verification_status: needs_verification
 ---
 

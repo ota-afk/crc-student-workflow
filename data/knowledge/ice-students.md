@@ -3,7 +3,7 @@ title: Students | ICE
 source_url: https://ice.gov/sevis/students
 publisher: U.S. Immigration and Customs Enforcement (SEVP)
 retrieved_on: 2026-12-02
-task_ids: task_sevis_fee
+task_ids: task_school_checkin, task_sevis_fee
 verification_status: needs_verification
 ---
 

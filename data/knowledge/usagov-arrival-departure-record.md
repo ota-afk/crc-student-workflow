@@ -3,7 +3,7 @@ title: Form I-94 arrival-departure record for U.S. visitors | USAGov
 source_url: https://www.usa.gov/arrival-departure-record
 publisher: USA.gov
 retrieved_on: 2026-12-02
-task_ids: task_i94_retrieval, task_dmv_id
+task_ids: task_i94_retrieval, task_dmv_id, task_dmv_driver_license
 verification_status: needs_verification
 ---
 

@@ -3,7 +3,7 @@ title: Driving in the United States | Study in the States
 source_url: https://studyinthestates.dhs.gov/students/study/driving-in-the-united-states
 publisher: DHS Study in the States
 retrieved_on: 2026-12-02
-task_ids: task_confirm_sevis_active
+task_ids: task_dmv_driver_license, task_confirm_sevis_active
 verification_status: needs_verification
 ---
 

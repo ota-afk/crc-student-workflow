@@ -56,7 +56,7 @@ PUBLISHERS = {
 EXTRA_SOURCES = {
     "https://i94.cbp.dhs.gov/": ["task_i94_retrieval"],
     "https://studyinthestates.dhs.gov/arriving-in-the-united-states": ["task_i94_retrieval"],
-    "https://ice.gov/sevis/students": ["task_sevis_fee"],
+    "https://www.ice.gov/sevis/students": ["task_sevis_fee"],
     "https://studyinthestates.dhs.gov/guide/f-1/f-1-postsecondary": ["task_school_checkin"],
     "https://crc.losrios.edu/admissions/enroll-in-classes": ["task_crc_fee_payment"],
 }
@@ -80,7 +80,8 @@ def collect_sources(rules: RulesFile) -> dict[str, list[str]]:
             sources.setdefault(rule.source_url, [])
     for task in rules.tasks:
         facts = task.before_you_go.facts() if task.before_you_go else []
-        for rule_id in [*task.rule_ids, *(fact.rule_id for _field, fact in facts)]:
+        for rule_id in [*task.rule_ids, *(step.rule_id for step in task.steps),
+                        *(fact.rule_id for _field, fact in facts)]:
             url = rules.rule(rule_id).source_url
             if url and task.id not in sources[url]:
                 sources[url].append(task.id)

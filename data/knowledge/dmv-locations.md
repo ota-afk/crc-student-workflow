@@ -3,7 +3,7 @@ title: DMV Service Locations and Offices - California DMV
 source_url: https://www.dmv.ca.gov/portal/locations/
 publisher: California DMV
 retrieved_on: 2026-12-02
-task_ids: task_dmv_id
+task_ids: task_dmv_id, task_dmv_driver_license
 verification_status: needs_verification
 ---
 
