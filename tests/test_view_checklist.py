@@ -4,14 +4,19 @@ note that the steps finish one task), steps one at a time, the office search and
 Pure helpers first (flyover_checklist.py), then the real page against the real API in
 process. Statuses always come from the API; nothing here changes one on its own."""
 
+from datetime import date, time
+
 from test_flyover_app import APP, live, open_checklist, shown_status, signed_in_app  # noqa: F401
 from test_streamlit import values
 
 from student_workflow.flyover_art import clouds_html
 from student_workflow.flyover_checklist import (
+    booking_link,
+    booking_state,
     next_unfinished,
     other_open_tasks,
     revealed_steps,
+    route_dates,
     search_offices,
     task_number,
 )
@@ -109,3 +114,80 @@ def test_the_office_search_narrows_the_calendar_to_matching_offices(live):  # no
     app.text_input(key=f'fly_office_search:{DMV}').set_value('fresno').run()
     assert any(v.startswith('No office matches that.') for v in values(app.caption))
     assert not app.exception
+
+
+# ---- Route calendar and booking from Flyover ----
+
+ROUTE_TASKS = [
+    {'id': 'fee', 'status': 'Ready', 'due': {'due_on': '2026-08-14'},
+     'offices': [{'office_id': 'crc', 'name': 'CRC Business Services',
+                  'closures': [{'date': '2026-09-07', 'note': 'Labor Day'}]}]},
+    {'id': 'dmv', 'status': 'Blocked',
+     'offices': [{'office_id': 'dmv1', 'name': 'DMV South',
+                  'closures': [{'date': '2026-09-07', 'note': 'Labor Day'}]}]},
+    {'id': 'done', 'status': 'Completed', 'due': {'due_on': '2026-08-20'},
+     'offices': [{'office_id': 'old', 'name': 'Old office',
+                  'closures': [{'date': '2026-11-26', 'note': 'Thanksgiving'}]}]},
+    {'id': 'skip', 'status': 'Ready', 'skipped': True, 'due': {'due_on': '2026-08-21'}},
+]
+
+
+def test_route_dates_holds_appointments_deadlines_and_closures_you_need():
+    dated = route_dates(ROUTE_TASKS, {'dmv': {'date': '2026-08-25', 'time': '09:30', 'office_id': 'dmv1'},
+                                      'done': {'date': '2026-08-26', 'time': None}})
+    assert dated['2026-08-25'] == [{'kind': 'appointment', 'task_id': 'dmv', 'time': '09:30',
+                                    'office_id': 'dmv1'}]
+    assert dated['2026-08-14'] == [{'kind': 'due', 'task_id': 'fee'}]
+    labor = dated['2026-09-07'][0]
+    assert labor['kind'] == 'closed' and labor['notes'] == ['Labor Day']
+    assert sorted(labor['offices']) == ['CRC Business Services', 'DMV South']
+    # Finished and skipped tasks add nothing, not even their office's closures.
+    assert not {'2026-08-20', '2026-08-21', '2026-08-26', '2026-11-26'} & set(dated)
+
+
+def test_booking_links_only_come_from_what_the_api_sent():
+    office = {'source_url': 'https://www.dmv.ca.gov/portal/field-office/sacramento-south/'}
+    dmv = {'sources': [{'rule_id': 'rule_dmv_real_id_booking', 'url': 'https://www.dmv.ca.gov/portal/appointments/'}]}
+    assert booking_link(dmv, office) == {'kind': 'web', 'url': 'https://www.dmv.ca.gov/portal/appointments/'}
+    phone = {'before_you_go': {'phone': '(916) 691-7411', 'citations': [
+        {'field': 'phone', 'rule_id': 'r1'}, {'field': 'appointment_rules', 'rule_id': 'r1'}]}}
+    assert booking_link(phone, office)['kind'] == 'phone'
+    assert booking_link({}, office) == {'kind': 'page', 'url': office['source_url']}
+    assert booking_link({}, {'source_url': 'javascript:alert(1)'}) is None
+
+
+def test_booking_fills_in_the_office_and_day_but_never_the_time():
+    assert booking_state('dmv', 'dmv1', '2026-08-25') == {
+        ('appointments', 'dmv'): {'date': '2026-08-25', 'time': None, 'office_id': 'dmv1'},
+        ('fly_booking', 'dmv'): True}
+
+
+def test_the_route_opens_on_list_and_switches_to_your_dates(live):  # noqa: F811
+    app = signed_in_app(APP)
+    view = next(g for g in app.get('button_group') if g.key == 'fly_route_view')
+    assert view.value == 'list' and [b for b in app.button if b.key == 'flyover_checklist']
+    view.set_value('calendar').run()
+    assert any(b.key.startswith('fly_rc_pick:') for b in app.button)
+    html = ' '.join(str(e.value) for e in app.get('html'))
+    assert 'This shows your own dates across every task.' in html
+
+
+def test_a_booked_day_shows_on_the_route_calendar_and_links_back(live):  # noqa: F811
+    app = open_checklist(signed_in_app(APP), DMV)
+    # What "Book at …" does (AppTest can't click a link button): this office, this day.
+    for (store, key), value in booking_state(DMV, 'dmv_sacramento_south', '2026-08-25').items():
+        app.session_state[store] = {**app.session_state.get(store, {}), key: value}
+    app.run()
+    assert any(v.startswith('Booked it?') for v in values(app.info))
+    assert '**Office:** California DMV, Sacramento South' in values(app.markdown)
+    app.date_input(key=f'fly_appt_day:{DMV}').set_value(date(2026, 8, 25)).run()
+    app.time_input(key=f'fly_appt_time:{DMV}').set_value(time(9, 30)).run()
+    assert app.session_state['appointments'][DMV] == {'date': '2026-08-25', 'time': '09:30',
+                                                      'office_id': 'dmv_sacramento_south'}
+    assert not any(v.startswith('Booked it?') for v in values(app.info))  # time added: done
+    app.button(key=f'fly_appt_route:{DMV}').click().run()
+    assert app.session_state['flyover_page'] == 'workflow'
+    assert app.session_state['fly_route_view'] == 'calendar'
+    assert app.session_state['fly_route_day'] == '2026-08-25'
+    app.button(key='fly_rc_pick:2026-08-25').click().run()
+    assert [b for b in app.button if b.key.startswith('fly_rc_open:') and b.key.endswith(DMV)]

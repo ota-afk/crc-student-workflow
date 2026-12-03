@@ -166,3 +166,69 @@ def search_offices(offices: list[dict], query: str | None) -> list[dict]:
     return [office for office in offices
             if all(word in _normal(f'{office.get("name", "")} {office.get("address", "")}')
                    for word in words)]
+
+
+# ---- Route calendar and booking from Flyover (STU-D08-FE) ----
+# The route's Calendar view shows the student's own dates across every task: appointments
+# they recorded, task deadlines, and days an office their tasks use is closed. Office
+# opening hours stay on each task's own calendar.
+
+BOOKING_RULES = ('rule_dmv_real_id_booking',)
+
+
+def booking_link(task: dict, office: dict) -> dict | None:
+    """{'kind': 'web' | 'phone' | 'page', 'url'} for booking a visit at this office, only
+    from links the API already sends: the task's cited booking page, else the phone number
+    the office takes appointments on, else the office's own page. None = nothing on file."""
+    sources = {s.get('rule_id'): s for s in task.get('sources') or []}
+    for rule_id in BOOKING_RULES:
+        if rule_id in sources and (url := safe_url(sources[rule_id].get('url'))):
+            return {'kind': 'web', 'url': url}
+    phone = next((a for a in task_actions(task) if a['url'].startswith('tel:')), None)
+    if phone:
+        return {'kind': 'phone', 'url': phone['url']}
+    if url := safe_url(office.get('source_url')):
+        return {'kind': 'page', 'url': url}
+    return None
+
+
+def _open(task: dict) -> bool:
+    return task['status'] != 'Completed' and not task.get('skipped')
+
+
+def route_dates(tasks: list[dict], appointments: dict) -> dict[str, list[dict]]:
+    """{ISO day: [items]} for the route calendar, each item one of
+    {'kind': 'appointment', 'task_id', 'time', 'office_id'}, {'kind': 'due', 'task_id'} or
+    {'kind': 'closed', 'offices': [names], 'notes': [notes]}. Finished and skipped tasks add
+    nothing; a closure counts only for an office an unfinished task uses."""
+    days: dict[str, list[dict]] = {}
+    for task in tasks:
+        if not _open(task):
+            continue
+        if (appt := appointments.get(task['id'])) and appt.get('date'):
+            days.setdefault(appt['date'], []).append(
+                {'kind': 'appointment', 'task_id': task['id'], 'time': appt.get('time'),
+                 'office_id': appt.get('office_id')})
+        if due := (task.get('due') or {}).get('due_on'):
+            days.setdefault(due, []).append({'kind': 'due', 'task_id': task['id']})
+    offices = {office['office_id']: office for task in tasks if _open(task)
+               for office in task.get('offices') or [] if office.get('office_id')}
+    closed: dict[str, dict] = {}
+    for office in offices.values():
+        for closure in office.get('closures') or []:
+            entry = closed.setdefault(closure['date'], {'kind': 'closed', 'offices': [], 'notes': []})
+            entry['offices'].append(office['name'])
+            if closure.get('note') and closure['note'] not in entry['notes']:
+                entry['notes'].append(closure['note'])
+    for day, entry in closed.items():
+        days.setdefault(day, []).append(entry)
+    order = {'appointment': 0, 'due': 1, 'closed': 2}
+    return {day: sorted(items, key=lambda item: (order[item['kind']], item.get('time') or ''))
+            for day, items in days.items()}
+
+
+def booking_state(task_id: str, office_id: str, day: str) -> dict:
+    """The session changes "Book at …" makes, as {session key: value}: that office and day
+    become the appointment (time still empty), and the "Booked it?" prompt shows."""
+    return {('appointments', task_id): {'date': day, 'time': None, 'office_id': office_id},
+            ('fly_booking', task_id): True}

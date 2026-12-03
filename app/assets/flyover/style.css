@@ -672,3 +672,30 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 @media (prefers-reduced-motion: reduce) {
   .stApp [class*="st-key-fly_step_"], .fly-art-plane { animation:none; }
 }
+
+/* ---- Route: List / Calendar, and the Calendar view of your own dates (STU-D08-FE).
+   Plain white days with small marks, so it never looks like an office's open/closed calendar. ---- */
+.st-key-fly_rc_grid > [data-testid="stVerticalBlock"] { gap:4px; }
+.st-key-fly_rc_grid [data-testid="stHorizontalBlock"] { flex-wrap:nowrap!important; gap:4px!important; }
+.st-key-fly_rc_grid [data-testid="stColumn"] { min-width:0!important; width:auto!important; flex:1 1 0!important; }
+.stApp [class*="st-key-fly_rc_day"] button, .stApp [class*="st-key-fly_rc_sel"] button {
+  min-height:74px; padding:4px 6px; border-radius:10px; background:#FFFFFF; border:1px solid var(--flyover-line);
+  justify-content:flex-start; align-items:flex-start; text-align:left; }
+.stApp [class*="st-key-fly_rc_"][class*="_20"] { width:100%; }
+.stApp [class*="st-key-fly_rc_"][class*="_20"] button p { font-size:.8rem; line-height:1.35; text-align:left; font-weight:800; }
+.stApp [class*="st-key-fly_rc_"][class*="_20"] button span { border-radius:5px; padding:0 3px; }
+.stApp [class*="st-key-fly_rc_sel"] button { outline:2px solid var(--flyover-ink); outline-offset:1px; }
+.stApp [class*="st-key-fly_rc_"][class*="today"] button p:first-child::first-line { text-decoration:underline; }
+.stApp [class*="st-key-fly_rc_"][class*="shut_20"] button { background:#FBEDE8; border-color:#E2A58E; color:#8F3B24; }
+.stApp [class*="st-key-fly_rc_"][class*="duex"] button { background:#FBF5E6; border-color:#E1C98C; color:#6A5A2E; }
+.stApp [class*="st-key-fly_rc_"][class*="appt"] button { background:#EEEFF7; border-color:#B9BCD8; color:#464B78; }
+.fly-cal-legend .sw.rc-appointment { background:#E4E5F0; border:1px solid #B9BCD8; }
+.fly-cal-legend .sw.rc-due { background:#F4EBD3; border:1px solid #E1C98C; }
+.fly-cal-legend .sw.rc-closed { background:#F6E6E0; border:1px solid #E2A58E; }
+.st-key-fly_rc_detail { padding:14px 16px; border-radius:16px; background:#FFFDF9; border:1px solid var(--flyover-line); }
+.fly-rc-item { padding-top:10px; border-top:1px solid var(--flyover-line); }
+.fly-rc-detail { font-size:.88rem; color:var(--flyover-soft); }
+@media (max-width: 640px) {
+  .stApp [class*="st-key-fly_rc_day"] button, .stApp [class*="st-key-fly_rc_sel"] button { min-height:52px; padding:3px; }
+  .stApp [class*="st-key-fly_rc_"][class*="_20"] button p { font-size:.78rem; }
+}

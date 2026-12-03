@@ -22,6 +22,7 @@ from .flyover_appointments import (
     clock,
     day_status,
     hours_summary,
+    short_clock,
     upcoming_closures,
     visit_hours,
 )
@@ -37,11 +38,14 @@ from .flyover_art import (
 )
 from .flyover_calendar import calendar_file
 from .flyover_checklist import (
+    booking_link,
+    booking_state,
     document_groups,
     next_unfinished,
     other_open_tasks,
     phone_link,
     revealed_steps,
+    route_dates,
     search_offices,
     task_actions,
     task_number,
@@ -999,6 +1003,12 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
             st.caption(t('{pieces} of 3 route pieces assembled · Open any stop to see what it '
                          'needs. A step that another one needs always comes before it.',
                          pieces=pieces))
+            # List (the route as it was) or Calendar (your own dates across every task).
+            if st.session_state.get(ROUTE_VIEW) not in ROUTE_VIEWS:
+                st.session_state[ROUTE_VIEW] = 'list'
+            st.segmented_control(t('Show your route as'), list(ROUTE_VIEWS), key=ROUTE_VIEW,
+                                 format_func=lambda key: t(ROUTE_VIEWS[key]),
+                                 label_visibility='collapsed', selection_mode='single')
         with meter:
             width = 100 * done / len(counted) if counted else 0
             skipped = len(tasks) - len(counted)
@@ -1024,6 +1034,9 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
                 if soon else [])
             st.html(f'<div class="fly-due-summary">{"".join(parts)}</div>')
         _calendar_button(counted, 'fly_ics_all', t('Add all dates to calendar'), 'flyover-dates.ics')
+        if st.session_state.get(ROUTE_VIEW) == 'calendar':
+            _route_calendar(data)
+            return
         selected = selected_task_id(tasks)
         with st.container(key='fly_route'):
             for heading, note, items in _route_groups(tasks):
@@ -1042,6 +1055,143 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
     by_id = {task['id']: task for task in tasks}
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
         _prereq_dialog(by_id[opened], by_id)
+
+
+ROUTE_VIEW = 'fly_route_view'
+ROUTE_VIEWS = {'list': '☰ List', 'calendar': '📆 Calendar'}
+ROUTE_MARKS = {'appointment': '📅 {text}', 'due': '{text}', 'closed': '{text}'}
+# A day's cell is tinted by what is on it (first match wins in style.css: appt, due, shut).
+ROUTE_TINTS = {'appointment': 'appt', 'due': 'duex', 'closed': 'shut'}
+ROUTE_LEGEND = (('appointment', '📅 Your appointment'), ('due', 'Due: a task deadline'),
+                ('closed', 'Closed: an office you need'))
+
+
+def _route_item_text(item: dict, by_id: dict) -> tuple[str, str, str, str | None]:
+    """(kind label, title, detail, task id) for one dated item in the route calendar."""
+    if item['kind'] == 'closed':
+        # The holiday's name, without each source's own wording ("Labor Day: 'offices will…'").
+        names = dict.fromkeys(re.split(r'[:(]', note)[0].strip() for note in item['notes'])
+        return (t('Office closed'), ', '.join(name for name in names if name) or t('Closed'),
+                t('Closed: {offices}', offices=', '.join(item['offices'])), None)
+    task = by_id[item['task_id']]
+    if item['kind'] == 'due':
+        return t('Due'), task_title(task), t('Task deadline'), task['id']
+    offices = {office['office_id']: office['name'] for office in task.get('offices') or []}
+    at = clock(time.fromisoformat(item['time'])) if item.get('time') else t('Time not set')
+    where = offices.get(item.get('office_id') or '')
+    return (t('Appointment'), task_title(task), f'{at} · {where}' if where else at, task['id'])
+
+
+def _route_calendar(data: dict) -> None:
+    """Your dates across every task, a month at a time: appointments you recorded, task
+    deadlines, and days an office your tasks use is closed. Opening hours stay on each
+    task's own calendar, so office availability and your plans never look alike."""
+    tasks = data['workflow']
+    by_id = {task['id']: task for task in tasks}
+    dated = route_dates(tasks, st.session_state.get('appointments', {}))
+    as_of = date.fromisoformat(data['as_of'])
+    label, months = SEMESTERS[_semester(data['student_profile'], data['as_of'])]
+    month_key, day_key = 'fly_route_month', 'fly_route_day'
+    if st.session_state.get(month_key) not in range(len(months)):
+        here = (as_of.year, as_of.month)
+        st.session_state[month_key] = months.index(here) if here in months else 0
+    index = st.session_state[month_key]
+    year, month = months[index]
+    chosen = st.session_state.get(day_key)
+    if not chosen or (date.fromisoformat(chosen).year, date.fromisoformat(chosen).month) != (year, month):
+        chosen = (as_of if (as_of.year, as_of.month) == (year, month) else date(year, month, 1)).isoformat()
+    grid_col, side_col = st.columns([3, 2], gap='large')
+    with grid_col, st.container(key='fly_route_cal'):
+        with st.container(key='fly_cal_nav'):
+            back, title, ahead = st.columns([1, 4, 1], vertical_alignment='center')
+            with back:
+                st.button(t('Previous month'), key='fly_rc_prev', icon=':material/chevron_left:',
+                          type='tertiary', disabled=index == 0,
+                          on_click=_cal_pick, args=(month_key, index - 1))
+            with title:
+                st.html(f'<div class="fly-cal-title">{esc(month_year(month, year))} · '
+                        f'{esc(t(label))}</div>')
+            with ahead:
+                st.button(t('Next month'), key='fly_rc_next', icon=':material/chevron_right:',
+                          type='tertiary', disabled=index == len(months) - 1,
+                          on_click=_cal_pick, args=(month_key, index + 1))
+        with st.container(key='fly_rc_grid'):
+            st.html('<div class="fly-cal-head">' + ''.join(
+                f'<span>{esc(weekday(day, short=True))}</span>'
+                for day in (date(2026, 8, 9) + timedelta(days=n) for n in range(7))) + '</div>')
+            for week in calendar.Calendar(firstweekday=6).monthdatescalendar(year, month):
+                for column, day in zip(st.columns(7, gap='xxsmall'), week, strict=True):
+                    if day.month != month:
+                        continue
+                    items = dated.get(day.isoformat(), [])
+                    marks = []
+                    for item in items:
+                        if item['kind'] == 'appointment':
+                            text = short_clock(time.fromisoformat(item['time'])) if item.get('time') \
+                                else t('Appointment')
+                        else:
+                            text = t('Due') if item['kind'] == 'due' else t('Closed')
+                        marks.append(ROUTE_MARKS[item['kind']].format(text=text))
+                    flags = ('sel' if day.isoformat() == chosen else 'day') + (
+                        'today' if day == as_of else '') + ''.join(
+                        sorted({ROUTE_TINTS[item['kind']] for item in items}))
+                    with column, st.container(key=f'fly_rc_{flags}_{day:%Y%m%d}'):
+                        st.button(f'{day.day}  \n' + '  \n'.join(marks or [' ']),
+                                  key=f'fly_rc_pick:{day.isoformat()}', width='stretch',
+                                  on_click=_cal_pick, args=(day_key, day.isoformat()))
+        st.html('<div class="fly-cal-legend">' + ''.join(
+            f'<span><i class="sw rc-{kind}"></i>{esc(t(text))}</span>' for kind, text in ROUTE_LEGEND)
+            + '</div>')
+    with side_col:
+        picked = date.fromisoformat(chosen)
+        with st.container(key='fly_rc_detail'):
+            st.markdown('**' + day_heading(picked) + (' · ' + t('today') if picked == as_of else '')
+                        + '**')
+            items = dated.get(chosen, [])
+            if not items:
+                st.caption(t('Nothing on this day. Pick a day with a mark, or record an '
+                             'appointment on a task’s checklist.'))
+            for number, item in enumerate(items):
+                kind, title, detail, task_id = _route_item_text(item, by_id)
+                st.html(f'<div class="fly-rc-item"><div class="fly-eyebrow">{esc(kind)}</div>'
+                        f'<b>{esc(title)}</b><div class="fly-rc-detail">{esc(detail)}</div></div>')
+                if task_id:
+                    st.button(t('Open task'), key=f'fly_rc_open:{number}:{task_id}',
+                              icon=':material/arrow_forward:', type='primary',
+                              on_click=go, args=('checklist', task_id))
+        if not any(item['kind'] == 'appointment' for items in dated.values() for item in items):
+            st.caption(t('Nothing booked yet. Pick an office day on a task’s checklist to book '
+                         'it, and your appointment shows up here.'))
+        st.html('<p class="fly-cl-note">' + esc(t(
+            'This shows your own dates across every task. Each office’s opening hours stay '
+            'on its task’s checklist.')) + '</p>')
+
+
+def _open_route_calendar(task_id: str) -> None:
+    """"See all your dates on your route": the route, in Calendar view, on the appointment."""
+    appt = _appointment(task_id) or {}
+    st.session_state[ROUTE_VIEW] = 'calendar'
+    st.session_state['flyover_scroll'] = 'route_calendar'
+    if appt.get('date'):
+        st.session_state['fly_route_day'] = appt['date']
+        st.session_state.pop('fly_route_month', None)
+        data = st.session_state.get('flyover_data') or {}
+        if data.get('as_of'):
+            _, months = SEMESTERS[_semester(data.get('student_profile') or {}, data['as_of'])]
+            day = date.fromisoformat(appt['date'])
+            if (day.year, day.month) in months:
+                st.session_state['fly_route_month'] = months.index((day.year, day.month))
+    go('workflow')
+
+
+def _start_booking(task_id: str, office_id: str, day: str) -> None:
+    """"Book at …" opened the office's booking page in a new tab; get the appointment ready
+    here (that office, that day) so coming back only needs the time."""
+    for (store, key), value in booking_state(task_id, office_id, day).items():
+        st.session_state.setdefault(store, {})[key] = value
+    st.session_state[f'fly_appt_day:{task_id}'] = date.fromisoformat(day)
+    st.session_state[f'fly_appt_time:{task_id}'] = None
+    st.session_state['flyover_scroll'] = 'appointment'
 
 
 def _office_hours(task: dict, as_of: str) -> None:
@@ -1250,6 +1400,16 @@ def _office_calendar(task: dict, data: dict) -> None:
             st.markdown('📅 ' + t('Your appointment: {when}', when=_appointment_text(task['id'])))
         st.markdown(esc(status['detail']) + _source_tags([status['source']]),
                     unsafe_allow_html=True)
+        booking = booking_link(task, office)
+        if booking and status['kind'] in ('open', 'unknown') and picked >= as_of:
+            label = {'web': t('Book at {office}', office=office['name']),
+                     'phone': t('Call {office} to book', office=office['name']),
+                     'page': t('Open {office}’s page to book', office=office['name'])}[booking['kind']]
+            st.link_button(label, booking['url'], type='primary', icon=':material/open_in_new:',
+                           key=f'fly_book:{task["id"]}', on_click=_start_booking,
+                           args=(task['id'], office['office_id'], picked.isoformat()))
+            st.caption(t('Booking happens with the office, not in Flyover. This day and office '
+                         'are filled in below, so when you’re back you only add the time.'))
 
 
 STEP_GROUPS = (('prepare', 'Prepare', ':material/inventory_2:'),
@@ -1318,13 +1478,20 @@ def _keep_appointment(task_id: str) -> None:
     appointments = st.session_state.setdefault('appointments', {})
     if day is None:
         appointments.pop(task_id, None)
+        st.session_state.get('fly_booking', {}).pop(task_id, None)
     else:
+        office = (appointments.get(task_id) or {}).get('office_id')
         appointments[task_id] = {'date': day.isoformat(),
                                  'time': at.strftime('%H:%M') if at else None}
+        if office:
+            appointments[task_id]['office_id'] = office
+        if at:
+            st.session_state.get('fly_booking', {}).pop(task_id, None)
 
 
 def _clear_appointment(task_id: str) -> None:
     st.session_state.setdefault('appointments', {}).pop(task_id, None)
+    st.session_state.get('fly_booking', {}).pop(task_id, None)
     for key in (f'fly_appt_day:{task_id}', f'fly_appt_time:{task_id}'):
         st.session_state.pop(key, None)
 
@@ -1354,6 +1521,12 @@ def _appointment_section(data: dict, task: dict) -> None:
     if time_key not in st.session_state:
         st.session_state[time_key] = time.fromisoformat(appt['time']) if appt.get('time') else None
     with st.container(key='fly_appt_box'):
+        offices = {office['office_id']: office['name'] for office in task.get('offices') or []}
+        if appt.get('office_id') in offices:
+            st.markdown(t('**Office:** {office}', office=offices[appt['office_id']]))
+        if st.session_state.get('fly_booking', {}).get(task_id):
+            st.info(t('Booked it? Check the date and add the time. Change the date if the '
+                      'office gave you a different day.'), icon=':material/event_available:')
         day_col, time_col = st.columns(2)
         with day_col:
             st.date_input(t('My appointment date'), key=day_key, on_change=_keep_appointment,
@@ -1374,6 +1547,9 @@ def _appointment_section(data: dict, task: dict) -> None:
                                  'Add this appointment to calendar', f'{task_id}-appointment.ics')
                 st.button(t('Clear appointment'), key=f'fly_appt_clear:{task_id}', type='tertiary',
                           icon=':material/close:', on_click=_clear_appointment, args=(task_id,))
+                st.button(t('See all your dates on your route'), key=f'fly_appt_route:{task_id}',
+                          type='tertiary', icon=':material/arrow_forward:',
+                          on_click=_open_route_calendar, args=(task_id,))
 
 
 KIND_ORDER = {kind: index for index, (kind, _, _) in enumerate(STEP_GROUPS)}
@@ -1928,6 +2104,9 @@ setTimeout(() => {{
     const reveal = doc.querySelector('.fly-reveal');
     if (box && tall) top = main.scrollTop + box.top + box.height - main.clientHeight + 4 + stageH / 2 - 170;
     else if (reveal) top = main.scrollTop + reveal.getBoundingClientRect().top - 90;
+  }} else if (target === 'appointment' || target === 'route_calendar') {{
+    const el = doc.querySelector(target === 'appointment' ? '.st-key-fly_appt_box' : '.st-key-fly_route_cal');
+    if (el) top = main.scrollTop + el.getBoundingClientRect().top - 120;
   }} else if (target === 'checklist') {{
     const el = doc.querySelector('.st-key-fly_checklist');
     if (el) top = main.scrollTop + el.getBoundingClientRect().top - 90;
@@ -2019,6 +2198,7 @@ def _checklist_page(data: dict, api_url: str) -> None:
     by_id = {task['id']: task for task in tasks}
     order = [task['id'] for _, _, items in _route_groups(tasks) for task in items]
     task_id = selected_task_id(tasks)
+    st.session_state[ROUTE_VIEW] = 'list'  # the route opens on List unless a link asks for Calendar
     with st.container(key='fly_checklist'):
         st.button(t('Back to your route'), key='fly_cl_back', icon=':material/west:',
                   type='tertiary', on_click=go, args=('workflow',))
