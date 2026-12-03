@@ -2,39 +2,67 @@
 
 import base64
 import math
+import mimetypes
 from functools import lru_cache
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[2] / 'app/assets/flyover'
+# Files Streamlit serves as-is (server.enableStaticServing in .streamlit/config.toml): the
+# `static` folder next to the app script, at the URL path app/static/. Relative URLs, so the
+# app also works behind a path prefix.
+STATIC = Path(__file__).resolve().parents[2] / 'app/static'
+STATIC_URL = 'app/static/'
+BANNERS = [('tokyo.webp', 'Shibuya, Tokyo'), ('san-francisco.webp', 'San Francisco Bay'),
+           ('las-vegas.webp', 'Las Vegas, Nevada')]
+
+# Python only learned .webp in 3.13 on some systems. Streamlit picks a static file's
+# Content-Type from this table and sends nosniff, so register it rather than serve the
+# banners as application/octet-stream.
+mimetypes.add_type('image/webp', '.webp')
 
 
 @lru_cache(maxsize=6)
 def asset_data(name: str) -> str:
-    return 'data:image/png;base64,' + base64.b64encode((ASSETS / name).read_bytes()).decode()
+    mime = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+    return f'data:{mime};base64,' + base64.b64encode((ASSETS / name).read_bytes()).decode()
 
 
+def static_url(path: str) -> str:
+    """The browser URL of a file under app/static (tests check that each one exists)."""
+    return STATIC_URL + path
+
+
+@lru_cache(maxsize=4)
+def stylesheet(name: str) -> str:
+    """A committed stylesheet from app/assets/flyover, read from disk once per process."""
+    return '<style>' + (ASSETS / name).read_text(encoding='utf-8') + '</style>'
+
+
+@lru_cache(maxsize=4)
 def svg_asset(name: str) -> str:
     """A committed SVG from app/assets/flyover as a data URI (our own files, never user input)."""
     return 'data:image/svg+xml;base64,' + base64.b64encode((ASSETS / name).read_bytes()).decode()
 
 
+@lru_cache(maxsize=1)
 def logo() -> str:
-    # logo-header.png is logo-peach.png at 420px wide: sharp at the header's 190px on a 2x
-    # screen, and about 1/30 of the size. The logo is resent on every rerun (each AI Help
-    # question, each status change), and the full-size one (2.4 MB here) made the browser
-    # blank it while it decoded.
+    # logo-header.webp is logo-peach.png at 420px wide (sharp at the header's 190px on a 2x
+    # screen), saved as WebP by scripts/build_webp.py: about 10 KB instead of 2.4 MB. It stays
+    # inline because an SVG shown as an image can't load other files, and it is resent on
+    # every full rerun (each status change), so it has to be small.
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1888 832" role="img" '
             'aria-label="Flyover"><rect width="1888" height="832" fill="#E6CCBE"/>'
-            f'<image href="{asset_data("logo-header.png")}" width="1888" height="832"/></svg>')
+            f'<image href="{asset_data("logo-header.webp")}" width="1888" height="832"/></svg>')
 
 
+@lru_cache(maxsize=1)
 def banner() -> str:
+    # The banners are URLs to cached static files, not base64 data: the page used to resend
+    # about 7 MB of image text on every rerun of the first page.
     return '<div class="flyover-slides" aria-hidden="true">' + ''.join(
-        f'<div class="flyover-slide slide-{index}" style="background-image:url({asset_data(name)})">'
-        f'<span>{label}</span></div>' for index, (name, label) in enumerate([
-            ('tokyo.png', 'Shibuya, Tokyo'), ('san-francisco.png', 'San Francisco Bay'),
-            ('las-vegas.png', 'Las Vegas, Nevada'),
-        ])
+        f'<div class="flyover-slide slide-{index}" '
+        f'style="background-image:url({static_url("flyover/" + name)})">'
+        f'<span>{label}</span></div>' for index, (name, label) in enumerate(BANNERS)
     ) + '</div>'
 
 

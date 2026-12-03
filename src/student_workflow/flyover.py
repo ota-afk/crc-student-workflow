@@ -27,7 +27,7 @@ from .flyover_appointments import (
     upcoming_closures,
     visit_hours,
 )
-from .flyover_art import ASSETS, banner, flight_map, flight_scene, logo, svg_asset
+from .flyover_art import banner, flight_map, flight_scene, logo, stylesheet, svg_asset
 from .flyover_checklist import document_groups, task_actions
 from .flyover_scenario import (
     DEMO_PROFILE,
@@ -42,6 +42,7 @@ from .flyover_signin import (
     entered,
     masked,
     render_signin,
+    school_directory,
     sign_out,
 )
 from .flyover_state import (
@@ -319,8 +320,15 @@ def _clear_chat() -> None:
     st.session_state.pop('flyover_chat_error', None)
 
 
+@st.fragment
 def _chat(data: dict, api_url: str, page: str) -> None:
-    """The AI Help dropdown: a live chat on POST /assistant, separate from the handoff."""
+    """The AI Help dropdown: a live chat on POST /assistant, separate from the handoff.
+
+    A fragment: Send and Clear conversation rerun only this dropdown, not the whole page
+    (banner, map, tables). That is safe because a question never changes the workflow; it
+    only reads it. Anything that does change it (status, profile, navigation) is outside and
+    reruns the full app, which calls this again with the new data.
+    """
     page_context, task_id = _chat_context(data, page)
     titles = {task['id']: task['title'] for task in data['workflow']}
     current = _context_key(data, page_context, task_id)
@@ -367,15 +375,14 @@ def _profile(data: dict, api_url: str) -> None:
             st.html('<span class="fly-chip">Start here</span>')
             st.subheader('Profile setup')
             st.caption('Your next chapter starts with a little preparation.')
-            if 'flyover_schools' not in st.session_state:
-                try:
-                    st.session_state['flyover_schools'] = client.fetch_schools(api_url)
-                except (requests.RequestException, ValueError):
-                    st.error('School search is unavailable. Your current workflow is unchanged.')
-                    if st.button('Retry school directory', key='flyover_retry_schools'):
-                        st.rerun()
-                    return
-            schools = {school['school_id']: school for school in st.session_state['flyover_schools']}
+            try:
+                directory = school_directory(api_url)
+            except (requests.RequestException, ValueError):
+                st.error('School search is unavailable. Your current workflow is unchanged.')
+                if st.button('Retry school directory', key='flyover_retry_schools'):
+                    st.rerun()
+                return
+            schools = {school['school_id']: school for school in directory}
             school_ids = list(schools) + [None]
             selected = profile.get('school_id')
             default = school_ids.index(selected) if selected in school_ids else len(school_ids) - 1
@@ -1598,9 +1605,9 @@ def render_app() -> None:
     st.set_page_config(page_title='Flyover · Your next chapter', page_icon='✈', layout='wide',
                        initial_sidebar_state='collapsed')
     api_url = os.getenv('API_URL', 'http://localhost:8000').rstrip('/')
-    st.html('<style>' + (ASSETS / 'style.css').read_text() + '</style>')
+    st.html(stylesheet('style.css'))  # read from disk once per process, not every rerun
     if st.session_state.get('flyover_reduce_motion'):
-        st.html('<style>' + (ASSETS / 'reduce-motion.css').read_text() + '</style>')
+        st.html(stylesheet('reduce-motion.css'))
     elif st.session_state.get('flyover_pause_banner'):
         st.html('<style>.flyover-slide{animation-play-state:paused!important}</style>')
     # The launcher's logo comes from our own committed SVG; the rest of its look is in style.css.

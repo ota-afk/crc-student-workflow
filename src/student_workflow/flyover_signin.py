@@ -35,6 +35,20 @@ ENROLLMENT_PRIORITIES = {
 }
 
 
+SCHOOLS_TTL_SECONDS = 60 * 60  # the directory changes only when the team edits schools.json
+
+
+@st.cache_data(ttl=SCHOOLS_TTL_SECONDS, show_spinner=False)
+def school_directory(api_url: str) -> list[dict]:
+    """GET /schools, shared by every visitor for an hour (W1).
+
+    Safe to share across sessions: it is the public school list, with no student data, and
+    the cache is keyed by api_url. A failed request raises and is not cached, so Retry asks
+    the API again. Streamlit hands each caller its own copy of the list.
+    """
+    return client.fetch_schools(api_url)
+
+
 def valid_email(email: str) -> bool:
     return len(email) <= EMAIL_MAX and bool(EMAIL_SHAPE.match(email))
 
@@ -97,15 +111,14 @@ def _start_demo(api_url: str) -> None:
 
 
 def _own_details_form(api_url: str) -> None:
-    if 'flyover_schools' not in st.session_state:
-        try:
-            st.session_state['flyover_schools'] = client.fetch_schools(api_url)
-        except (requests.RequestException, ValueError):
-            st.error('The school list is unavailable right now. Try again in a minute, or try '
-                     'the CRC demo above.')
-            st.button('Retry', key='flyover_signin_retry')
-            return
-    schools = {s['school_id']: s for s in st.session_state['flyover_schools']}
+    try:
+        directory = school_directory(api_url)
+    except (requests.RequestException, ValueError):
+        st.error('The school list is unavailable right now. Try again in a minute, or try '
+                 'the CRC demo above.')
+        st.button('Retry', key='flyover_signin_retry')
+        return
+    schools = {s['school_id']: s for s in directory}
     options = list(schools) + [None]
     default = options.index('crc') if 'crc' in options else len(options) - 1
     st.caption(f'Your plan is still worked out as of {long_date(SCENARIO_AS_OF)}, the demo’s '

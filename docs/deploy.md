@@ -132,7 +132,9 @@ API's reason. CI runs the same script against a fresh local server on every pull
   takes about a minute while it wakes up. Wake both services before recording or judging
   with `uv run --env-file .env.smoke python scripts/warm_up.py`; the order for demo day is in
   [release-checklist.md](release-checklist.md). The smoke test waits up to two minutes for
-  `/health`.
+  `/health`. To keep both awake through a long demo, add `--keep-alive 90` (minutes): it pings
+  each health page every 10 minutes, inside the 15-minute sleep timer. Those minutes count
+  toward the free hours below, so only run it for the demo itself.
 - **750 free hours per month** for the whole Render workspace. Two services awake all month
   would need about 1,440, so check the usage on Render's billing page before judging (Nov 20)
   and until winners are announced (around Nov 30), when the plan says the link must stay up.
