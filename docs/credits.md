@@ -318,3 +318,7 @@
   `contract.py`, `engine.py`, `api.py`, `config.py`), the REAL ID guide
   (`data/guides/task_dmv_id.json`, worded only from rules already in `rules.json`), the mock
   and `docs/contract.md` updates, and the tests. No rules data changed.
+- STU-W2-sources (Dec 2 2026): AI assistance (Claude Code) wrote `scripts/ingest_sources.py`,
+  `src/student_workflow/knowledge.py` and their tests, added pypdf to read the CFPB PDF, and
+  ran the script to fetch and clean the official pages in `data/knowledge/` (all marked
+  needs_verification until a person reviews them). No rules data changed.

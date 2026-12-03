@@ -28,6 +28,10 @@ def guides_path() -> Path:
     # One <task_id>.json per task guide (W3); read on every call, like rules_path.
     default = ROOT / 'data' / 'guides'
     return Path(os.getenv('GUIDES_PATH', str(default)))
+def knowledge_path() -> Path:
+    # Cleaned official pages, one Markdown file each (W2); read on every call, like rules_path.
+    default = ROOT / 'data' / 'knowledge'
+    return Path(os.getenv('KNOWLEDGE_PATH', str(default)))
 
 
 def schools_path() -> Path:
