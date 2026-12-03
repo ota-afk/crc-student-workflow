@@ -20,6 +20,7 @@ from .contract import (
     Task,
     TaskDue,
     TaskOffice,
+    TaskStep,
     Workflow,
 )
 from .rules import (
@@ -34,6 +35,7 @@ from .rules import (
     RuleTask,
     applicable_facts,
     applicable_rules,
+    applicable_steps,
 )
 from .schools import school_is_verified
 
@@ -49,13 +51,15 @@ class RulesError(ValueError):
 
 def resolve(rules: RulesFile, profile: StudentProfile, as_of: date) -> Workflow:
     # as_of is always passed in, never "today", so the demo and the tests repeat exactly.
-    scoped = _for_school(rules, profile.school_id, profile.enrollment_term)
+    scoped = _for_school(rules, profile.school_id, profile.enrollment_term, profile)
     _reject_repeats(profile)  # before the sets below, which would hide a repeat
     completed = set(profile.completed_tasks)
     awaiting = set(profile.awaiting_reply)
-    _check_profile(scoped, completed, awaiting)
+    skipped = set(profile.skipped_tasks)
+    _check_profile(scoped, completed, awaiting, skipped)
     tasks = [
         _resolve_task(scoped, task, profile, completed, awaiting, as_of)
+        .model_copy(update={"skipped": task.id in skipped})
         for task in scoped.tasks
     ]
     return Workflow(
@@ -71,20 +75,27 @@ def resolve(rules: RulesFile, profile: StudentProfile, as_of: date) -> Workflow:
 
 def _for_school(
     rules: RulesFile, school_id: str | None, enrollment_term: EnrollmentTerm | None = None,
+    profile: StudentProfile | None = None,
 ) -> RulesFile:
     """Keep the tasks that apply to this school, each citing only the rules that apply.
 
     The choice is made per task (see rules.applicable_rules): a school's own rule replaces
-    the generic one for that task, and its other tasks keep their generic steps.
+    the generic one for that task, and its other tasks keep their generic steps. With a
+    profile, a task whose applies_if does not match the student's answers is left out.
     """
     tasks = []
     for task in rules.tasks:
+        if profile is not None and task.applies_if and not task.applies_if.matches(profile):
+            continue
         applicable = [
             rule for rule in applicable_rules(rules, task, school_id)
             if (enrollment_term is None or rule.deadline is None
                 or rule.deadline.term in (None, enrollment_term))
             and (enrollment_term is None or rule.registration is None
                  or rule.registration.term == enrollment_term)
+            # Only the deadline for this kind of student (unanswered counts as new).
+            and (profile is None or rule.deadline is None
+                 or rule.deadline.student_type in (None, profile.student_type or "new"))
         ]
         # Empty = only other schools' rules, so this task is not part of this workflow.
         if applicable:
@@ -95,6 +106,8 @@ def _for_school(
                 "before_you_go": _visit_details(
                     applicable_facts(rules, task, school_id)
                 ),
+                # Only the small steps for this school (one school's phone never elsewhere).
+                "steps": applicable_steps(rules, task, school_id),
                 # Only offices for every student or for this school (never another
                 # school's offices, or DMV offices chosen for being near another campus).
                 "offices": [o for o in task.offices
@@ -142,21 +155,27 @@ def _cited_rule_ids(task: RuleTask) -> list[str]:
     for _field, fact in task.before_you_go.facts() if task.before_you_go else []:
         if fact.rule_id not in cited:
             cited.append(fact.rule_id)
+    for step in task.steps:
+        if step.rule_id not in cited:
+            cited.append(step.rule_id)
     return cited
 
 
 def _reject_repeats(profile: StudentProfile) -> None:
     # A task listed twice means the client built the profile wrong; say so instead of hiding it.
-    for field in ("completed_tasks", "awaiting_reply"):
+    for field in ("completed_tasks", "awaiting_reply", "skipped_tasks"):
         ids = getattr(profile, field)
         repeated = sorted(task_id for task_id, count in Counter(ids).items() if count > 1)
         if repeated:
             raise ValueError(f"{field} lists a task more than once: {', '.join(repeated)}")
 
 
-def _check_profile(rules: RulesFile, completed: set[str], awaiting: set[str]) -> None:
+def _check_profile(
+    rules: RulesFile, completed: set[str], awaiting: set[str], skipped: set[str] = frozenset(),
+) -> None:
     known = {t.id for t in rules.tasks}
-    for field, ids in (("completed_tasks", completed), ("awaiting_reply", awaiting)):
+    for field, ids in (("completed_tasks", completed), ("awaiting_reply", awaiting),
+                       ("skipped_tasks", skipped)):
         unknown = sorted(ids - known)
         if unknown:
             raise ValueError(f"{field} has unknown task ids: {', '.join(unknown)}")
@@ -166,6 +185,7 @@ def _check_profile(rules: RulesFile, completed: set[str], awaiting: set[str]) ->
         raise ValueError(
             f"tasks both completed and awaiting a reply: {', '.join(both)}"
         )
+    _check_skipped(rules, completed, awaiting, skipped)
     for task in rules.tasks:
         if task.id not in completed:
             continue
@@ -174,6 +194,27 @@ def _check_profile(rules: RulesFile, completed: set[str], awaiting: set[str]) ->
         if skipped:
             raise ValueError(
                 f"task {task.id} is completed but its prerequisites are not: {', '.join(skipped)}"
+            )
+
+
+def _check_skipped(
+    rules: RulesFile, completed: set[str], awaiting: set[str], skipped: set[str],
+) -> None:
+    """A skipped task is unfinished, never Required, and no task still to do waits on it."""
+    for field, ids in (("completed", completed), ("awaiting a reply", awaiting)):
+        if both := sorted(skipped & ids):
+            raise ValueError(f"tasks both skipped and {field}: {', '.join(both)}")
+    if required := sorted(t.id for t in rules.tasks if t.id in skipped
+                          and t.priority == "Required"):
+        raise ValueError(f"Required tasks cannot be skipped: {', '.join(required)}")
+    for task in rules.tasks:
+        if task.id in skipped or task.id in completed:
+            continue
+        # Skipping a step another one needs would leave that one blocked for good.
+        if needed := [p for p in task.prerequisites if p in skipped]:
+            raise ValueError(
+                f"task {task.id} needs {', '.join(needed)}, which cannot be skipped while "
+                f"{task.id} is still to do"
             )
 
 
@@ -200,11 +241,13 @@ def _resolve_task(
     ]
 
     visit = _before_you_go(rules, task)
+    steps = [TaskStep(**step.model_dump(), verification_status=rules.rule(
+        step.rule_id).verification_status) for step in task.steps]
     offices = [_office(rules.office(office_id), as_of) for office_id in task.offices]
     registration = _registration_window(task_rules, profile)
     if task.id in completed:
         return _task(task, "Completed", sources=sources, visit=visit, offices=offices,
-                     registration_window=registration)
+                     registration_window=registration, steps=steps)
     due = _due(task_rules, profile, as_of)
 
     # Kept in file order, so next_action always points at the same first prerequisite.
@@ -235,6 +278,7 @@ def _resolve_task(
         offices=offices,
         due=due,
         registration_window=registration,
+        steps=steps,
     )
 
 
@@ -265,8 +309,11 @@ def _registration_window(
 
 
 def _due(task_rules: list[Rule], profile: StudentProfile, as_of: date) -> TaskDue | None:
-    """The selected semester's deadline, or the input needed before calculating it."""
-    candidates = [rule for rule in task_rules if rule.deadline]
+    """The deadline that fits this student, or the input needed before calculating it."""
+    # An unanswered student type counts as a new student: the workflow's default story.
+    student_type = profile.student_type or "new"
+    candidates = [rule for rule in task_rules if rule.deadline
+                  and rule.deadline.student_type in (None, student_type)]
     if not candidates:
         return None
     rule = next(
@@ -278,13 +325,16 @@ def _due(task_rules: list[Rule], profile: StudentProfile, as_of: date) -> TaskDu
         # A selected semester is required for term-specific fees, including older profiles.
         return TaskDue(needs="enrollment_term", rule_id=candidates[0].rule_id,
                        verification_status=candidates[0].verification_status)
-    deadline, enrolled = rule.deadline, profile.enrollment_date
-    if enrolled is None:
+    deadline = rule.deadline
+    start = getattr(profile, deadline.from_)
+    if start is None:
         # Never guess a due date: say which date the student still has to give.
-        return TaskDue(needs="enrollment_date", rule_id=rule.rule_id,
+        return TaskDue(needs=deadline.from_, rule_id=rule.rule_id,
                        verification_status=rule.verification_status)
-    due_on = (deadline.due_if_by_cutoff if enrolled <= deadline.cutoff
-              else enrolled + timedelta(days=deadline.days_after))
+    if deadline.from_ == "enrollment_date" and start <= deadline.cutoff:
+        due_on = deadline.due_if_by_cutoff
+    else:
+        due_on = start + timedelta(days=deadline.days_after)
     return TaskDue(due_on=due_on, rule_id=rule.rule_id,
                    verification_status=rule.verification_status, past_due=as_of > due_on)
 
@@ -300,7 +350,7 @@ def _office(office: Office, as_of: date) -> TaskOffice:
         **office.model_dump(include={
             "office_id", "name", "address", "timezone", "period_note", "weekly_hours",
             "closures", "source_url", "evidence", "retrieved_on", "verification_status",
-            "notes",
+            "notes", "valid_from", "valid_to",
         }),
         in_effect=in_effect,
     )
@@ -363,12 +413,14 @@ def _task(
     offices: list[TaskOffice] | None = None,
     due: TaskDue | None = None,
     registration_window: RegistrationWindow | None = None,
+    steps: list[TaskStep] | None = None,
 ) -> Task:
     return Task(
         id=task.id,
         title=task.title,
         status=status,
         priority=task.priority,
+        category=task.category,
         prerequisites=task.prerequisites,
         missing_prerequisites=missing or [],
         next_action=next_action,
@@ -378,4 +430,5 @@ def _task(
         offices=offices or [],
         due=due,
         registration_window=registration_window,
+        steps=steps or [],
     )

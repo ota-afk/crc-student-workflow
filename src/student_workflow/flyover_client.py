@@ -8,13 +8,15 @@ from pydantic import TypeAdapter
 
 from .config import api_key
 from .contract import AssistantAnswer, ResolveResult, StudentProfile, Workflow
+from .handoff_ai import HandoffContent
 from .schools import School
 
 # The profile fields POST /assistant accepts (AssistantProfile); it rejects any other key, and
 # student_id and school_verified must never reach it.
 ASSISTANT_PROFILE_FIELDS = ('institution', 'visa_type', 'arrival_date', 'has_ssn', 'school_id',
                             'completed_tasks', 'awaiting_reply', 'enrollment_date',
-                            'enrollment_term', 'enrollment_priority')
+                            'enrollment_term', 'enrollment_priority', 'program_start_date',
+                            'student_type', 'has_campus_job', 'dmv_goal', 'skipped_tasks')
 
 
 def _headers() -> dict[str, str]:
@@ -65,7 +67,7 @@ def generate_workflow(api_url: str, current_profile: dict, changes: dict,
     date; the key is left out (not sent as null) when there is none, as before.
     """
     profile = {**deepcopy(current_profile), **changes, 'completed_tasks': [],
-               'awaiting_reply': [], 'school_verified': False}
+               'awaiting_reply': [], 'skipped_tasks': [], 'school_verified': False}
     profile = StudentProfile.model_validate(profile).model_dump(mode='json')
     body = {'student_profile': profile}
     if as_of is not None:
@@ -116,6 +118,42 @@ def completed_dependents(data: dict, task_id: str) -> list[dict]:
     """Completed tasks that list task_id as a prerequisite, in workflow order."""
     return [task for task in data['workflow'] if task['status'] == 'Completed'
             and task_id in (task.get('prerequisites') or [])]
+
+
+def skip_blocker(data: dict, task_id: str) -> str | None:
+    """Why this task can't be skipped now, or None when it can.
+
+    The API refuses the same cases; checking here first gives the student a plain reason.
+    """
+    task = next((task for task in data['workflow'] if task['id'] == task_id), None)
+    if task is None:
+        return 'This task is not in the workflow.'
+    if task['priority'] == 'Required':
+        return 'Required steps can’t be skipped.'
+    if task['status'] == 'Completed':
+        return 'This step is already completed.'
+    waiting = [other['title'] for other in data['workflow']
+               if task_id in (other.get('prerequisites') or [])
+               and other['status'] != 'Completed' and not other.get('skipped')]
+    if waiting:
+        return f'{", ".join(waiting)} needs this step. Skip that first to skip this one.'
+    return None
+
+
+def set_skipped(api_url: str, data: dict, task_id: str, skipped: bool) -> dict:
+    """Leave a task out (or add it back): POST /workflow with skipped_tasks updated."""
+    if skipped and (reason := skip_blocker(data, task_id)):
+        raise ValueError(reason)
+    profile = deepcopy(data['student_profile'])
+    others = [key for key in profile.get('skipped_tasks', []) if key != task_id]
+    profile['skipped_tasks'] = [*others, task_id] if skipped else others
+    # A skipped step is not waiting on anyone.
+    if skipped:
+        profile['awaiting_reply'] = [key for key in profile.get('awaiting_reply', [])
+                                     if key != task_id]
+    return _validated(requests.post(f'{api_url.rstrip("/")}/workflow',
+                                    json={'student_profile': profile, 'as_of': data['as_of']},
+                                    headers=_headers(), timeout=15))
 
 
 def reopen_task(api_url: str, data: dict, task_id: str) -> dict:
@@ -170,6 +208,21 @@ def ask_airshow(api_url: str, data: dict, question: str, task_id: str | None,
                              headers=_headers(), timeout=15)
     response.raise_for_status()
     return AssistantAnswer.model_validate(response.json()).model_dump(mode='json')
+
+
+def request_handoff(api_url: str, data: dict, task_id: str, office: str, message: str,
+                    presets: list[str], answers: list[dict]) -> dict:
+    """POST /handoff: English for the office from the student's own words (or follow-ups)."""
+    profile = data['student_profile']
+    body = {'task_id': task_id, 'as_of': data['as_of'], 'office': office, 'message': message,
+            'presets': presets, 'answers': answers,
+            'student_profile': {key: profile[key] for key in ASSISTANT_PROFILE_FIELDS
+                                if key in profile}}
+    # The model can take a while to write several sentences and their translations.
+    response = requests.post(f'{api_url.rstrip("/")}/handoff', json=body, headers=_headers(),
+                             timeout=45)
+    response.raise_for_status()
+    return HandoffContent.model_validate(response.json()).model_dump(mode='json')
 
 
 # ---- Reminder emails (POST /notifications/reminders, STU-D07-FE-reminders) ----

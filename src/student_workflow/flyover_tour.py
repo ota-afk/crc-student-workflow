@@ -18,15 +18,17 @@ import json
 
 # (CSS selector, title, explanation, shape). 'circle' for small controls, 'rounded' for wide.
 TOUR_STEPS = [
-    ('.st-key-flyover_profile', 'Start with your profile',
-     ('Choose your school, arrival date and whether you have an SSN (yes or no only). '
-     'Never enter your name or document numbers.'), 'rounded'),
-    ('.st-key-flyover_profile [data-testid="stFormSubmitButton"]', 'Generate your workflow',
-     ('Flyover builds your steps from official sources. Starting over asks first if you '
-     'already have progress.'), 'rounded'),
+    ('.st-key-flyover_profile_bar', 'Your profile',
+     ('Your route is built from these answers. Edit profile changes them and builds a new '
+     'route; your current one stays until you generate. Never enter your name or document '
+     'numbers.'), 'rounded'),
+    ('.st-key-fly_route', 'Your route',
+     ('Every step appears once: what you can start now, what waits on an office, and what '
+     'opens later. Done steps fold away at the bottom; open any stop to see what it needs.'),
+     'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
-     ('This is the step to do now, most important first. Set Status to In Progress while you '
-     "wait on an office, and Completed when it's done. Completion is self-reported."), 'rounded'),
+     ('The open stop is the one to act on. Press Waiting on office while you wait for a '
+     'reply, and press Mark as done when it is done. Completion is self-reported.'), 'rounded'),
     ('.st-key-flyover_checklist', 'Open the checklist',
      ('See the documents to bring and visit details with a source link beside each detail. '
      'Confirm with the office. A blocked step has Resolve blocker, which drafts an email you '
@@ -34,11 +36,9 @@ TOUR_STEPS = [
     ('.st-key-flyover_ai', 'Ask AI Help',
      ("Ask about the step you're on. Answers come from your workflow and our sources. Don't "
      'include your name, SSN or document numbers.'), 'circle'),
-    ('.st-key-flyover_goto', 'Go anywhere',
-     ('Go to opens your checklist, alerts, profile and the office handoff, drafted from a '
-     'template. The task you chose comes with you.'), 'rounded'),
     ('.st-key-flyover_settings', 'Replay any time',
-     'Settings has Replay tutorial, Reduce motion and Pause travel banner.', 'circle'),
+     ('Settings has your profile, Updates and credits, Replay tutorial, Reduce motion and '
+      'Pause travel banner. The Flyover logo always brings you back to your route.'), 'circle'),
 ]
 
 # The tour's own look, so it doesn't depend on Streamlit's CSS. Contrast: charcoal on the

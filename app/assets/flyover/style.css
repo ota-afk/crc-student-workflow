@@ -71,6 +71,11 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   color:var(--flyover-ink)!important; box-shadow:none; border-radius:12px; font-size:0!important; gap:0!important; }
 .st-key-flyover_ai button p, .st-key-flyover_ai button [data-testid="stMarkdownContainer"],
 .st-key-flyover_ai button [data-testid="stIconMaterial"] { font-size:0!important; width:0; overflow:hidden; }
+/* The icons say what they are: a small label under each (the button's own label, shown). */
+.st-key-flyover_ai button { height:64px; min-height:64px!important; width:auto; min-width:64px; padding:0 6px 5px!important;
+  background-position:center 2px!important; background-size:40px 40px!important; flex-direction:column; justify-content:flex-end; }
+.st-key-flyover_ai button [data-testid="stMarkdownContainer"] { width:auto; overflow:visible; }
+.st-key-flyover_ai button p { font-size:.78rem!important; font-weight:800; line-height:1.1; width:auto; overflow:visible; white-space:nowrap; }
 /* Hover: a charcoal ring (8.6:1 on the header) instead of a fill, so the logo stays readable. */
 .st-key-flyover_ai button:hover { background-color:rgba(247,244,239,.6)!important;
   outline:2.5px solid var(--flyover-ink); outline-offset:1px; color:var(--flyover-ink)!important; }
@@ -82,14 +87,21 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .st-key-flyover_header button:focus-visible { outline-color:var(--flyover-ink); }
 .st-key-flyover_settings button { border:0!important; background:transparent!important; box-shadow:none; font-size:0!important; gap:0!important; min-height:44px; }
 .st-key-flyover_settings button:hover { background:rgba(98,150,119,.14)!important; }
-.st-key-flyover_settings button [data-testid="stMarkdownContainer"] { width:0; overflow:hidden; }
+/* Language menu: a globe and the current language's own name, like the other header icons. */
+.st-key-flyover_lang_menu button { border:0!important; background:transparent!important; box-shadow:none; min-height:64px;
+  flex-direction:column; gap:1px!important; padding:2px 8px 5px; color:var(--flyover-ink)!important; }
+.st-key-flyover_lang_menu button:hover { background:rgba(98,150,119,.14)!important; }
+.st-key-flyover_lang_menu button p { font-size:.78rem!important; font-weight:800; line-height:1.1; white-space:nowrap; }
+.st-key-flyover_lang_menu button [data-testid="stIconMaterial"] { font-size:28px; color:var(--flyover-ink); }
+.st-key-flyover_settings button { flex-direction:column; gap:1px!important; min-height:64px; padding:2px 8px 5px; }
+.st-key-flyover_settings button [data-testid="stMarkdownContainer"] { width:auto; overflow:visible; }
+.st-key-flyover_settings button p { font-size:.78rem!important; font-weight:800; line-height:1.1; color:var(--flyover-ink); white-space:nowrap; }
 .st-key-flyover_settings button [data-testid="stIconMaterial"] { font-size:30px; color:var(--flyover-ink); }
 
 /* ---- Page 1: profile over the travel banner ---- */
 .st-key-flyover_hero { position:relative; margin-top:18px; border-radius:28px; overflow:hidden; isolation:isolate; background:#E6CCBE; min-height:590px; }
 .flyover-slides { position:absolute; inset:0; z-index:-1; pointer-events:none; }
-.st-key-flyover_hero > [data-testid="stElementContainer"]:has(.flyover-slides),
-.st-key-flyover_workflow > [data-testid="stElementContainer"]:has(.flight-map) { position:static; height:0; min-height:0; }
+.st-key-flyover_hero > [data-testid="stElementContainer"]:has(.flyover-slides) { position:static; height:0; min-height:0; }
 .flyover-slide { position:absolute; inset:0; opacity:0; animation:flyover-destinations 27s infinite;
   background-position:right center; background-size:auto 100%; background-repeat:no-repeat; background-color:#E6CCBE; }
 .flyover-slide span { position:absolute; bottom:26px; right:30px; z-index:1; color:#28323C; background:#FBFAF7ED; border-radius:50px; padding:7px 15px; font-size:.8rem; font-weight:700; }
@@ -118,15 +130,11 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .st-key-flyover_workflow::before { content:""; position:absolute; top:0; left:12px; right:12px; height:2px;
   background:repeating-linear-gradient(90deg,var(--flyover-sage) 0 18px,transparent 18px 30px,var(--flyover-sage) 30px 33px,transparent 33px 48px); opacity:.45; }
 .st-key-flyover_workflow h3 { font-size:2.2rem; color:var(--flyover-deep); }
-.flight-map { position:absolute; top:96px; left:0; right:0; bottom:10px; z-index:-1; pointer-events:none; overflow:hidden;
-  background-size:100% 100%; background-position:center; background-repeat:no-repeat; }
+/* A banner under "Your route": its own shape (1200 × 280), never stretched behind the steps */
+.flight-map { width:100%; height:clamp(90px, 15vw, 190px); margin:2px 0 6px; pointer-events:none;
+  background-size:contain; background-position:center; background-repeat:no-repeat; }
 .st-key-flyover_gate { background:rgba(255,253,249,.82); border:1px solid var(--flyover-line); border-radius:28px;
   padding:26px 28px; margin:6px 0 4px; box-shadow:0 10px 30px rgba(40,50,60,.06); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(2) { text-align:center; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(2) [data-testid="stWidgetLabel"] { justify-content:center; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(2) [data-testid="stSelectbox"] { max-width:220px; margin:0 auto; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) { display:flex; justify-content:flex-end; }
-.st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) [data-testid="stVerticalBlock"] { align-items:flex-end; }
 .st-key-flyover_checklist button { font-size:1.05rem; text-decoration:underline; text-decoration-color:rgba(61,99,80,.35);
   text-decoration-thickness:2px; text-underline-offset:5px; }
 .st-key-flyover_checklist button p { font-weight:800; }
@@ -139,7 +147,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 @keyframes fly-flap { 0% {transform:perspective(320px) rotateX(-96deg); opacity:0; color:var(--flyover-sage)}
   60% {transform:perspective(320px) rotateX(14deg); opacity:1} 100% {transform:none; opacity:1} }
 .gate-priority { display:inline-block; margin-top:10px; padding:3px 10px; border-radius:99px; background:#E4EFE7; color:var(--flyover-deep); font-size:.78rem; font-weight:800; }
-.st-key-flyover_gate [data-testid="stWidgetLabel"] p { font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--flyover-soft); }
 .st-key-fly_gate_notes { max-width:760px; }
 .st-key-flyover_next { margin-top:18px; }
 /* Charcoal label: deep sage on peach is 4.44:1, just under the 4.5:1 minimum. */
@@ -150,6 +157,90 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .flyover-confetti { position:fixed; inset:0; z-index:999; overflow:hidden; pointer-events:none; }
 .flyover-confetti i { position:absolute; left:var(--x); top:-20px; width:9px; height:15px; background:var(--color); animation:flyover-confetti-fall 2.4s ease-in var(--delay) both; }
 @keyframes flyover-confetti-fall { 0% {transform:translate(0,-20px) rotate(0);opacity:1} 80% {opacity:1} 100% {transform:translate(var(--drift),95vh) rotate(var(--spin));opacity:0} }
+
+/* ---- Profile summary bar: the answers the route was built from ---- */
+.st-key-flyover_profile_bar { background:var(--flyover-card); border:1px solid var(--flyover-line); border-radius:20px;
+  padding:14px 22px; margin:18px 0 6px; box-shadow:0 6px 18px rgba(40,50,60,.05); }
+.st-key-flyover_profile_bar [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] { align-items:flex-end; }
+.fly-profile-bar { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; }
+.fly-profile-bar .label { color:var(--flyover-deep); font-size:.8rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.fly-profile-bar .facts { color:var(--flyover-ink); font-size:.98rem; font-weight:700; }
+
+/* ---- Your route: one timeline, every step once (dot colour = status) ---- */
+.st-key-fly_route { margin-top:10px; }
+.st-key-fly_route > [data-testid="stVerticalBlock"] { gap:0; }
+[class*="st-key-fly_stop_"] { position:relative; margin-left:14px; padding:10px 6px 10px 34px;
+  border-left:2px dashed rgba(61,99,80,.38); }
+[class*="st-key-fly_stop_"]::before { content:""; position:absolute; left:-10px; top:18px; width:18px; height:18px;
+  border-radius:50%; background:var(--flyover-card); border:3px solid var(--flyover-sage); box-sizing:border-box; z-index:1; }
+[class*="st-key-fly_stop_done_"]::before { background:var(--flyover-sage); }
+[class*="st-key-fly_stop_done_"] .fly-stop b { color:var(--flyover-soft); text-decoration:line-through; text-decoration-color:rgba(87,97,108,.45); }
+[class*="st-key-fly_stop_blocked_"]::before { border-color:#B4533F; }
+[class*="st-key-fly_stop_waiting_"]::before { border-color:var(--flyover-sky); }
+[class*="st-key-fly_stop_"]:has(.st-key-flyover_gate)::before { top:34px; width:22px; height:22px; left:-12px;
+  background:var(--flyover-deep); border-color:var(--flyover-card); box-shadow:0 0 0 3px var(--flyover-sage); }
+[class*="st-key-fly_stop_"] [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] { align-items:flex-end; }
+[class*="st-key-fly_stop_"] .st-key-flyover_gate { margin:4px 0; }
+[class*="st-key-fly_stop_skipped_"] { border-left-style:dotted; }
+/* A collapsed stop opens from anywhere on its row: its "Open" button stretches over the row
+   (the wrappers in between stay unpositioned, so the button's ::after covers the stop). */
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"]) { border-radius:0 14px 14px 0; transition:background-color .15s; }
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"]) :is([data-testid="stHorizontalBlock"], [data-testid="stColumn"],
+  [data-testid="stVerticalBlock"], [data-testid="stElementContainer"], .stButton, [data-testid="stTooltipHoverTarget"]) { position:static; }
+[class*="st-key-fly_open"] button { position:static; }
+[class*="st-key-fly_open"] button::after { content:""; position:absolute; inset:0; border-radius:inherit; cursor:pointer; }
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"] button:hover) { background:rgba(98,150,119,.08); }
+[class*="st-key-fly_stop_"]:has([class*="st-key-fly_open"] button:focus-visible) { outline:3px solid var(--flyover-sky); outline-offset:2px; }
+[class*="st-key-fly_stop_skipped_"]::before { border-color:#B9BEC4; background:#EEF0F2; }
+[class*="st-key-fly_stop_skipped_"] .fly-stop b { color:var(--flyover-soft); }
+.fly-route-label { margin:22px 0 2px 0; color:var(--flyover-deep); font-size:.85rem; font-weight:800;
+  letter-spacing:.12em; text-transform:uppercase; }
+.fly-route-label .count { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:99px;
+  background:#E4EFE7; color:var(--flyover-deep); letter-spacing:0; }
+.fly-route-note { margin:0 0 6px 0; color:var(--flyover-soft); font-size:.86rem; }
+.st-key-fly_route [data-testid="stExpander"] { margin-top:18px; }
+.fly-meter small { display:block; color:var(--flyover-soft); font-size:.82rem; font-weight:700; }
+/* Status in words, priority only when it matters, and due dates that stand out */
+.fly-status { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:99px; font-size:.88rem; font-weight:800; }
+.fly-status.done { background:#DDEBE2; color:#2F513F; }
+.fly-status.progress { background:#E4E5F0; color:#464B78; }
+.fly-status.blocked { background:#F6DDD3; color:#8F3B24; }
+.fly-status.ready { background:#fff; color:var(--flyover-deep); box-shadow:inset 0 0 0 2px var(--flyover-deep); }
+.gate-priority.must { background:#28323C; color:#FFFDF9; }
+.fly-soft { color:var(--flyover-soft); font-size:.84rem; font-weight:700; }
+.fly-gate-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+.fly-gate-meta .gate-priority { margin-top:0; }
+.fly-due { display:inline-block; padding:3px 10px; border-radius:99px; font-size:.82rem; font-weight:800; white-space:nowrap; }
+.fly-due.over { background:#F6DDD3; color:#8F3B24; }
+.fly-due.soon { background:#FBEBC8; color:#6B4A0E; }
+.fly-due.later { background:#E9ECEF; color:#3C4650; }
+.fly-due-summary { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 2px; }
+.fly-stop { display:flex; gap:14px; align-items:flex-start; }
+.fly-stop .num { min-width:2ch; padding-top:2px; color:var(--flyover-soft); font-size:.82rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.fly-stop b { color:var(--flyover-ink); font-size:1.02rem; }
+.fly-stop .meta { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:6px; }
+.fly-stop .meta .gate-priority { margin-top:0; }
+.fly-stop .hint { color:var(--flyover-soft); font-size:.86rem; }
+/* What a step is about (category) and, only when it says something, its status */
+.fly-cat { display:inline-block; padding:3px 10px; border-radius:8px; font-size:.8rem; font-weight:800; white-space:nowrap; }
+.fly-cat.school { background:#E2EAF6; color:#23456E; }
+.fly-cat.immigration { background:#ECE4F4; color:#4F2D6B; }
+.fly-cat.dmv { background:#DFF0EC; color:#1E584C; }
+.fly-cat.bank { background:#F5E6EC; color:#74304A; }
+.fly-cat.ssn_work { background:#EDE7DD; color:#5A4126; }
+.fly-state { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.82rem; font-weight:800; white-space:nowrap; }
+.fly-state.waiting { background:#FBEBC8; color:#6B4A0E; border:1px dashed #C99A2E; }
+.fly-state.done { background:#DDEBE2; color:#2F513F; }
+/* When a step can start and when it is due, one line under its labels */
+.fly-when { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin-top:8px; font-size:.86rem; font-weight:700; color:var(--flyover-soft); }
+.fly-when .start.now { color:var(--flyover-deep); }
+.fly-when .start.locked { color:#8F3B24; }
+.fly-when .sep { color:var(--flyover-line); }
+.fly-card-meta + .fly-when { margin:-2px 0 12px; }
+.fly-sr { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+/* One row of actions under the open step: Mark as done, Waiting, Skip … View checklist */
+.st-key-flyover_status_row { margin-top:6px; padding-top:16px; border-top:1px solid var(--flyover-line); row-gap:10px; }
+.st-key-flyover_checklist_status_row { margin:2px 0 8px; row-gap:10px; }
 
 /* ---- Page 2: readiness and before-you-take-off tables (task left, status centre, prerequisite right) ---- */
 .st-key-fly_scroll, [data-testid="stLayoutWrapper"]:has(> .st-key-fly_scroll),
@@ -305,11 +396,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   .flyover-slide { background-position:65% center; }
   .st-key-flyover_workflow { padding:26px 0; }
   .st-key-flyover_gate { padding:22px 18px; }
-  .st-key-flyover_gate [data-testid="stHorizontalBlock"] { flex-wrap:wrap; gap:18px; }
-  .st-key-flyover_gate [data-testid="stColumn"] { min-width:100%!important; }
-  .st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) { justify-content:center; }
-  .st-key-flyover_gate [data-testid="stColumn"]:nth-child(3) [data-testid="stVerticalBlock"] { align-items:center; }
-  .flight-map { background-size:100% auto; background-position:center bottom; opacity:.85; }
   .st-key-flyover_next button { width:100%; }
   .fly-thead, [class*="st-key-fly_row_"] { padding-left:14px; padding-right:14px; }
   [class*="st-key-fly_row_"] [data-testid="stHorizontalBlock"] { flex-wrap:nowrap!important; gap:8px; }
@@ -354,9 +440,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 @media(max-width:760px) { .fly-board-row { flex-direction:column; gap:2px; } .fly-board-label { width:auto; } }
 
 /* ---- Appointment notice (STU-D06-FE-appointment-notices). Twilight edge is 3.6:1 on ivory. ---- */
-.st-key-fly_appt_notice { background:var(--flyover-card); border:1px solid var(--flyover-line);
-  border-left:5px solid var(--flyover-sky); border-radius:18px; padding:16px 20px; margin-top:14px; max-width:760px; }
-
 /* A quiet note in place of Streamlit's blue info box (STU-D07-FE-checklist-text).
    Charcoal on the light peach is well above 4.5:1. */
 .fly-note { margin:4px 0 8px; padding:10px 14px; border-radius:12px; background:#F6EEE8;
@@ -394,13 +477,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .stApp [data-testid="stHeaderActionElements"] { display:none!important; }
 
 /* ---- Navigation and task rows (guide Part 1): Go to, Edit status ---- */
-/* Go to: its label sits beside the select, so the header keeps its height. */
-.st-key-flyover_header [data-testid="stColumn"]:nth-child(2) { justify-content:flex-end; }
-.st-key-flyover_goto { width:100%!important; max-width:340px; }
-.st-key-flyover_goto [data-testid="stSelectbox"] { display:flex; flex-direction:row; align-items:center; gap:10px; }
-.st-key-flyover_goto [data-testid="stWidgetLabel"] { margin:0; min-height:0; flex:0 0 auto; }
-.st-key-flyover_goto [data-testid="stWidgetLabel"] p { font-weight:800; font-size:.9rem; color:var(--flyover-ink); white-space:nowrap; }
-.st-key-flyover_goto [data-testid="stSelectbox"] > div:last-child { flex:1 1 auto; min-width:0; }
 /* Choose a task sits between the progress line and the gate; the Checklist's own status
    control stays a compact select, not a full-width bar. */
 .st-key-flyover_choose_box { max-width:720px; }
@@ -411,11 +487,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 [class*="st-key-fly_row_"] [data-testid="stColumn"]:nth-child(4) [data-testid="stVerticalBlock"] { align-items:flex-end; }
 [class*="st-key-fly_edit"] button { white-space:nowrap; min-height:40px; }
 @media(max-width:760px) {
-  /* Logo, AI Help and Settings stay on the first row; Go to gets the full second row. */
-  .st-key-flyover_header [data-testid="stHorizontalBlock"] { flex-wrap:wrap!important; row-gap:2px; }
-  .st-key-flyover_header [data-testid="stColumn"]:nth-child(2) { order:4; flex:1 1 100%!important;
-    width:100%!important; min-width:100%!important; justify-content:stretch; }
-  .st-key-flyover_goto { max-width:none; }
   /* Rows: the title gets its own line; status, prerequisite and Edit share the next one. */
   .fly-thead { display:none; }
   [class*="st-key-fly_row_"] [data-testid="stHorizontalBlock"] { flex-wrap:wrap!important; row-gap:8px; }
@@ -459,3 +530,172 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 }
 .stApp a.fly-source-tag:hover { text-decoration:underline; border-color:#3D6350; }
 .stApp a.fly-source-tag:focus-visible { outline:3px solid #3D6350; outline-offset:2px; }
+
+/* ---- One task (Checklist tab): What to do, Bring with you, Contact and book ---- */
+.st-key-fly_cl_todo, .st-key-fly_cl_bring, .st-key-fly_cl_contact { background:var(--flyover-card);
+  border:1px solid var(--flyover-line); border-radius:20px; padding:18px 22px; margin-top:14px; }
+.st-key-fly_cl_todo h4, .st-key-fly_cl_bring h4, .st-key-fly_cl_contact h4 { color:var(--flyover-deep); padding-top:0; }
+.st-key-fly_cl_todo li { margin-bottom:6px; }
+
+/* ---- Office calendar: one month of the semester, a colour per kind of day ---- */
+.fly-cal-title { text-align:center; font-weight:800; color:var(--flyover-ink); }
+.st-key-fly_cal_nav [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
+.st-key-fly_cal_nav button p { font-size:0; }
+.st-key-fly_cal_nav button [data-testid="stIconMaterial"] { font-size:1.4rem; }
+.fly-cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; color:var(--flyover-soft);
+  font-size:.8rem; font-weight:800; text-align:center; }
+.st-key-fly_cal_grid > [data-testid="stVerticalBlock"] { gap:4px; }
+.st-key-fly_cal_grid [data-testid="stHorizontalBlock"] { flex-wrap:nowrap!important; gap:4px!important; }
+.st-key-fly_cal_grid [data-testid="stColumn"] { min-width:0!important; width:auto!important; flex:1 1 0!important; }
+.stApp [class*="st-key-fly_cal_"][class*="_20"] { width:100%; }
+.stApp [class*="st-key-fly_cal_open_"] button, .stApp [class*="st-key-fly_cal_closed_"] button,
+.stApp [class*="st-key-fly_cal_weekend_"] button, .stApp [class*="st-key-fly_cal_unknown_"] button {
+  min-height:52px; padding:4px 6px; border-radius:10px; justify-content:flex-start; align-items:flex-start; text-align:left; }
+.stApp [class*="st-key-fly_cal_"][class*="_20"] button p { font-size:.8rem; line-height:1.25; white-space:pre-line; text-align:left; }
+.stApp [class*="st-key-fly_cal_"][class*="_20"] button p em { font-style:normal; }
+.stApp [class*="st-key-fly_cal_open_"] button { background:#E4EFE7; border-color:#9CC2A9; color:#2F513F; }
+.stApp [class*="st-key-fly_cal_closed_"] button { background:#F6DDD3; border-color:#E2A58E; color:#8F3B24; }
+.stApp [class*="st-key-fly_cal_weekend_"] button { background:#EEF0F2; border-color:#DADDE1; color:#57616C; }
+.stApp [class*="st-key-fly_cal_unknown_"] button { background:#FBEBC8; border-color:#E8C178; color:#6B4A0E; }
+.stApp [class*="st-key-fly_cal_"][class*="_sel"] button { outline:2px solid var(--flyover-ink); outline-offset:1px; }
+.stApp [class*="st-key-fly_cal_"][class*="today"] button p { text-decoration:underline; font-weight:800; }
+.fly-cal-legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; font-size:.82rem; color:var(--flyover-soft); }
+.fly-cal-legend span { display:inline-flex; align-items:center; gap:6px; }
+.fly-cal-legend .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.fly-cal-legend .sw.open { background:#E4EFE7; border:1px solid #9CC2A9; }
+.fly-cal-legend .sw.closed { background:#F6DDD3; border:1px solid #E2A58E; }
+.fly-cal-legend .sw.weekend { background:#EEF0F2; border:1px solid #DADDE1; }
+.fly-cal-legend .sw.unknown { background:#FBEBC8; border:1px solid #E8C178; }
+.st-key-fly_cal_detail { margin-top:10px; padding:12px 16px; border-radius:14px; background:#F7F4EF; }
+
+/* ---- Small steps inside a task, and the student's own appointment ---- */
+.st-key-fly_cl_steps [data-testid="stCheckbox"] label p { font-size:.95rem; }
+.st-key-fly_appt_box { margin:2px 0 8px 28px; padding:10px 14px; border-radius:14px; background:#F7F4EF; }
+.fly-appt { display:inline-block; padding:3px 10px; border-radius:99px; background:#E4E5F0; color:#464B78; font-size:.82rem; font-weight:800; }
+.stApp [class*="st-key-fly_cal_"][class*="appt_"] button::after { content:"📅"; position:absolute; right:6px; bottom:4px; font-size:.8rem; }
+.stApp [class*="st-key-fly_cal_"][class*="appt_"] button { position:relative; box-shadow:inset 0 0 0 2px #777DA7; }
+
+/* ---- Checklist tab: back to the route, Previous / Next task ---- */
+.st-key-fly_cl_pager { margin-top:18px; padding-top:14px; border-top:1px solid var(--flyover-line); }
+.st-key-fly_cl_pager [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; text-align:right; }
+
+/* ---- Header without Go to: the logo is the way back to the route ---- */
+.st-key-flyover_home_box { position:relative; width:fit-content!important; }
+.st-key-flyover_home { position:absolute; inset:0; }
+.st-key-flyover_home button { width:100%; height:100%; min-height:0; opacity:0; cursor:pointer; }
+.st-key-flyover_home button:focus-visible { opacity:1; background:transparent!important; color:transparent!important;
+  outline:3px solid var(--flyover-ink); outline-offset:2px; }
+.st-key-flyover_footer_links { align-items:center; }
+@media(max-width:640px) {
+  /* Phone: seven narrow cells; keep "Closed" and "8–4:30" on one line each, in smaller type. */
+  .stApp [class*="st-key-fly_cal_"][class*="_20"] button { min-height:44px; padding:3px 2px; border-radius:8px; }
+  .stApp [class*="st-key-fly_cal_"][class*="_20"] button p { font-size:.8rem; text-align:center; }
+  /* Too narrow for "Closed" or "8–4:30": the colour says it, and the day's detail spells it out. */
+  .stApp [class*="st-key-fly_cal_"][class*="_20"] button p em { display:none; }
+  .st-key-fly_cal_grid [data-testid="stHorizontalBlock"] { gap:2px!important; }
+}
+
+/* ---- View Checklist redesign (STU-D08-FE): task header, status bars, steps one at a time,
+   Before you go, the appointment section and the low-poly art. Quiet structure, strong task. ---- */
+.st-key-fly_cl_task { margin-top:26px; }
+.fly-eyebrow { font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--flyover-soft); }
+.stApp h2.fly-cl-heading, .stApp h3.fly-cl-heading { margin:0; padding:0; font-family:var(--fly-display);
+  color:var(--flyover-deep); font-weight:600; letter-spacing:-.02em; line-height:1.1; }
+.stApp h2.fly-cl-heading { font-size:2.6rem; }
+.stApp h3.fly-cl-heading { font-size:2.1rem; }
+.st-key-fly_cl_task > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:first-child {
+  border-bottom:1px solid var(--flyover-line); padding-bottom:10px; margin-bottom:4px; }
+/* One bar per task: the button's words stay for screen readers and the tooltip, drawn at 0. */
+.stApp [class*="st-key-fly_bar_"] button { width:22px; min-width:22px; height:9px; min-height:9px!important;
+  padding:0!important; border-radius:3px; border:0; box-shadow:none; }
+.stApp [class*="st-key-fly_bar_"] button p, .stApp [class*="st-key-fly_bar_"] button [data-testid="stMarkdownContainer"] { font-size:0!important; }
+.stApp [class*="st-key-fly_bar_done"] button, .fly-bar-sw.done { background:#629677; }
+.stApp [class*="st-key-fly_bar_wait"] button, .fly-bar-sw.wait { background:#D9B36E; }
+.stApp [class*="st-key-fly_bar_todo"] button, .fly-bar-sw.todo { background:#DAD5CC; }
+.stApp [class*="st-key-fly_bar_lock"] button, .fly-bar-sw.lock { background:transparent; border:1.5px dashed #B4483C; }
+.stApp [class*="st-key-fly_bar_skip"] button, .fly-bar-sw.skip { background:transparent; border:1.5px solid #C9CCD0; }
+.stApp [class*="st-key-fly_bar_"][class*="_cur_"] button { box-shadow:0 0 0 2px #FBFAF7, 0 0 0 4px var(--flyover-ink); }
+.stApp [class*="st-key-fly_bar_"] button:hover { transform:scaleY(1.4); }
+.st-key-fly_cl_bars_info button { min-height:32px; padding:0 6px; color:var(--flyover-soft); }
+.st-key-fly_cl_bars_info button p { font-size:0; }
+.st-key-fly_cl_bars_info button div[aria-hidden="true"] { display:none; }
+.st-key-fly_cl_bars [data-testid="stCaptionContainer"] { margin-left:8px; font-weight:700; }
+.fly-bar-legend { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; align-items:center; font-size:.88rem; }
+.fly-bar-legend span { display:contents; }
+.fly-bar-sw { width:22px; height:9px; border-radius:3px; display:inline-block; box-sizing:border-box; }
+[class*="st-key-fly_cl_pick"] { max-width:620px; }
+[class*="st-key-fly_cl_pick"] [data-baseweb="select"] > div { font-weight:800; min-height:46px; }
+.fly-cl-note { margin:6px 0 0; padding:10px 14px; border-radius:12px; background:#EEF2EC; color:#2F3A33;
+  font-size:.92rem; line-height:1.5; }
+.fly-cl-note::before { content:"ⓘ "; color:var(--flyover-deep); font-weight:800; }
+
+/* Section headings with their art: art is decoration, small and faded so it never competes. */
+.fly-section-head { display:flex; align-items:flex-end; gap:16px; border-bottom:1px solid var(--flyover-line);
+  padding-bottom:8px; margin-bottom:2px; }
+.fly-section-progress { font-size:.88rem; font-weight:700; color:var(--flyover-soft); margin:0 auto 6px 0; }
+.fly-section-head > div:first-child { flex:none; }
+.fly-art-tower { width:96px; height:auto; margin:-22px 0 -2px auto; opacity:.95; }
+.fly-art-sky { position:relative; width:200px; height:86px; margin:-40px 0 -24px auto; flex:none; }
+.fly-art-plane { position:absolute; left:34px; top:0; width:100px; opacity:.95; animation:fly-bob 5s ease-in-out infinite; }
+.fly-art-cloud-s { position:absolute; left:6px; top:28px; width:50px; opacity:.9; }
+.fly-art-cloud-l { position:absolute; right:0; bottom:0; width:92px; }
+@keyframes fly-bob { 50% { transform:translateY(-4px) rotate(-1deg); } }
+.fly-progress { height:4px; border-radius:2px; background:#E8E4DC; overflow:hidden; margin-bottom:12px; }
+.fly-progress i { display:block; height:100%; background:var(--flyover-sage); transition:width .4s var(--fly-ease); }
+
+/* Steps: one card each; a new one slides in from the left (off with reduced motion). */
+.st-key-fly_cl_steps > [data-testid="stVerticalBlock"] { gap:8px; }
+.stApp [class*="st-key-fly_step_"] { padding:12px 14px; border-radius:14px; animation:fly-step-in .45s var(--fly-ease) both; }
+.stApp [class*="st-key-fly_step_now_"] { background:#FFFFFF; border:1px solid var(--flyover-line); }
+.stApp [class*="st-key-fly_step_done_"] { opacity:.78; }
+@keyframes fly-step-in { from { opacity:0; transform:translateX(-18px); } to { opacity:1; transform:none; } }
+.fly-step-top { display:flex; align-items:center; gap:8px; margin-bottom:2px; }
+.fly-step-num { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  background:#E3ECE4; color:#2F5040; font-weight:800; font-size:.85rem; }
+.stApp [class*="st-key-fly_step_done_"] .fly-step-num { background:var(--flyover-deep); color:#fff; }
+.fly-step-kind { font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--flyover-soft); }
+.st-key-fly_cl_bag { background:#FFFDF9; border:1px solid var(--flyover-line); border-radius:16px; padding:14px 16px; }
+.st-key-fly_cl_bag h4 { padding-top:0; color:var(--flyover-ink); font-size:1rem; }
+
+/* The cloud strip under the page (an iframe with the canvas), then Previous / Next task. */
+.st-key-fly_cl_clouds { margin:6px 0 -8px; }
+.st-key-fly_cl_clouds [data-testid="stIFrame"], .st-key-fly_cl_clouds iframe { width:100%!important; }
+.st-key-fly_cl_clouds iframe { display:block; border:0; }
+.st-key-fly_checklist_end .st-key-fly_cl_pager { margin-top:0; border-top:0; padding-top:4px; }
+@media (max-width: 640px) {
+  .stApp h2.fly-cl-heading { font-size:2rem; } .stApp h3.fly-cl-heading { font-size:1.6rem; }
+  .fly-section-head { flex-wrap:wrap; row-gap:2px; }
+  .fly-section-progress { order:3; flex:1 1 100%; margin:0; }
+  .fly-art-tower { width:64px; margin-top:-10px; } .fly-art-sky { zoom:.6; margin:-20px 0 -10px auto; }
+  .st-key-fly_cl_bars { flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stApp [class*="st-key-fly_step_"], .fly-art-plane { animation:none; }
+}
+
+/* ---- Route: List / Calendar, and the Calendar view of your own dates (STU-D08-FE).
+   Plain white days with small marks, so it never looks like an office's open/closed calendar. ---- */
+.st-key-fly_rc_grid > [data-testid="stVerticalBlock"] { gap:4px; }
+.st-key-fly_rc_grid [data-testid="stHorizontalBlock"] { flex-wrap:nowrap!important; gap:4px!important; }
+.st-key-fly_rc_grid [data-testid="stColumn"] { min-width:0!important; width:auto!important; flex:1 1 0!important; }
+.stApp [class*="st-key-fly_rc_day"] button, .stApp [class*="st-key-fly_rc_sel"] button {
+  min-height:74px; padding:4px 6px; border-radius:10px; background:#FFFFFF; border:1px solid var(--flyover-line);
+  justify-content:flex-start; align-items:flex-start; text-align:left; }
+.stApp [class*="st-key-fly_rc_"][class*="_20"] { width:100%; }
+.stApp [class*="st-key-fly_rc_"][class*="_20"] button p { font-size:.8rem; line-height:1.35; text-align:left; font-weight:800; }
+.stApp [class*="st-key-fly_rc_"][class*="_20"] button span { border-radius:5px; padding:0 3px; }
+.stApp [class*="st-key-fly_rc_sel"] button { outline:2px solid var(--flyover-ink); outline-offset:1px; }
+.stApp [class*="st-key-fly_rc_"][class*="today"] button p:first-child::first-line { text-decoration:underline; }
+.stApp [class*="st-key-fly_rc_"][class*="shut_20"] button { background:#FBEDE8; border-color:#E2A58E; color:#8F3B24; }
+.stApp [class*="st-key-fly_rc_"][class*="duex"] button { background:#FBF5E6; border-color:#E1C98C; color:#6A5A2E; }
+.stApp [class*="st-key-fly_rc_"][class*="appt"] button { background:#EEEFF7; border-color:#B9BCD8; color:#464B78; }
+.fly-cal-legend .sw.rc-appointment { background:#E4E5F0; border:1px solid #B9BCD8; }
+.fly-cal-legend .sw.rc-due { background:#F4EBD3; border:1px solid #E1C98C; }
+.fly-cal-legend .sw.rc-closed { background:#F6E6E0; border:1px solid #E2A58E; }
+.st-key-fly_rc_detail { padding:14px 16px; border-radius:16px; background:#FFFDF9; border:1px solid var(--flyover-line); }
+.fly-rc-item { padding-top:10px; border-top:1px solid var(--flyover-line); }
+.fly-rc-detail { font-size:.88rem; color:var(--flyover-soft); }
+@media (max-width: 640px) {
+  .stApp [class*="st-key-fly_rc_day"] button, .stApp [class*="st-key-fly_rc_sel"] button { min-height:52px; padding:3px; }
+  .stApp [class*="st-key-fly_rc_"][class*="_20"] button p { font-size:.78rem; }
+}
