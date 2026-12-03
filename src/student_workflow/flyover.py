@@ -27,13 +27,13 @@ from .flyover_appointments import (
     visit_hours,
 )
 from .flyover_art import (
-    ASSETS,
     banner,
     clouds_html,
     flight_map,
     flight_scene,
     logo,
     lowpoly_img,
+    stylesheet,
     svg_asset,
 )
 from .flyover_calendar import calendar_file
@@ -446,14 +446,15 @@ def _profile(data: dict, api_url: str) -> None:
         st.html(banner())
         left, _ = st.columns([.95, 1.25], gap='large')
         with left, st.container(key='flyover_profile'):
-            st.html('<span class="fly-chip">Start here</span>')
-            st.subheader('Profile setup')
-            st.caption('Your next chapter starts with a little preparation.')
+            st.html(f'<span class="fly-chip">{esc(t("Edit profile"))}</span>')
+            st.subheader(t('Profile setup'))
+            st.caption(t('Change your answers, then generate a new route. Your current route '
+                       'stays as it is until you do.'))
             try:
                 directory = school_directory(api_url)
             except (requests.RequestException, ValueError):
-                st.error('School search is unavailable. Your current workflow is unchanged.')
-                if st.button('Retry school directory', key='flyover_retry_schools'):
+                st.error(t('School search is unavailable. Your current workflow is unchanged.'))
+                if st.button(t('Retry school directory'), key='flyover_retry_schools'):
                     st.rerun()
                 return
             schools = {school['school_id']: school for school in directory}

@@ -233,9 +233,9 @@ def _own_details_form(api_url: str) -> None:
     try:
         directory = school_directory(api_url)
     except (requests.RequestException, ValueError):
-        st.error('The school list is unavailable right now. Try again in a minute, or try '
-                 'the CRC demo above.')
-        st.button('Retry', key='flyover_signin_retry')
+        st.error(t('The school list is unavailable right now. Try again in a minute, or try '
+                 'the CRC demo above.'))
+        st.button(t('Retry'), key='flyover_signin_retry')
         return
     schools = {s['school_id']: s for s in directory}
     options = list(schools) + [None]
