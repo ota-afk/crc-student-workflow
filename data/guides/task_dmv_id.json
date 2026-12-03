@@ -1,0 +1,74 @@
+{
+  "task_id": "task_dmv_id",
+  "steps": [
+    {
+      "title": "Open DMV's REAL ID checklist",
+      "instructions": "Your first REAL ID needs a visit to a DMV office in person. Before you go, DMV strongly recommends going through its full REAL ID checklist.",
+      "next_step": "Get your identity document ready.",
+      "rule_id": "rule_dmv_real_id_visit"
+    },
+    {
+      "title": "Get your identity document ready",
+      "instructions": "California DMV lists your foreign passport with a valid U.S. visa and your approved I-94 as one identity option. Follow DMV's original or certified-copy instructions. If your current name differs from your identity document, also bring your name-change documents.",
+      "document": {
+        "name": "Unexpired foreign passport with a valid U.S. visa",
+        "meaning": "One of the identity options DMV lists for non-U.S. citizens. It is used together with your approved I-94.",
+        "where_to_get": "Your own passport and visa. DMV's list includes other accepted identity options."
+      },
+      "next_step": "Print your I-94.",
+      "rule_id": "rule_dmv_real_id_identity"
+    },
+    {
+      "title": "Print your I-94",
+      "instructions": "Retrieve your latest electronic I-94 through CBP's official I-94 service and print it if needed.",
+      "document": {
+        "name": "Form I-94",
+        "meaning": "Your record of legal admission to the U.S.",
+        "where_to_get": "CBP's official I-94 service, online."
+      },
+      "next_step": "Gather two residency documents.",
+      "rule_id": "rule_i94_retrieval_guidance"
+    },
+    {
+      "title": "Gather two residency documents",
+      "instructions": "Bring two different printed California address documents, such as a lease signed by both you and your landlord, a utility or mobile phone bill, or a bank record. Check DMV's address and name instructions, including exceptions.",
+      "document": {
+        "name": "California residency documents",
+        "meaning": "Two different printed documents that show your California mailing address. They prove that you live in California.",
+        "where_to_get": "For example your lease, a utility or mobile phone bill, or a bank record. They need not come from different institutions."
+      },
+      "next_step": "Check how DMV's SSN rule applies to you.",
+      "rule_id": "rule_california_real_id_residency"
+    },
+    {
+      "title": "Check how DMV's SSN rule applies to you",
+      "instructions": "If you already have a Social Security number (SSN), provide it to DMV. DMV describes an exemption for legally present applicants who are ineligible for an SSN; a pending SSN application alone does not make you ineligible. Ask DMV how its SSN requirement applies to your REAL ID application.",
+      "next_step": "Start your application.",
+      "rule_id": "rule_dmv_id_ssn_guidance"
+    },
+    {
+      "title": "Start your application",
+      "instructions": "DMV provides an online driver's license and ID card application. A paper version of the application is also available at field offices.",
+      "next_step": "Choose a DMV office.",
+      "rule_id": "rule_dmv_id_paper_application"
+    },
+    {
+      "title": "Choose a DMV office",
+      "instructions": "Use the DMV office finder to find a field office by ZIP code or city, and check that office's calendar for your visit date.",
+      "next_step": "Book your visit.",
+      "rule_id": "rule_dmv_office_finder"
+    },
+    {
+      "title": "Book your visit",
+      "instructions": "Open DMV appointments and choose First-time REAL ID Application.",
+      "next_step": "Bring the ID card fee to your visit.",
+      "rule_id": "rule_dmv_real_id_booking"
+    },
+    {
+      "title": "Pay the ID card fee",
+      "instructions": "The fee for a regular original ID card is $40. Reduced-fee and no-fee categories have separate eligibility rules.",
+      "next_step": "After your visit, mark this task done in Flyover.",
+      "rule_id": "rule_dmv_id_fee"
+    }
+  ]
+}

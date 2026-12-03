@@ -72,6 +72,8 @@ def sample_rules(monkeypatch, tmp_path):
     path = tmp_path / 'rules.json'
     path.write_text(json.dumps(rules), encoding='utf-8')
     monkeypatch.setenv('RULES_PATH', str(path))
+    # The real guides cite the real tasks, so made-up rules come with no guides (empty folder).
+    monkeypatch.setenv('GUIDES_PATH', str(tmp_path / 'guides'))
 
 
 def body(completed=None, awaiting=None, **changes):

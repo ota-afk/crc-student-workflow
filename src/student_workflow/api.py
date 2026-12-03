@@ -50,7 +50,7 @@ from .contract import (
 )
 from .engine import RulesError, resolve
 from .handoff_ai import HandoffContent, draft_handoff
-from .rules import RulesFile, load_rules
+from .rules import RuleGuide, RulesFile, load_guides, load_rules
 from .schools import School, search_schools
 
 logger = logging.getLogger(__name__)
@@ -333,14 +333,26 @@ def _rules() -> RulesFile:
         ) from error
 
 
+def _guides(rules: RulesFile) -> dict[str, RuleGuide]:
+    try:
+        return load_guides(rules)
+    except (OSError, ValueError) as error:
+        # A broken guide file is our data problem, like a broken rules file: 503, logged.
+        logger.exception('task guides could not be loaded')
+        raise HTTPException(
+            status_code=503, detail='Workflow is temporarily unavailable'
+        ) from error
+
+
 def _workflow(
     profile: StudentProfile, as_of: date, *, from_client: bool = True,
     rules: RulesFile | None = None,
 ) -> Workflow:
     if rules is None:
         rules = _rules()  # read fresh: the workflow fetch is never cached (plan's ground rule)
+    guides = _guides(rules)  # outside the try below, where a ValueError would become a 422
     try:
-        return resolve(rules, profile, as_of)
+        return resolve(rules, profile, as_of, guides)
     except ValidationError as error:
         # The engine built an invalid Task or Workflow: a bug in our code. Checked before
         # ValueError, because pydantic's ValidationError is a kind of ValueError.

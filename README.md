@@ -242,6 +242,7 @@ preparation and the missing live backend dependencies.
 | `RATE_LIMIT` | `60/minute` | One allowance shared by all endpoints except `/health`: requests with the right `API_KEY` share one, every other address has its own. Over it returns `429`. An invalid value stops the API at startup. |
 | `MOCK_PATH` | `data/mock/workflow.mock.json` | Path to a different mock file. |
 | `RULES_PATH` | `data/rules/rules.json` | Path to a different rules file for the resolver. |
+| `GUIDES_PATH` | `data/guides` | Folder of task guides (`<task_id>.json`). |
 | `KNOWLEDGE_PATH` | `data/knowledge` | Folder of cleaned source pages (W2). |
 | `SCHOOLS_PATH` | `data/schools/sevp_schools_ca.csv` | Path to ENG's sourced California F-1 school directory. |
 | `API_URL` | `http://localhost:8000` | Where the dashboard and the check script find the API. |
@@ -342,6 +343,7 @@ src/student_workflow/         config.py, contract.py (Pydantic models), api.py (
                               schools.py (sourced school search)
 data/mock/workflow.mock.json  sample workflow (is_mock: true)
 data/rules/rules.json         tasks and rules (written by ENG, checked by tests)
+data/guides/                  step-by-step guide per task, each step citing a rule (W3)
 data/knowledge/               cleaned official pages, one Markdown file each, unverified until reviewed
 data/schools/                 ENG's scoped California F-1 school directory
 docs/                         contract.md, deploy.md, release-checklist.md, sources.md,

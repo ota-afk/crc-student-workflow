@@ -134,6 +134,32 @@ class RegistrationWindow(BaseModel):
     verification_status: Literal['verified', 'needs_verification']
 
 
+class GuideDocument(BaseModel):
+    name: str
+    meaning: str
+    where_to_get: str
+
+
+class GuideStep(BaseModel):
+    """One guide step, with its source copied from the rule it cites (W3)."""
+
+    title: str
+    instructions: str
+    # None = this step names no document.
+    document: GuideDocument | None = None
+    next_step: str
+    rule_id: str
+    # None = the rule has no URL or check date recorded yet; it is then needs_verification.
+    source_url: str | None = None
+    last_checked: date | None = None
+    # Copied from the rule, so an unverified step stays labelled "Not verified".
+    verification_status: Literal['verified', 'needs_verification']
+
+
+class Guide(BaseModel):
+    steps: list[GuideStep]
+
+
 class TaskStep(BaseModel):
     """One small step of a task: what to prepare, book or do, with the rule it comes from."""
 
@@ -162,6 +188,8 @@ class Task(BaseModel):
     # None = no deadline applies (or the task is completed).
     due: TaskDue | None = None
     registration_window: RegistrationWindow | None = None
+    # None = no guide written for this task yet, or not one for this student's school.
+    guide: Guide | None = None
     # The task's small steps, in order; [] = none on file for this student's school.
     steps: list[TaskStep] = []
     # True = the student left this step out (profile.skipped_tasks). Its status is still
