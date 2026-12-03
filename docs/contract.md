@@ -115,6 +115,7 @@ list of allowed values.
 | `title` | string | Required |
 | `status` | string: `Blocked`, `Ready`, `In Progress`, or `Completed` | Required |
 | `priority` | string: `Required`, `Recommended`, or `Optional` | Required |
+| `category` | string: `school`, `immigration`, `dmv`, `bank`, or `ssn_work`; or null | `null` |
 | `prerequisites` | array of strings (task IDs) | `[]` |
 | `missing_prerequisites` | array of strings (task IDs) | `[]` |
 | `next_action` | NextAction object or null | `null` |
@@ -650,6 +651,78 @@ The August mock explicitly selects Fall 2026. A calculated deadline carries its 
 verification status. `past_due` is `as_of > due_on`. Reminder emails include a known date.
 A deadline never changes the task status.
 
+## Profile questions that choose steps (local: hayley/profile-improvements)
+
+`StudentProfile` and `AssistantProfile` accept four more optional answers. Null means "not
+answered", and an unanswered profile gets exactly the workflow it got before.
+
+| Field | Values | What it changes |
+| --- | --- | --- |
+| `program_start_date` | date or null | Check-in deadline (from the Form I-20's program start date) |
+| `student_type` | `new`, `transfer` or null (null counts as `new`) | Which check-in deadline applies |
+| `has_campus_job` | true, false or null | With `has_ssn: false`, adds `task_ssn_application` |
+| `dmv_goal` | `id_card`, `driver_license` or null | Which DMV steps appear |
+
+A rules-file task may carry `applies_if`, which keeps the task only when every field it names
+matches the profile. Each field lists the answers that show the task; `null` in a list stands
+for "not answered", so a task everyone saw before keeps showing until the student says otherwise.
+`applies_if` accepts only the fields above and `has_ssn`; anything else fails validation.
+
+```json
+"applies_if": {"has_ssn": [false], "has_campus_job": [true]}
+"applies_if": {"dmv_goal": [null, "id_card"]}
+```
+
+A deadline may count from `program_start_date` instead of `enrollment_date`. It then takes
+`days_after` and an optional `student_type`, and no `cutoff`, `due_if_by_cutoff` or `term`:
+
+```json
+"deadline": {"from": "program_start_date", "student_type": "transfer", "days_after": 15}
+```
+
+Only the deadline rule for the student's type stays in the task's sources. With no program
+start date, `due` has `needs: "program_start_date"` and no date. New rules in this change
+(ICE, SSA, DHS and DMV sources, checked 2026-12-01) are all `needs_verification`.
+
+## Skipped steps (local: hayley/profile-improvements)
+
+`StudentProfile` and `AssistantProfile` accept `skipped_tasks` (a list of task ids, default
+`[]`): Recommended or Optional steps the student chose to leave out. Each task in the response
+has `skipped` (true or false). A skipped task keeps its computed status, so adding it back
+shows the right one; Flyover leaves skipped tasks out of progress and of "the step to do now".
+
+`POST /workflow` refuses (422) a profile that skips a Required task, lists a task as both
+skipped and completed (or awaiting a reply), repeats or names an unknown task, or skips a step
+that an unskipped, unfinished task still needs. A new profile from Profile setup starts with
+no skipped steps.
+
+## Task steps (local: hayley/profile-improvements)
+
+A rules-file task may list `steps`: `[{id, kind, text, rule_id}]`, where `kind` is `prepare`,
+`book` or `do` and `rule_id` names the rule the step comes from. Step ids are unique within a
+task; an unknown rule or a repeated id fails validation. Steps are scoped like visit-details
+facts: a school's own step reaches only that school's students, a `_generic` step only while
+the task uses the generic rules, and federal or California steps reach everyone.
+
+Each task in the response has `steps: [{id, kind, text, rule_id, verification_status}]`, and
+the rules the steps cite are included in `sources`. Ticks and the student's appointment date
+are kept in the browser session only; the API stores nothing.
+
+## Talk to the office: `POST /handoff` (local: hayley/profile-improvements)
+
+Request: `{task_id, as_of, student_profile (AssistantProfile), office, message, presets,
+answers}`. `office` is the office's name (1–80 characters); `message` is the student's text in
+any language (up to 1,000); `presets` are up to 6 suggested questions they picked; `answers`
+are up to 4 `{question, answer}` pairs from earlier follow-up questions. Unknown task: 404.
+
+Response: `{status, mode, message, follow_up, language, topic_en, points_en, points_back,
+dso}`. `status` is `ask` (show `follow_up`, in the student's language), `ready` (English
+`points_en` about `topic_en`, with `points_back` translated back), `rephrase` (remove names or
+numbers; `message` says so) or `error`. `mode` is `ai` or `demo` (no model configured).
+`dso: true` means the question was high-risk and was not sent to the model. The client builds
+the phone, in-person and email text around the points (handoff_ai.spoken_script and
+email_parts). Policy: docs/ai-data-policy.md, "Talk to the office".
+
 ## Registration priority periods
 
 Profiles accept optional `enrollment_priority`. The supported values are `0`, `0.5`,
@@ -737,12 +810,13 @@ task may name its offices (`"offices": ["crc_admissions_records"]`). An office:
 | `valid_from`, `valid_to` | The dates the source gives for these hours; both null = undated (current hours). |
 | `period_note` | In words, which period the hours are for. |
 | `weekly_hours` | `[{day, open, close, mode, appointment}]`; null = the source publishes no hours. `open` < `close`; `mode` is `in_person`, `phone` or `virtual`; `appointment` is `required`, `walk_in`, `either` or `unknown` (unknown unless the source says). |
-| `closures` | `[{date, note}]` from the source. |
+| `closures` | `[{date, note, source_url}]`. `source_url` names the page that lists the closure (an academic calendar, DMV's holiday list); null = the office's own `source_url`. |
 | `source_url`, `evidence`, `retrieved_on` | Where the hours come from, the source's exact words, and when they were read. |
 | `verification_status`, `checked_by`, `second_checker`, `second_check_date` | As for rules; `verified` requires a second checker. |
 | `notes` | Anything the checker needs to know. |
 
-The response gives each task `offices: [TaskOffice]` with the same facts (no checker names) plus
+The response gives each task `offices: [TaskOffice]` with the same facts (no checker names,
+`valid_from` and `valid_to` included, so a client can tell which days the hours cover) plus
 `in_effect`: `true` when the source's dates cover the workflow's `as_of`, `false` when they
 don't, `null` when the source gave no dates. `[]` means no office was researched for the task,
 not "no office needed". Times serialize as `HH:MM:SS`.
@@ -768,6 +842,7 @@ The file has two lists: `tasks` and `rules`.
 | `id` | string, unique | Required |
 | `title` | string | Required |
 | `priority` | string: `Required`, `Recommended`, or `Optional` | Required |
+| `category` | string: `school`, `immigration`, `dmv`, `bank`, or `ssn_work`; or null (no label) | `null` |
 | `prerequisites` | array of task IDs from this file | `[]` |
 | `rule_ids` | array of rule IDs from this file, at least one | Required |
 | `before_you_go` | object or null (in review, STU-D05-BE-before-you-go) | `null` |
@@ -982,6 +1057,25 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-02, hayley/profile-improvements (local): task `category` in the rules file and the
+  response, for the route's labels. Additive; `null` = no label.
+
+- 2026-12-02, hayley/profile-improvements (local): `POST /handoff` (Talk to the office). New
+  route; the template handoff page it replaces had no API.
+
+- 2026-12-02, hayley/profile-improvements (local): rules-file task `steps` and `steps` on each
+  task in the response. Additive.
+
+- 2026-12-02, hayley/profile-improvements (local): office `closures` may carry `source_url`;
+  `TaskOffice` now includes `valid_from` and `valid_to`. Additive.
+
+- 2026-12-01, hayley/profile-improvements (local): `skipped_tasks` on the profiles and
+  `skipped` on each task. Additive.
+
+- 2026-12-01, hayley/profile-improvements (local): profile fields `program_start_date`,
+  `student_type`, `has_campus_job`, `dmv_goal`; rules-file `applies_if` on tasks; deadlines
+  from `program_start_date`; tasks `task_ssn_application` and `task_dmv_driver_license`.
 
 - 2026-11-17, STU-D07-due-dates: optional `enrollment_date` on the profiles, rule `deadline`,
   and `due` on each task (date, verification, past due, or which date is needed). Additive.

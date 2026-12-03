@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import open_checklist
+from test_flyover_app import choose, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -35,10 +35,24 @@ def first_screen() -> AppTest:
 
 
 def sign_in(app: AppTest, email='student@example.com', ssn='Yes',
-            arrival=date(2026, 8, 11)) -> AppTest:
+            arrival=date(2026, 8, 11), school=None, term=None, priority=None,
+            enrolled=None) -> AppTest:
+    """Step 1 (shared questions), "Next", then step 2 (the school's enrollment questions)."""
     app.text_input(key='flyover_signin_email').input(email)
+    if school is not None:
+        app.selectbox(key='flyover_signin_school').select(school)
     app.date_input(key='flyover_signin_arrival').set_value(arrival)
     app.radio(key='flyover_signin_ssn').set_value(ssn)
+    next(b for b in app.button if b.label == 'Next').click().run()
+    assert not app.exception
+    if 'flyover_signin_draft' not in app.session_state:
+        return app  # step 1 refused the answers; the error is on screen
+    if term is not None:
+        app.selectbox(key='flyover_signin_term').select(term)
+    if priority is not None:
+        app.selectbox(key='flyover_signin_priority').select(priority)
+    if enrolled is not None:
+        app.date_input(key='flyover_signin_enrollment').set_value(enrolled)
     next(b for b in app.button if b.label == 'Start with my details').click().run()
     assert not app.exception
     return app
@@ -69,10 +83,7 @@ def test_own_details_keep_the_email_in_the_session(live):
 
 def test_own_details_are_worked_out_on_the_scenario_date(live):
     # The reproduction: August inputs used November 17 as as_of and showed "Past due".
-    app = first_screen()
-    app.selectbox(key='flyover_signin_term').select('fall_2026')
-    app.date_input(key='flyover_signin_enrollment').set_value(date(2026, 8, 13))
-    app = sign_in(app)
+    app = sign_in(first_screen(), term='fall_2026', enrolled=date(2026, 8, 13))
     assert app.session_state['flyover_data']['as_of'] == '2026-08-14'
     assert live.posts()[-1][1]['as_of'] == '2026-08-14'  # sent explicitly, not the API default
     app = open_checklist(app, 'task_crc_fee_payment')
@@ -87,7 +98,7 @@ def test_sign_in_answers_carry_into_the_workflow(live):
     assert (profile['school_id'], profile['arrival_date'], profile['has_ssn']) == (
         'crc', '2026-08-20', True)
     assert profile['completed_tasks'] == []
-    assert 'Profile setup' in values(app.subheader)  # straight into page 1, pre-filled
+    assert 'Your route' in values(app.subheader)  # straight to the route; profile in the bar
 
 
 def test_the_email_is_never_sent_to_the_api(live):
@@ -114,10 +125,7 @@ def test_masked_email_hides_the_name_part():
 
 
 def test_an_enrollment_date_at_sign_in_shows_the_tuition_deadline(live):
-    app = first_screen()
-    app.selectbox(key='flyover_signin_term').select('fall_2026')
-    app.date_input(key='flyover_signin_enrollment').set_value(date(2026, 7, 1))
-    app = sign_in(app)
+    app = sign_in(first_screen(), term='fall_2026', enrolled=date(2026, 7, 1))
     assert app.session_state['flyover_data']['student_profile']['enrollment_date'] == '2026-07-01'
     app = open_checklist(app, 'task_crc_fee_payment')
     # Enrolled before the July 24 cutoff: due August 7, 2026 (the verified CRC rule).
@@ -131,16 +139,15 @@ def test_without_an_enrollment_date_flyover_asks_for_it(live):
 
 
 def test_spring_term_and_due_date_survive_sign_in_and_profile_edits(live):
-    app = first_screen()
-    app.selectbox(key='flyover_signin_term').select('spring_2027')
-    app.selectbox(key='flyover_signin_priority').select('2')
-    app.date_input(key='flyover_signin_enrollment').set_value(date(2026, 12, 1))
-    app = sign_in(app)
+    app = sign_in(first_screen(), term='spring_2027', priority='2',
+                  enrolled=date(2026, 12, 1))
     profile = app.session_state['flyover_data']['student_profile']
     assert profile['enrollment_term'] == 'spring_2027'
     assert profile['enrollment_priority'] == '2'
-    assert app.selectbox(key='flyover_priority').value == '2'
+    choose(app, 'task_crc_fee_payment')  # the registration dates show on the fee step
     assert any('Dec 14, 2026 to Dec 16, 2026' in value for value in values(app.info))
+    profile_step_two(app)  # Profile setup's own enrollment step, pre-filled from sign-in
+    assert app.selectbox(key='flyover_priority').value == '2'
     assert app.selectbox(key='flyover_term').value == 'spring_2027'
     app = open_checklist(app, 'task_crc_fee_payment')
     assert any('Jan 8, 2027' in value and 'Not verified' not in value
@@ -148,12 +155,46 @@ def test_spring_term_and_due_date_survive_sign_in_and_profile_edits(live):
 
 
 def test_fall_priority_uses_the_archive_and_preserves_actual_fee_date(live):
-    app = first_screen()
-    app.selectbox(key='flyover_signin_term').select('fall_2026')
-    app.selectbox(key='flyover_signin_priority').select('1.4')
-    app.date_input(key='flyover_signin_enrollment').set_value(date(2026, 8, 13))
-    app = sign_in(app)
+    app = sign_in(first_screen(), term='fall_2026', priority='1.4',
+                  enrolled=date(2026, 8, 13))
+    choose(app, 'task_crc_fee_payment')
     assert any('Apr 20, 2026 to May 01, 2026' in value for value in values(app.info))
     assert any('archived May 17, 2026' in value for value in values(app.caption))
     app = open_checklist(app, 'task_crc_fee_payment')
     assert any(value.startswith('Due today') for value in values(app.success))
+
+
+def test_step_one_asks_only_the_questions_every_school_shares(live):
+    app = first_screen()
+    keys = {w.key for w in [*app.selectbox, *app.date_input, *app.radio]}
+    assert {'flyover_signin_school', 'flyover_signin_arrival', 'flyover_signin_ssn'} <= keys
+    assert 'flyover_signin_visa' not in keys  # F-1 only: a line of text, not a one-choice list
+    assert any('supports F-1 students' in v for v in values(app.caption))
+    assert not keys & {'flyover_signin_term', 'flyover_signin_priority',
+                       'flyover_signin_enrollment'}
+
+
+def test_another_school_gets_no_crc_enrollment_choices(live):
+    app = first_screen()
+    app.text_input(key='flyover_signin_email').input('student@example.com')
+    app.selectbox(key='flyover_signin_school').select('allan_hancock_college')
+    next(b for b in app.button if b.label == 'Next').click().run()
+    assert not app.exception
+    assert not [w for w in app.selectbox if w.key in ('flyover_signin_term',
+                                                       'flyover_signin_priority')]
+    assert any('Allan Hancock College' in v and 'enrollment terms' in v for v in values(app.info))
+    next(b for b in app.button if b.label == 'Start with my details').click().run()
+    profile = app.session_state['flyover_data']['student_profile']
+    assert profile['school_id'] == 'allan_hancock_college'
+    assert (profile['enrollment_term'], profile['enrollment_priority']) == (None, None)
+
+
+def test_back_keeps_the_step_one_answers(live):
+    app = first_screen()
+    app.text_input(key='flyover_signin_email').input('student@example.com')
+    app.date_input(key='flyover_signin_arrival').set_value(date(2026, 8, 20))
+    next(b for b in app.button if b.label == 'Next').click().run()
+    next(b for b in app.button if b.label == 'Back').click().run()
+    assert not app.exception
+    assert app.text_input(key='flyover_signin_email').value == 'student@example.com'
+    assert app.date_input(key='flyover_signin_arrival').value == date(2026, 8, 20)

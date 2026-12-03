@@ -10,7 +10,12 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import go_to, open_checklist, signed_in_app
+from test_flyover_app import (
+    go_to,
+    open_checklist,
+    route,
+    signed_in_app,
+)
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -70,8 +75,8 @@ def test_airshow_answer_follows_resolve_and_mark_done(live):
     app = open_checklist(signed_in_app(APP), DMV)
     assert 'Task status: Blocked.' in ask(app, 'Why is my ID blocked?')
     app.button(key='flyover_resolve:' + DMV).click().run()
-    app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
-    app.button(key='flyover_detail_complete').click().run()
+    open_checklist(app, RESIDENCY)
+    app.button(key='flyover_checklist_status:done').click().run()
     assert status_of(app, DMV) == 'Ready'
     app = open_checklist(app, DMV)
     # The same kind of question now gets the new status, not the old one.
@@ -110,7 +115,7 @@ def confetti_shown(app: AppTest) -> bool:
 
 def test_checklist_completion_celebrates_once_like_the_status_selector(live):
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not app.exception
     assert status_of(app, RESIDENCY) == 'Completed'  # the API's answer, not the click
     assert app.session_state['flyover_page'] in ('workflow', 'checklist')
@@ -130,7 +135,7 @@ def test_failed_checklist_completion_does_not_celebrate(live, monkeypatch):
         return real_post(url, **kwargs)
 
     monkeypatch.setattr(requests, 'post', refuse)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not app.exception
     assert status_of(app, RESIDENCY) != 'Completed'
     assert not confetti_shown(app)
@@ -141,7 +146,7 @@ def test_reduce_motion_completion_shows_the_message_without_confetti(live):
     app = signed_in_app(APP)
     app.session_state['flyover_reduce_motion'] = True
     app = open_checklist(app, RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not confetti_shown(app)
     assert any('completed. Next:' in v for v in values(app.success))
 
@@ -174,23 +179,6 @@ def test_dropdown_sends_readiness_and_the_chosen_task_on_page_two(live):
     body, = chat_bodies(live)
     assert (body['page_context'], body['task_id']) == ('readiness', DMV)
     assert answer.startswith('What this step needs before you go. Task status: Blocked.')
-
-
-def test_clearing_the_chat_keeps_the_handoff(live):
-    app = go_to(open_checklist(signed_in_app(APP), DMV), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    ask(app, 'What next?')
-    app.button(key='flyover_chat_clear').click().run()
-    assert 'flyover_popup_history' not in app.session_state
-    assert app.session_state['flyover_handoff']['title'] == 'Handoff for your DMV clerk'
-
-
-def test_generating_a_handoff_sends_nothing_to_the_assistant(live):
-    app = go_to(open_checklist(signed_in_app(APP), DMV), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert chat_bodies(live) == []
 
 
 def test_answer_is_marked_earlier_after_progress_changes(live):
@@ -251,36 +239,30 @@ def test_a_new_visitor_starts_with_no_completed_tasks(live):
     assert data['student_profile']['completed_tasks'] == []
     assert not [t for t in data['workflow'] if t['status'] == 'Completed']
     assert data['as_of'] == '2026-08-14'  # the demo's date, not today
-    assert any(v.startswith('0 of 8 steps completed') for v in values(app.caption))
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    assert '0 of 8 steps complete · 8 still ahead' in page
     # Statuses still come from the API: the REAL ID task is blocked by residency.
     assert status_of(app, DMV) == 'Blocked'
 
 
-def card_titles(app: AppTest) -> list[str]:
-    """Titles in the Now and Up next cards, in page order."""
-    import html
-    import re
-    page = ' '.join(str(e.value) for e in app.get('html'))
-    # The card HTML-escapes titles (an apostrophe becomes &#x27;), so undo that to compare.
-    return [html.unescape(t) for t in re.findall(r'class="fly-card-title">([^<]*)<', page)]
-
-
-def test_take_off_shows_one_now_card_then_up_next_required_first(live):
+def test_the_route_lists_ready_steps_then_locked_ones_each_in_queue_order(live):
     from student_workflow.flyover_state import task_queue
-    app = signed_in_app(APP)  # Before you take off shares the workflow's page
+    app = signed_in_app(APP)
     queue = task_queue(app.session_state['flyover_data']['workflow'])
     assert queue[0]['priority'] == 'Required'  # ENG's rules have Required tasks
-    assert card_titles(app) == [queue[0]['title'], queue[1]['title']]
+    ready = [t['id'] for t in queue if t['status'] == 'Ready']
+    locked = [t['id'] for t in queue if t['status'] == 'Blocked']
+    assert route(app) == ready + locked  # nothing completed or waiting yet
 
 
-def test_page_one_and_the_now_card_focus_the_same_step(live):
+def test_the_first_stop_is_open_and_opens_its_checklist(live):
     from student_workflow.flyover_state import task_queue
     app = signed_in_app(APP)
     first = task_queue(app.session_state['flyover_data']['workflow'])[0]
     assert app.session_state['flyover_detail'] == first['id']
-    app.button(key='fly_focus_open').click().run()
+    app.button(key='flyover_checklist').click().run()
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == first['id']
+    assert app.session_state['flyover_detail'] == first['id']
 
 
 def test_residency_is_queued_before_the_real_id_task_that_needs_it(live):
@@ -297,7 +279,7 @@ def page_html(app: AppTest) -> str:
 def test_completion_shows_the_boarding_board_once(live):
     from student_workflow.flyover_state import active_task
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     upcoming = active_task(app.session_state['flyover_data']['workflow'])
     html = page_html(app)
     assert 'class="fly-board" role="status"' in html
@@ -323,7 +305,7 @@ def test_no_board_or_flip_without_a_confirmed_completion(live, monkeypatch):
         return real_post(url, **kwargs)
 
     monkeypatch.setattr(requests, 'post', refuse)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert 'class="fly-board"' not in page_html(app)
 
 
@@ -331,7 +313,7 @@ def test_step_number_counts_progress_not_file_position(live):
     app = signed_in_app(APP)
     assert 'Step 01 of 08 · Now boarding' in page_html(app)
     app = open_checklist(app, RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     go_to(app, 'workflow')
     app.button(key='flyover_take_next').click().run()  # take the offered next step
     assert 'Step 02 of 08 · Now boarding' in page_html(app)
@@ -345,89 +327,19 @@ def test_last_task_board_says_arrived():
     assert '<div aria-hidden="true">' in html  # the flipping letters aren't read out
 
 
-def add_free_time(app: AppTest, day: str, start: tuple, end: tuple) -> AppTest:
-    from datetime import time
-    app.selectbox(key='fly_avail_day').select(day)
-    app.time_input(key='fly_avail_start').set_value(time(*start))
-    app.time_input(key='fly_avail_end').set_value(time(*end))
-    next(b for b in app.button if b.label == 'Add free time').click().run()
-    return app
-
-
-def notice_shown(app: AppTest) -> bool:
-    return any(v.startswith('**Appointment information for your next step:**')
-               for v in values(app.markdown))
-
-
-def test_appointment_notice_shows_sourced_text_for_the_next_step(live):
+def test_the_route_has_no_appointment_notice(live):
+    # Appointment details live in each step's checklist; the route doesn't repeat them.
     app = signed_in_app(APP)
-    # School check-in is first (Required) and has CRC's appointment guidance.
-    assert notice_shown(app)
-    assert any('schedule an in-person or phone appointment' in v for v in values(app.markdown))
-    assert not any('Not verified' in v for v in values(app.caption))
-    assert not any('required' in v.lower() and 'appointment' in v.lower()
-                   for v in values(app.markdown))  # never claims an appointment is required
-
-
-def test_free_times_never_match_hours_that_are_not_confirmed(live):
-    app = add_free_time(signed_in_app(APP), 'Monday', (7, 0), (9, 30))
-    captions = values(app.caption)
-    assert 'Your free times: Monday 7:00 AM–9:30 AM.' in captions
-    # Admissions & Records' front-desk hours are not advisor availability (and not verified).
-    assert any(c.startswith("CRC Admissions and Records Office: Hours for this date aren't "
-                            'confirmed.') and 'International Student Advisor' in c
-               for c in captions)
-    # The International Students Office publishes none, and the notice says so.
-    assert any(c.startswith("CRC International Students Office: Hours for this date aren't "
-                            'confirmed.') for c in captions)
-    assert not any('overlap' in c for c in captions)
-    # Each office's own page is offered instead.
-    assert ('<a class="fly-office-src" href="https://crc.losrios.edu/student-resources/'
-            'support-services/international-students-office" target="_blank" rel="noopener '
-            'noreferrer">View CRC International Students Office hours source</a>'
-            ) in page_html(app)
-
-
-def test_a_backwards_free_time_is_refused(live):
-    app = add_free_time(signed_in_app(APP),
-                        'Monday', (14, 0), (9, 0))
-    assert any('start before it ends' in v for v in values(app.error))
-    assert app.session_state['flyover_preferences']['availability'] == []
-
-
-def test_dismissed_notice_stays_dismissed_on_rerun(live):
-    app = signed_in_app(APP)
-    app.button(key='fly_appt_dismiss').click().run()
-    assert not notice_shown(app)
-    app.run()
-    assert not notice_shown(app)
-
-
-def test_free_times_are_never_sent_to_the_api(live):
-    app = add_free_time(signed_in_app(APP),
-                        'Wednesday', (13, 0), (15, 0))
-    ask(app, 'What next?')
-    app = open_checklist(app, DMV)
-    app.button(key='flyover_resolve:' + DMV).click().run()
-    sent = str([body for _, body in live.posts()])
-    assert 'Wednesday' not in sent and 'availability' not in sent
-
-
-def test_generating_a_new_profile_clears_free_times(live):
-    app = add_free_time(signed_in_app(APP),
-                        'Monday', (9, 0), (12, 0))
-    assert app.session_state['flyover_preferences']['availability']
-    next(b for b in app.button if b.label == 'Generate workflow').click().run()
-    assert not app.exception
-    assert 'flyover_preferences' not in app.session_state or not app.session_state[
-        'flyover_preferences'].get('availability')
+    assert not any(v.startswith('**Appointment information for your next step:**')
+                   for v in values(app.markdown))
+    assert not any(b.key == 'fly_appt_dismiss' for b in app.button)
 
 
 def test_a_task_with_no_visit_details_says_so_once(live):
     app = open_checklist(signed_in_app(APP),
                          'task_crc_fee_payment')
-    notes = [v for v in values(app.get('html')) if 'Not on file yet' in str(v)]
-    assert len(notes) == 1 and 'Hours, Fees, Appointments, Phone' in str(notes[0])
+    notes = [v for v in values(app.caption) if v.startswith('Not listed yet')]
+    assert notes == ['Not listed yet: How to book, Phone, Fees, Hours. Ask the office.']
     assert not any(v.startswith('Hours: Not verified') for v in values(app.markdown))
 
 
@@ -469,7 +381,7 @@ def test_airshow_picks_its_line_from_the_api_answer(entry, kind):
 
 
 def open_profile(app: AppTest) -> AppTest:
-    return app.button(key='flyover_open_profile').click().run()
+    return go_to(app, 'profile')
 
 
 def test_profile_dashboard_shows_this_sessions_answers(live):
@@ -484,46 +396,34 @@ def test_profile_dashboard_shows_this_sessions_answers(live):
 
 def test_profile_progress_counts_follow_the_api(live):
     app = open_checklist(signed_in_app(APP), RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()  # stays on the checklist
+    app.button(key='flyover_checklist_status:done').click().run()  # stays on the checklist
     app = open_profile(go_to(app, 'workflow'))
     metrics = {m.label: m.value for m in app.metric}
-    assert metrics['Completed'] == '1'
+    assert metrics['Done'] == '1'  # the student's words for Completed
     assert sum(int(v) for v in metrics.values()) == 8
 
 
-def test_email_joins_the_handoff_only_when_switched_on(live):
-    app = go_to(open_checklist(signed_in_app(APP), DMV), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert 'student@example.com' not in str(app.session_state['flyover_handoff'])
-    app = go_to(app, 'profile')
-    app.toggle(key='flyover_handoff_email_widget').set_value(True).run()
-    app = go_to(app, 'handoff')
-    assert 'flyover_handoff' not in app.session_state  # the old handoff no longer matches
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    who = dict(app.session_state['flyover_handoff']['sections'])['Who I am'][0]
-    assert who.endswith('Contact: student@example.com')
-    assert 'student@example.com' not in str(live.calls)  # still never sent to the API
-
-
-def test_checklist_lists_the_tasks_offices_with_their_hours(live):
+def test_checklist_has_a_calendar_for_each_of_the_tasks_offices(live):
     app = open_checklist(signed_in_app(APP), DMV)
     shown = values(app.markdown)
-    assert '#### Office hours' in shown
+    assert '#### Office calendar' in shown
     assert any(v.startswith('**California DMV, Sacramento South**') and 'fly-source-tag' in v
                for v in shown)
-    assert 'California DMV, Sacramento South' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert 'California DMV, Sacramento (Broadway)' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert ('Mon–Tue 8:00 AM–5:00 PM · Wed 9:00 AM–5:00 PM · Thu–Fri 8:00 AM–5:00 PM '
-            '(Pacific time)') in shown
+    picker = next(g for g in app.get('button_group') if g.key.startswith('fly_cal_office'))
+    assert picker.options and len(picker.options) == 2
+    # DMV's holiday list closes every office on Labor Day.
+    app.button(key='fly_cal_next').click().run()
+    app.button(key='fly_cal_pick:2026-09-07').click().run()
+    shown = values(app.markdown)
+    assert any(v.startswith('Labor Day (DMV holidays') and 'portal/holidays/' in v for v in shown)
 
 
 def test_phone_links_to_its_exact_official_source_without_a_separate_panel(live):
     app = open_checklist(signed_in_app(APP), 'task_school_checkin')
     shown = values(app.markdown)
     phone = next(value for value in shown if value.startswith('**Phone:**'))
-    assert '(916) 691-7411' in phone
+    assert '[(916) 691-7411](tel:' in phone  # the number is the call link, shown once
+    assert not [b for b in app.get('link_button') if b.label.startswith('Call to schedule')]
     assert 'fly-source-tag' in phone and 'Source ↗</a>' in phone
     task = next(t for t in app.session_state['flyover_data']['workflow']
                 if t['id'] == 'task_school_checkin')
@@ -556,16 +456,15 @@ def test_source_links_match_the_field_and_text_and_reject_unsafe_urls():
 
 
 
-def test_an_office_without_hours_says_so_and_links_its_page(live):
+def test_an_office_without_hours_gets_no_calendar_and_says_why(live):
     app = open_checklist(signed_in_app(APP), 'task_school_checkin')
-    assert '**No hours published**' in values(app.markdown)  # International Students Office
-    assert 'CRC International Students Office' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert ('The office publishes no in-person hours we can use. Check the official office '
-            'page before visiting.') in values(app.caption)
-    # Admissions & Records is its own record, with its own source.
-    assert any(v.startswith('**CRC Admissions and Records Office**') for v in values(app.markdown))
-    assert 'CRC Admissions and Records Office' in ' '.join(values(app.markdown)) and 'fly-source-tag' in ' '.join(values(app.markdown))
-    assert not any('(Pacific time)' in v for v in values(app.markdown) if 'No hours' in v)
+    assert ('CRC International Students Office doesn’t publish its office hours, so there’s no '
+            'calendar for it. Call or email the office to book a time before you go.'
+            in values(app.caption))
+    # Only Admissions and Records has a calendar, so there is nothing to switch between.
+    assert not any(g.key.startswith('fly_cal_office') for g in app.get('button_group'))
+    assert any(v.startswith('**CRC Admissions and Records Office**') and 'fly-source-tag' in v
+               for v in values(app.markdown))
 
 
 @pytest.mark.parametrize(('url', 'label'), [

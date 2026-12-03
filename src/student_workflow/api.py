@@ -38,6 +38,7 @@ from .config import (
 from .contract import (
     AssistantAnswer,
     AssistantRequest,
+    HandoffRequest,
     ReminderRequest,
     ReminderResult,
     ReminderStatus,
@@ -48,6 +49,7 @@ from .contract import (
     WorkflowRequest,
 )
 from .engine import RulesError, resolve
+from .handoff_ai import HandoffContent, draft_handoff
 from .rules import RulesFile, load_rules
 from .schools import School, search_schools
 
@@ -180,6 +182,19 @@ def _assistant_workflow(request: AssistantRequest) -> tuple[RulesFile, Workflow]
     profile = StudentProfile(student_id='assistant', **request.student_profile.model_dump())
     rules = _rules()
     return rules, _workflow(profile, request.as_of, rules=rules)
+
+
+@app.post('/handoff', response_model=HandoffContent, dependencies=NEEDS_KEY)
+async def post_handoff(request: HandoffRequest) -> HandoffContent:
+    """English for a phone call, a visit or an email to an office, from the student's own
+    words (any language); or up to two follow-up questions first. See handoff_ai.py."""
+    profile = StudentProfile(student_id='assistant', **request.student_profile.model_dump())
+    workflow = await run_in_threadpool(_workflow, profile, request.as_of)
+    task = _find(workflow, request.task_id)
+    answers = [(item.question, item.answer) for item in request.answers]
+    return await run_in_threadpool(
+        lambda: draft_handoff(request.message, request.presets, answers,
+                              task_title=task.title, office=request.office))
 
 
 # Resend's email IDs are UUIDs; anything else is refused before it reaches the provider's URL.

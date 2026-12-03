@@ -4,3 +4,5 @@
 .gate-title .flap, .fly-board .flap, .fly-quote blockquote, .flight-map g { animation:none!important; transition:none!important; }
 .st-key-flyover_workflow, .st-key-fly_readiness, .st-key-fly_takeoff, .st-key-fly_airshow, .fly-runway { animation:none!important; opacity:1!important; transform:none!important; }
 .flyover-confetti { display:none!important; }
+.stApp [class*="st-key-fly_step_"], .fly-art-plane { animation:none!important; opacity:1; transform:none!important; }
+.stApp [class*="st-key-fly_step_done_"] { opacity:.78; }

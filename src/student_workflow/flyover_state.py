@@ -3,6 +3,8 @@
 from datetime import date
 from math import ceil
 
+from .flyover_i18n import dated_line, t
+
 # Lower comes first. An unknown or missing priority/status sorts after the known ones.
 PRIORITY_ORDER = {'Required': 0, 'Recommended': 1, 'Optional': 2}
 STATUS_ORDER = {'Ready': 0, 'In Progress': 1, 'Blocked': 2}
@@ -16,7 +18,8 @@ def task_queue(tasks: list[dict]) -> list[dict]:
     Required task waits on is shown first). At equal priority: Ready, then In Progress,
     then Blocked, then the rules file's order. Statuses are shown as the API returned them.
     """
-    pending = [task for task in tasks if task['status'] != 'Completed']
+    # Skipped steps are left out: they are never the one to do now.
+    pending = [task for task in tasks if task['status'] != 'Completed' and not task.get('skipped')]
     ids = {task['id'] for task in pending}
     index = {task['id']: i for i, task in enumerate(tasks)}
     effective = {task['id']: PRIORITY_ORDER.get(task.get('priority'), 3) for task in pending}
@@ -92,17 +95,22 @@ def due_note(task: dict, as_of: str) -> tuple[str, str] | None:
     if not due or task.get('status') == 'Completed':
         return None
     if due.get('needs') == 'enrollment_term':
-        return 'info', 'Choose your enrollment term in Profile setup to see when tuition is due.'
+        return 'info', t('Choose your enrollment term in Profile setup to see when tuition is due.')
+    if due.get('needs') == 'program_start_date':
+        return 'info', t('Add the program start date from your Form I-20 in Profile setup to see '
+                         'your check-in deadline.')
     if due.get('needs') == 'enrollment_date':
-        return 'info', 'Add your enrollment date in Profile setup to see when this is due.'
+        return 'info', t('Add your enrollment date in Profile setup to see when this is due.')
     due_on, today = date.fromisoformat(due['due_on']), date.fromisoformat(as_of)
-    when = f'{due_on:%a, %b} {due_on.day}, {due_on.year}'
+    when = dated_line(due_on)
     if due.get('past_due'):
-        return 'warning', f'Past due since {when}. Check the official page for what to do now.'
+        return 'warning', t('Past due since {date}. Check the official page for what to do now.',
+                            date=when)
     days = (due_on - today).days
     # Today is the workflow's as_of (the demo's date on the public site), so it is spelled out.
-    label = (f'Due today, {when}' if days == 0 else f'Due tomorrow, {when}' if days == 1
-             else f'Due {when} (in {days} days)')
+    label = (t('Due today, {date}', date=when) if days == 0
+             else t('Due tomorrow, {date}', date=when) if days == 1
+             else t('Due {date} (in {days} days)', date=when, days=days))
     if due['verification_status'] == 'verified':
-        return 'success', label + ' · Double-checked by our team'
+        return 'success', label + ' · ' + t('Double-checked by our team')
     return 'info', label

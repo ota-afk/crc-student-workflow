@@ -11,13 +11,12 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import go_to, open_checklist
+from test_flyover_app import go_to, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
 from student_workflow import assistant
 from student_workflow.ai_assistant import IntentResult
-from student_workflow.flyover import _handoff_text
 
 APP = Path(__file__).resolve().parents[1] / 'app/flyover_app.py'
 DMV, RESIDENCY, FEE = 'task_dmv_id', 'task_proof_of_residency', 'task_crc_fee_payment'
@@ -71,7 +70,7 @@ def test_try_the_crc_demo_needs_no_email_or_password(live):
     assert (profile['school_id'], profile['arrival_date'], profile['enrollment_date'],
             profile['enrollment_term']) == ('crc', '2026-08-11', '2026-08-13', 'fall_2026')
     assert profile['completed_tasks'] == [] and profile['awaiting_reply'] == []
-    assert 'Profile setup' in values(app.subheader)
+    assert 'Your route' in values(app.subheader)  # Profile setup opens only on Edit profile
 
 
 def test_the_demo_sends_its_scenario_date_explicitly(live):
@@ -92,8 +91,8 @@ def test_resolving_dmv_keeps_it_blocked_until_its_prerequisite_is_completed(live
     assert status_of(app, DMV) == 'Blocked'
     app.button(key='flyover_resolve:' + DMV).click().run()
     assert (status_of(app, DMV), status_of(app, RESIDENCY)) == ('Blocked', 'In Progress')
-    app = app.selectbox(key='flyover_checklist_pick').select(RESIDENCY).run()
-    app.button(key='flyover_detail_complete').click().run()
+    app = open_checklist(app, RESIDENCY)
+    app.button(key='flyover_checklist_status:done').click().run()
     assert not app.exception
     assert (status_of(app, RESIDENCY), status_of(app, DMV)) == ('Completed', 'Ready')
 
@@ -103,7 +102,7 @@ def test_actions_chat_and_profile_changes_all_keep_the_scenario_date(live):
     app.button(key='flyover_resolve:' + DMV).click().run()
     app.text_area(key='flyover_question').input('What next?')
     next(b for b in app.button if b.label == 'Send').click().run()
-    go_to(app, 'workflow')
+    profile_step_two(go_to(app, 'workflow'))
     app.checkbox(key='flyover_new_profile').check()
     next(b for b in app.button if b.label == 'Generate workflow').click().run()
     assert not app.exception
@@ -113,38 +112,15 @@ def test_actions_chat_and_profile_changes_all_keep_the_scenario_date(live):
     assert app.session_state['flyover_data']['as_of'] == SCENARIO
 
 
-def test_august_dmv_checklist_links_the_office_without_a_november_time(live):
+def test_august_dmv_calendar_shows_regular_hours_and_links_the_office(live):
     app = checklist(demo(), DMV)
     shown = values(app.markdown)
-    assert "**Hours for this date aren't confirmed** (August 14, 2026)." in shown
+    # The calendar opens on the demo's date; DMV's hours are undated: its regular hours.
+    assert '**Friday, August 14 · today**' in shown
+    detail = next(v for v in shown if v.startswith('Open 8:00 AM to 5:00 PM'))
+    assert "regular hours" in detail
     assert any('href="https://www.dmv.ca.gov/portal/field-office/sacramento-south/"' in value
                and 'fly-source-tag' in value for value in shown)
-    captions = values(app.caption)
-    assert any(c.startswith('The published hours have no date range, so they may not apply '
-                            'on August 14, 2026.') for c in captions)
-
-
-def test_august_dmv_notice_and_checklist_suggest_no_time_for_free_times(live):
-    app = demo()
-    # A synthetic student two steps from DMV, so DMV's appointment notice is on page 1.
-    others = [t['id'] for t in app.session_state['flyover_data']['workflow']
-              if t['id'] not in (DMV, RESIDENCY, 'task_bank_account')]
-    profile = {**app.session_state['flyover_data']['student_profile'], 'completed_tasks': others}
-    reply = live.client.post('/workflow', json={'student_profile': profile, 'as_of': SCENARIO},
-                             headers={'X-API-Key': KEY})
-    app.session_state['flyover_data'] = reply.json()
-    app.run()
-    from datetime import time
-    app.selectbox(key='fly_avail_day').select('Monday')
-    app.time_input(key='fly_avail_start').set_value(time(10, 0))
-    app.time_input(key='fly_avail_end').set_value(time(11, 0))
-    next(b for b in app.button if b.label == 'Add free time').click().run()
-    notice = values(app.caption)
-    assert any(c.startswith("California DMV, Sacramento South: Hours for this date aren't "
-                            'confirmed.') for c in notice)
-    assert not any('overlap' in c for c in notice)
-    app = checklist(app, DMV)
-    assert not any('overlap' in c or '10:00 AM' in c for c in values(app.caption))
 
 
 def test_the_demo_notice_is_on_every_page_and_in_settings(live):
@@ -184,15 +160,6 @@ def test_the_demo_notice_survives_a_failed_workflow_reload(live, monkeypatch):
     app.run()
     assert any('Could not load your workflow' in v for v in values(app.error))
     assert notice_count(app) == 1
-
-
-def test_exported_handoffs_carry_the_scenario_date(live):
-    app = go_to(demo(), 'handoff')
-    app.text_area(key='flyover_goal').input('Get my California ID.').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    doc = app.session_state['flyover_handoff']
-    for markdown in (False, True):
-        assert 'This walkthrough is set on August 14, 2026.' in _handoff_text(doc, markdown)
 
 
 def test_a_demo_visitor_is_offered_no_email_reminder(live):
