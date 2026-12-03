@@ -313,3 +313,8 @@
 - STU-D07-BE-deploy-docs (Nov 17 2026): AI assistance (Claude Code) checked both live
   services' health endpoints and updated the README status and a deploy troubleshooting line
   that still said nothing was deployed. Docs only.
+
+- STU-W2-sources (Dec 2 2026): AI assistance (Claude Code) wrote `scripts/ingest_sources.py`,
+  `src/student_workflow/knowledge.py` and their tests, added pypdf to read the CFPB PDF, and
+  ran the script to fetch and clean the official pages in `data/knowledge/` (all marked
+  needs_verification until a person reviews them). No rules data changed.
