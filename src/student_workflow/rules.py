@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .config import rules_path
+from .config import guides_path, rules_path
 from .contract import EnrollmentTerm, Priority, RegistrationPriority
 
 # extra='forbid': an unknown key (a typo like "timming") is an error, not silently ignored.
@@ -281,6 +281,38 @@ class RuleTask(BaseModel):
     offices: list[str] = []
 
 
+class GuideDocument(BaseModel):
+    """A document a guide step names, explained in plain words (W3)."""
+
+    model_config = STRICT
+
+    name: str = Field(min_length=1)
+    meaning: str = Field(min_length=1)
+    where_to_get: str = Field(min_length=1)
+
+
+class GuideStep(BaseModel):
+    """One step of a task's guide. rule_id is its source: no step without one (W3)."""
+
+    model_config = STRICT
+
+    title: str = Field(min_length=1)
+    instructions: str = Field(min_length=1)
+    # None = this step names no document.
+    document: GuideDocument | None = None
+    next_step: str = Field(min_length=1)
+    rule_id: str = Field(min_length=1)
+
+
+class RuleGuide(BaseModel):
+    """A task's step-by-step guide, from data/guides/<task_id>.json (W3)."""
+
+    model_config = STRICT
+
+    task_id: str
+    steps: list[GuideStep] = Field(min_length=1)
+
+
 class RulesFile(BaseModel):
     model_config = STRICT
 
@@ -410,3 +442,31 @@ def load_rules(path: Path | None = None) -> RulesFile:
     # None = use RULES_PATH (default data/rules/rules.json), read fresh on every call.
     source = path or rules_path()
     return RulesFile.model_validate_json(source.read_text(encoding="utf-8"))
+
+
+def load_guides(rules: RulesFile, folder: Path | None = None) -> dict[str, RuleGuide]:
+    """Every guide in the folder, by task id, checked against the rules file (W3)."""
+    # None = use GUIDES_PATH (default data/guides), read fresh on every call like the rules.
+    folder = folder or guides_path()
+    task_ids = {task.id for task in rules.tasks}
+    guides = {}
+    for path in sorted(folder.glob("*.json")):
+        guide = RuleGuide.model_validate_json(path.read_text(encoding="utf-8"))
+        # The file name is the task id, so a guide can't be filed under the wrong task.
+        if path.stem != guide.task_id:
+            raise ValueError(f"{path.name} holds the guide for {guide.task_id}")
+        if guide.task_id not in task_ids:
+            raise ValueError(f"guide {path.name} is for unknown task {guide.task_id}")
+        task = rules.task(guide.task_id)
+        # Only rules the task already cites (its own or its visit details'): the step's
+        # source is then one the team already checked for this task.
+        facts = task.before_you_go.facts() if task.before_you_go else []
+        cited = set(task.rule_ids) | {fact.rule_id for _field, fact in facts}
+        for number, step in enumerate(guide.steps, 1):
+            if step.rule_id not in cited:
+                raise ValueError(
+                    f"guide {path.name} step {number} cites {step.rule_id}, which task "
+                    f"{task.id} does not cite"
+                )
+        guides[guide.task_id] = guide
+    return guides

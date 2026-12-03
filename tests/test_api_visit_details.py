@@ -43,6 +43,8 @@ def checkin_for(school_id, monkeypatch, tmp_path):
     path = tmp_path / "rules.json"
     path.write_text(json.dumps(RULES), encoding="utf-8")
     monkeypatch.setenv("RULES_PATH", str(path))
+    # The real guides cite the real tasks, so made-up rules come with no guides (empty folder).
+    monkeypatch.setenv("GUIDES_PATH", str(tmp_path / "guides"))
     profile = {
         "student_id": "demo_001",
         "institution": "Sample College (sample)",

@@ -121,6 +121,7 @@ list of allowed values.
 | `blockers` | array of Blocker objects | `[]` |
 | `before_you_go` | BeforeYouGo object or null | `null` |
 | `sources` | array of Source objects | `[]` |
+| `guide` | Guide object or null | `null` |
 
 ### NextAction
 
@@ -184,6 +185,32 @@ verification; a URL and date alone never establish that it is currently verified
 **On main since FE PR #16:** the dashboard checks a source's usable URL, date and explicit
 `Source.verification_status` before treating it as verified. Per-fact citation rendering
 remains a separate FE integration step.
+
+### Guide
+
+**Status: proposed (W3).** A task's step-by-step guide; `null` when no guide is written for
+the task yet, or when a step cites a rule that this student's school doesn't use.
+
+| Field | JSON type | Required or default |
+| --- | --- | --- |
+| `steps` | array of GuideStep objects, in order | Required |
+
+GuideStep:
+
+| Field | JSON type | Required or default |
+| --- | --- | --- |
+| `title` | string | Required |
+| `instructions` | string | Required |
+| `document` | object `{name, meaning, where_to_get}` (all strings) or null | `null` |
+| `next_step` | string | Required |
+| `rule_id` | string: the step's source | Required |
+| `source_url` | string or null | `null` |
+| `last_checked` | date string or null | `null` |
+| `verification_status` | string: `verified` or `needs_verification` | Required |
+
+`source_url`, `last_checked` and `verification_status` are copied from the step's rule, so an
+unverified step stays labelled "Not verified". Which step is current is not in the response
+yet (planned for T1).
 
 ### Missing values and verification
 
@@ -866,6 +893,21 @@ The unlock date is `from` + `days`. A rule without `timing` never blocks on its 
 above is an example, not a verified rule. `enrollment_date` can be added to `from` once the team
 decides on that profile field (see open questions).
 
+### Task guides: `data/guides/<task_id>.json`
+
+**Status: proposed (W3).** One file per task, named after the task's ID:
+
+```json
+{"task_id": "task_dmv_id", "steps": [{"title": "...", "instructions": "...",
+  "document": {"name": "...", "meaning": "...", "where_to_get": "..."},
+  "next_step": "...", "rule_id": "rule_dmv_real_id_visit"}]}
+```
+
+Unknown keys are rejected, `steps` needs at least one step, and every field except
+`document` is required, so no step exists without a source. Each `rule_id` must be one the
+task already cites (in `rule_ids` or its `before_you_go` facts). `GUIDES_PATH` overrides the
+folder. A broken guide file makes `/workflow` answer 503, like a broken rules file.
+
 ## School search
 
 **Status: on main.**
@@ -982,6 +1024,10 @@ unreadable rules file raises the corresponding file error.
 - **Assistant route and response.** See "AI integration" above.
 
 ## Changelog
+
+- 2026-12-02, STU-W3-guides: optional `guide` on each task (ordered steps, each with its
+  source rule's URL, check date and verification status) from `data/guides/<task_id>.json`.
+  First guide: `task_dmv_id`. Additive.
 
 - 2026-11-17, STU-D07-due-dates: optional `enrollment_date` on the profiles, rule `deadline`,
   and `due` on each task (date, verification, past due, or which date is needed). Additive.

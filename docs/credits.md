@@ -313,3 +313,8 @@
 - STU-D07-BE-deploy-docs (Nov 17 2026): AI assistance (Claude Code) checked both live
   services' health endpoints and updated the README status and a deploy troubleshooting line
   that still said nothing was deployed. Docs only.
+
+- STU-W3-guides (Dec 2 2026): AI assistance (Claude Code) wrote the guide format (`rules.py`,
+  `contract.py`, `engine.py`, `api.py`, `config.py`), the REAL ID guide
+  (`data/guides/task_dmv_id.json`, worded only from rules already in `rules.json`), the mock
+  and `docs/contract.md` updates, and the tests. No rules data changed.

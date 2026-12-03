@@ -13,6 +13,8 @@ from .contract import (
     Blocker,
     Citation,
     EnrollmentTerm,
+    Guide,
+    GuideStep,
     NextAction,
     RegistrationWindow,
     Source,
@@ -30,6 +32,7 @@ from .rules import (
     Office,
     Rule,
     RuleBeforeYouGo,
+    RuleGuide,
     RulesFile,
     RuleTask,
     applicable_facts,
@@ -47,15 +50,21 @@ class RulesError(ValueError):
     """
 
 
-def resolve(rules: RulesFile, profile: StudentProfile, as_of: date) -> Workflow:
+def resolve(
+    rules: RulesFile, profile: StudentProfile, as_of: date,
+    guides: dict[str, RuleGuide] | None = None,
+) -> Workflow:
     # as_of is always passed in, never "today", so the demo and the tests repeat exactly.
+    # guides: from rules.load_guides; None = no guides, so every task's guide is None.
     scoped = _for_school(rules, profile.school_id, profile.enrollment_term)
     _reject_repeats(profile)  # before the sets below, which would hide a repeat
     completed = set(profile.completed_tasks)
     awaiting = set(profile.awaiting_reply)
     _check_profile(scoped, completed, awaiting)
     tasks = [
-        _resolve_task(scoped, task, profile, completed, awaiting, as_of)
+        _resolve_task(scoped, task, profile, completed, awaiting, as_of).model_copy(
+            update={"guide": _guide(scoped, task, (guides or {}).get(task.id))}
+        )
         for task in scoped.tasks
     ]
     return Workflow(
@@ -349,6 +358,23 @@ def _before_you_go(rules: RulesFile, task: RuleTask) -> BeforeYouGo | None:
         },
         citations=citations,
     )
+
+
+def _guide(rules: RulesFile, task: RuleTask, guide: RuleGuide | None) -> Guide | None:
+    """The task's guide, each step carrying its rule's URL, check date and status (W3)."""
+    # None = no guide for this task, or a step cites a rule this school's version of the
+    # task doesn't use: another school's step would be wrong advice, so no guide instead.
+    if guide is None or any(s.rule_id not in _cited_rule_ids(task) for s in guide.steps):
+        return None
+    return Guide(steps=[
+        GuideStep(
+            **step.model_dump(),
+            source_url=(rule := rules.rule(step.rule_id)).source_url,
+            last_checked=rule.last_checked,
+            verification_status=rule.verification_status,
+        )
+        for step in guide.steps
+    ])
 
 
 def _task(
