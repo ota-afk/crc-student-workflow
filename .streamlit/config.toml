@@ -1,6 +1,11 @@
 [browser]
 gatherUsageStats = false
 
+[server]
+# Serve app/static/ as plain files at app/static/... (the Flyover banners, W1). The browser
+# caches them (ETag), so a rerun no longer resends the images inside the page.
+enableStaticServing = true
+
 [theme]
 base = "light"
 primaryColor = "#629677"

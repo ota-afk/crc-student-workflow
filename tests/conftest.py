@@ -16,3 +16,12 @@ def clean_api_settings(monkeypatch):
     # High, so only the 429 test (which lowers it) ever reaches the limit.
     monkeypatch.setenv("RATE_LIMIT", "1000/minute")
     limiter.reset()  # the in-memory request counts would otherwise carry over between tests
+
+
+@pytest.fixture(autouse=True)
+def clean_streamlit_cache():
+    # st.cache_data (the school directory, W1) lives for the whole test process. Without this
+    # a school list faked by one test would be served to the next, hiding its own fake.
+    import streamlit as st
+
+    st.cache_data.clear()
