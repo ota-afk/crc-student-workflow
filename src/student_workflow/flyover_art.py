@@ -1,6 +1,7 @@
 """Local artwork and decorative flight-map markup. No student data is cached."""
 
 import base64
+import json
 import math
 import mimetypes
 from functools import lru_cache
@@ -223,3 +224,105 @@ def flight_scene(static: bool) -> str:
         'you can share and the questions worth asking.</p></div></div>'
         '</div></div>'
     )
+
+
+# ---- Low-poly art for the View Checklist page (STU-D08-FE) ----
+# Modelled and rendered in Blender (team folder: output/flyover-lowpoly, build_lowpoly.py).
+
+@lru_cache(maxsize=8)
+def webp_asset(name: str) -> str:
+    """A committed WebP from app/assets/flyover as a data URI (a few KB each)."""
+    return 'data:image/webp;base64,' + base64.b64encode((ASSETS / name).read_bytes()).decode()
+
+
+def lowpoly_img(name: str, css_class: str) -> str:
+    """Decorative art: hidden from screen readers, never the only carrier of meaning."""
+    return f'<img class="{css_class}" src="{webp_asset(name)}" alt="" aria-hidden="true">'
+
+
+# Where each footer cloud floats: mesh, x (fraction of width), base (px above the bottom),
+# size (px per unit) and depth (0 far .. 1 near; near clouds are bolder and drift faster).
+CLOUD_FLOCK = [
+    {'m': 2, 'x': -.02, 'b': 30, 's': 40, 'd': .55}, {'m': 3, 'x': .08, 'b': 112, 's': 22, 'd': .15},
+    {'m': 1, 'x': .15, 'b': 60, 's': 30, 'd': .35}, {'m': 0, 'x': .25, 'b': 14, 's': 46, 'd': .9},
+    {'m': 3, 'x': .36, 'b': 96, 's': 24, 'd': .2}, {'m': 2, 'x': .44, 'b': 44, 's': 32, 'd': .45},
+    {'m': 1, 'x': .54, 'b': 118, 's': 20, 'd': .12}, {'m': 0, 'x': .6, 'b': 18, 's': 40, 'd': .75},
+    {'m': 3, 'x': .7, 'b': 76, 's': 26, 'd': .3}, {'m': 1, 'x': .8, 'b': 26, 's': 42, 'd': .85},
+    {'m': 2, 'x': .9, 'b': 104, 's': 24, 'd': .18}, {'m': 3, 'x': .97, 'b': 50, 's': 30, 'd': .5},
+]
+
+CLOUDS_JS = r"""
+const L=[-0.45,0.75,-0.5], LL=Math.hypot(...L);
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const reduce=STILL||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clouds=FLOCK.map(f=>({...f,pts:MESHES[f.m].v.map(()=>({ox:0,oy:0,vx:0,vy:0,sx:0,sy:0}))}));
+let mouse=null, mx=0.5, last=performance.now();
+document.body.addEventListener('mousemove',e=>{mouse={x:e.clientX,y:e.clientY};});
+document.body.addEventListener('mouseleave',()=>{mouse=null;});
+document.body.addEventListener('click',e=>{
+  if(reduce) return; let best=null,bd=1e9;
+  for(const c of clouds) for(const p of c.pts){const d=Math.hypot(p.sx-e.clientX,p.sy-e.clientY); if(d<bd){bd=d;best=c;}}
+  if(!best||bd>90) return;
+  best.pts.forEach(p=>{const dx=p.sx-e.clientX,dy=p.sy-e.clientY,d=Math.hypot(dx,dy)||1,f=6+Math.random()*9;
+    p.vx+=dx/d*f; p.vy+=dy/d*f-Math.random()*3;});
+});
+function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden) return;
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  mx+=((mouse?mouse.x/W:0.5)-mx)*(reduce?1:0.06);
+  for(const c of clouds.slice().sort((a,b)=>a.d-b.d)){
+    if(!reduce){c.x+=dt*(0.004+0.01*c.d); if(c.x>1.12) c.x=-0.2;}
+    const mesh=MESHES[c.m], ang=(mx-0.5)*0.7*(0.4+c.d)+(reduce?0:Math.sin(now/4000+c.m)*0.06);
+    const ca=Math.cos(ang),sa=Math.sin(ang), cx=c.x*W+(mx-0.5)*-70*c.d, by=H-c.b;
+    const P=mesh.v.map((v,i)=>{
+      const x=v[0]*ca+v[2]*sa, z=-v[0]*sa+v[2]*ca, p=c.pts[i];
+      p.sx=cx+x*c.s; p.sy=by-v[1]*c.s;
+      if(!reduce){
+        if(mouse){const dx=p.sx+p.ox-mouse.x,dy=p.sy+p.oy-mouse.y,d=Math.hypot(dx,dy),R=85;
+          if(d<R&&d>0.1){const f=(R-d)/R*1.6;p.vx+=dx/d*f;p.vy+=dy/d*f;}}
+        p.vx+=-p.ox*0.05; p.vy+=-p.oy*0.05; p.vx*=0.84; p.vy*=0.84; p.ox+=p.vx; p.oy+=p.vy;
+      }
+      return [p.sx+p.ox,p.sy+p.oy,z,x,v[1]];
+    });
+    const tris=mesh.t.map(t=>[t,(P[t[0]][2]+P[t[1]][2]+P[t[2]][2])/3]).sort((a,b)=>b[1]-a[1]);
+    const alpha=0.55+0.45*c.d;
+    for(const [t] of tris){
+      const A=P[t[0]],B=P[t[1]],C=P[t[2]];
+      const u=[B[3]-A[3],B[4]-A[4],B[2]-A[2]], w=[C[3]-A[3],C[4]-A[4],C[2]-A[2]];
+      const n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]], nl=Math.hypot(...n)||1;
+      const k=0.35+0.65*Math.abs((n[0]*L[0]+n[1]*L[1]+n[2]*L[2])/nl/LL);
+      g.fillStyle='rgba('+Math.round(214+41*k)+','+Math.round(222+31*k)+','+Math.round(228+21*k)+','+alpha+')';
+      g.strokeStyle='rgba(98,150,119,'+(0.18+0.2*c.d)+')'; g.lineWidth=0.7;
+      g.beginPath(); g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); g.lineTo(C[0],C[1]); g.closePath(); g.fill(); g.stroke();
+    }
+    for(const q of P){
+      const near=mouse?Math.max(0,1-Math.hypot(q[0]-mouse.x,q[1]-mouse.y)/110):0;
+      if(near>0){g.fillStyle='rgba(119,125,167,'+(0.18*near)+')'; g.beginPath(); g.arc(q[0],q[1],2+5*near,0,6.283); g.fill();}
+      g.fillStyle=near>0?'rgba(61,99,80,'+(0.5+0.5*near)+')':'rgba(98,150,119,'+(0.35+0.3*c.d)+')';
+      g.beginPath(); g.arc(q[0],q[1],1.1+0.9*c.d+near,0,6.283); g.fill();
+    }
+  }
+}
+requestAnimationFrame(frame);
+"""
+
+
+@lru_cache(maxsize=2)
+def clouds_html(still: bool = False) -> str:
+    """The interactive cloud strip (a components.html iframe): low-poly cloud meshes drawn as
+    shaded triangles with a dot on every corner. Dots near the cursor drift aside and glow; a
+    click makes a cloud burst and settle. Still with Flyover's Reduce motion setting (still=True)
+    or the system's reduced-motion preference.
+    Decorative only: nothing on it is needed to use the page."""
+    meshes = (ASSETS / 'lowpoly-clouds.json').read_text(encoding='utf-8')
+    flock = json.dumps(CLOUD_FLOCK, separators=(',', ':'))
+    return ('<!doctype html><html><head><meta charset="utf-8"><style>'
+            'html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#F7F4EF,#E8EDEF);'
+            'cursor:default}canvas{display:block;width:100%;height:100%}</style></head>'
+            '<body aria-hidden="true"><canvas id="c"></canvas><script>'
+            f'const STILL={json.dumps(still)};const MESHES={meshes};const FLOCK={flock};'
+            f'{CLOUDS_JS}</script></body></html>')

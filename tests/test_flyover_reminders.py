@@ -95,14 +95,14 @@ def test_cancel_removes_the_reminder(live):
 def test_completing_a_task_cancels_its_reminders(live):
     app = remind(checklist(RESIDENCY), RESIDENCY)
     reminder_id = app.session_state['flyover_reminders'][0]['reminder_id']
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     assert live.sent['cancelled'] == [reminder_id]
     assert app.session_state['flyover_reminders'] == []
 
 
 def test_a_completed_task_offers_no_reminder(live):
     app = checklist(RESIDENCY)
-    app.button(key='flyover_detail_complete').click().run()
+    app.button(key='flyover_checklist_status:done').click().run()
     open_checklist(app, RESIDENCY)
     assert '#### Email me a reminder' not in values(app.markdown)
 

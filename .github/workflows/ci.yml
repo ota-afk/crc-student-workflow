@@ -35,8 +35,15 @@ jobs:
         env:
           USE_MOCK: "false"
       - name: Smoke test the running API
-        run: uv run --locked python scripts/smoke_test.py
+        shell: bash
+        run: |
+          # Run the synced server directly so it holds no uv cache lock.
+          .venv/bin/python -m uvicorn student_workflow.api:app --port 8000 > uvicorn.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" || true' EXIT
+          uv run --locked python scripts/smoke_test.py
         env:
+          USE_MOCK: "false"
           API_URL: http://localhost:8000
       - name: Show the server log
         if: failure()

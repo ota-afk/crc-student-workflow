@@ -206,3 +206,72 @@ Things the second checker should look at:
   Academic Calendar: https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar
 - An SSA office (40 Massie Circle) was also found but isn't used: no task in the rules is an SSN
   application.
+
+## Profile-question rules — December 1, 2026
+
+Added with the new Profile setup questions (branch hayley/profile-improvements). All are
+`needs_verification`: first checked 2026-12-01, no second checker yet. The evidence column is
+the exact text each rule stores; a second checker should confirm it on the live page.
+
+| Rule | Used for | Source | Evidence |
+| --- | --- | --- | --- |
+| `rule_f1_initial_report_by_program_start` | New student's check-in deadline (program start date) | https://www.ice.gov/sevis/students | “If you do not report to your school by your program start date, your DSO may terminate your SEVIS record.” |
+| `rule_f1_transfer_report_within_15_days` | Transfer student's check-in deadline (+15 days) | https://www.ice.gov/sevis/f1-transfers | “A transferring student must also contact the new DSO within 15 days of the program start date and register for classes.” |
+| `rule_ssa_f1_ssn_eligibility` | Shows the SSN step only with an on-campus job | https://www.ssa.gov/pubs/EN-05-10181.pdf | “In general, only noncitizens who have DHS’ permission to work can apply for an SSN.” |
+| `rule_ssa_f1_ssn_documents` | DSO letter and employer letter | https://www.ssa.gov/pubs/EN-05-10181.pdf | “We also need to see evidence of that employment, such as a recent pay slip or a letter from your employer.” |
+| `rule_ssa_f1_ssn_wait` | Wait 48 hours after reporting to school | https://www.ssa.gov/pubs/EN-05-10181.pdf | “We suggest you wait 48 hours after reporting to your school before you apply for an SSN.” |
+| `rule_dhs_driver_license_wait` | Driver's license blocked until 10 days after arrival | https://studyinthestates.dhs.gov/students/study/driving-in-the-united-states | “Waiting 10 days after arriving in the United States to apply for a driver's license” |
+| `rule_dmv_driver_license_steps` | Driver's license steps (permit, tests, appointment) | https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/driver-licenses-dl/ | “driving tests are not given without an appointment” |
+
+Things the second checker should look at:
+- The SSA, Study in the States and DMV quotes were read through a page summary, not copied from
+  the page by hand (the two ICE quotes were). Check the exact wording.
+- The driver's-license fee is not listed: the DMV page links to the fees page, and no amount was
+  recorded rather than guessed.
+- Study in the States' wording is a suggestion (“waiting 10 days”); Flyover shows it as a wait
+  before the step unlocks, like the other timing rules.
+
+## Office holidays for the calendar — December 2, 2026
+
+Added so the Checklist tab's office calendar can mark closed days. Each closure stores the page
+it comes from (`closures[].source_url`). The offices stay `needs_verification`.
+
+**CRC (International Students Office, Admissions and Records, Business Services).**
+Fall 2026 (https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar),
+introduced as “No classes will be held and offices will be closed on the following days”:
+Labor Day Sep 7; Veterans Day Nov 11; Thanksgiving Recess Nov 26–29; Winter Recess Dec 18, 2026
+to Jan 3, 2027, except that “offices are open December 18, 21, and 22” (so the closures are
+Dec 19–20 and Dec 23 to Jan 3).
+Spring 2027 (https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar),
+introduced as “Classes will not be held and offices will be closed in observance of the following
+holidays”: New Year's Day Jan 1; Martin Luther King, Jr.'s Birthday Jan 18; Abraham Lincoln's
+Birthday Feb 12; George Washington's Birthday Feb 15; Farmworkers Day Mar 31; Memorial Day May 31.
+Spring Recess (Mar 15–21) is not a closure: offices stay open Mar 15–19.
+
+**DMV (Sacramento South, Sacramento Broadway).** https://www.dmv.ca.gov/portal/holidays/
+(“All DMV offices are closed on the following days”): Labor Day Sep 7; Veterans Day Nov 11;
+Thanksgiving Nov 26–27; Christmas Day Dec 25; New Year's Day Jan 1, 2027. DMV's 2027 list after
+January 1 was not published when checked.
+
+Things the second checker should look at:
+- The quotes were read through a page summary; confirm the exact wording and dates.
+- The DMV offices' weekly hours are still undated, so the calendar shows those weekdays as
+  “not confirmed”; only the holidays are marked as definite closures.
+
+## Task steps — December 2, 2026
+
+Every task now has 2 to 6 small steps (`steps` in data/rules/rules.json), each citing a rule.
+Most cite rules that were already on file. Three rules are new, all `needs_verification`:
+
+| Rule | Used for | Source | Evidence |
+| --- | --- | --- | --- |
+| `rule_crc_entry_documents` | Check-in: bring passport, F-1 visa, I-20 (and I-94) | https://crc.losrios.edu/student-resources/support-services/international-students-office | “When you enter the U.S., you will need to have:” |
+| `rule_crc_fee_payment_methods` | Tuition: eServices, Business Services, payment plan ($15 a semester) | https://crc.losrios.edu/admissions/financial-aid-and-fees/tuition-and-fees/fee-payment-deadlines | “Online through eServices with a credit card.” |
+| `rule_dmv_instruction_permit` | Driver's license: application, office visit, fee, vision and knowledge tests | https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/instruction-permits/ | “There are multiple choice questions based on the California Driver's Handbook, and a passing score is 80%.” |
+
+Things the second checker should look at:
+- Each step's wording against its cited page (the steps paraphrase the sources).
+- The quotes above were read through a page summary; confirm the exact wording.
+- CRC's page lists passport, F-1 visa and I-20 for entering the U.S.; it does not publish a
+  separate check-in document list. The check-in step adds the I-94 because the same page says
+  the port of entry admits students on the I-20 and I-94.

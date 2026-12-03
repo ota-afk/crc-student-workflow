@@ -20,15 +20,96 @@ def signed_in_app(app_path) -> AppTest:
     return app.run()
 
 
+def shown_status(app: AppTest, widget: str = 'flyover_status') -> str:
+    """The API status a status control shows (it displays the student's words for it)."""
+    import re
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    return re.search(rf'data-widget="{widget}" data-status="([^"]+)"', page).group(1)
+
+
+def can_change(app: AppTest, widget: str = 'flyover_status') -> bool:
+    """True when the control offers "Mark as done" (To do or Waiting on office)."""
+    return any(b.key == f'{widget}:done' for b in app.button)
+
+
+def mark_done(app: AppTest, widget: str = 'flyover_status') -> AppTest:
+    return app.button(key=f'{widget}:done').click().run()
+
+
+def set_waiting(app: AppTest, on: bool = True, widget: str = 'flyover_status') -> AppTest:
+    """Press "Waiting on office" (on) or "Waiting · Undo" (off), unless it is already so."""
+    if (shown_status(app, widget) == 'In Progress') == on:
+        return app
+    return app.button(key=f'{widget}:wait').click().run()
+
+
+def route_groups(app: AppTest) -> list[tuple[str, str]]:
+    """(task id, 'done', 'ahead' or 'skipped') for each stop on the route, in page order."""
+    import re
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    return re.findall(r'data-task="([^"]+)" data-group="(done|ahead|skipped)"', page)
+
+
+def route(app: AppTest) -> list[str]:
+    return [task_id for task_id, _ in route_groups(app)]
+
+
+def choose(app: AppTest, task_id: str) -> AppTest:
+    """Open a stop on the route (it is already open when it is the selected one)."""
+    if [b for b in app.button if b.key == f'fly_open:{task_id}']:
+        app.button(key=f'fly_open:{task_id}').click().run()
+    assert not app.exception
+    return app
+
+
+def edit_profile(app: AppTest) -> AppTest:
+    """The profile bar's "Edit profile": opens Profile setup and hides the route."""
+    if not [b for b in app.button if b.key == 'flyover_profile_edit_open']:
+        return app  # already editing
+    app.button(key='flyover_profile_edit_open').click().run()
+    assert not app.exception
+    return app
+
+
+def profile_step_two(app: AppTest) -> AppTest:
+    """Profile setup's "Next": from the shared questions to the school's enrollment step."""
+    edit_profile(app)
+    next(b for b in app.button if b.label == 'Next').click().run()
+    assert not app.exception
+    return app
+
+
 def go_to(app: AppTest, page: str) -> AppTest:
-    """Navigate with the header's Go to selector, as a student would."""
-    return app.selectbox(key='flyover_goto').select(page).run()
+    """Navigate the way a student does now that there is no Go to menu: the logo for the
+    route, Settings for the profile, the footer for Updates, a route stop's View checklist
+    for its task, and the task page's button for the office handoff."""
+    if page == 'workflow':
+        return app.button(key='flyover_home').click().run()
+    if page == 'profile':
+        app.button(key='flyover_settings').click().run()
+        return app.button(key='flyover_settings_profile').click().run()
+    if page == 'updates':
+        return app.button(key='flyover_footer_updates').click().run()
+    if app.session_state['flyover_page'] != 'checklist':
+        app.button(key='flyover_home').click().run()
+        if [b for b in app.button if b.key == 'flyover_profile_cancel']:
+            app.button(key='flyover_profile_cancel').click().run()
+        app.button(key='flyover_checklist').click().run()  # the selected stop's task
+    if page == 'handoff':
+        app.button(key='fly_cl_handoff').click().run()
+    return app
 
 
 def open_checklist(app: AppTest, task_id: str) -> AppTest:
-    """The Checklist tab with task_id chosen in its own task selector."""
-    go_to(app, 'checklist')
-    return app.selectbox(key='flyover_checklist_pick').select(task_id).run()
+    """task_id's own page, the way a student opens it: its stop on the route, View checklist."""
+    if app.session_state['flyover_page'] != 'workflow':
+        go_to(app, 'workflow')
+    if [b for b in app.button if b.key == 'flyover_profile_cancel']:
+        app.button(key='flyover_profile_cancel').click().run()  # the route is hidden while editing
+    choose(app, task_id)
+    app.button(key='flyover_checklist').click().run()
+    assert app.session_state['flyover_detail'] == task_id
+    return app
 
 
 def app_with(monkeypatch, payload=None):
@@ -49,24 +130,24 @@ def app_with(monkeypatch, payload=None):
     return app
 
 
-def test_profile_and_one_active_step_share_the_homepage(monkeypatch):
+def test_profile_bar_and_one_open_stop_share_the_homepage(monkeypatch):
     app = app_with(monkeypatch)
-    assert 'Profile setup' in values(app.subheader)
-    assert 'Moving Forward (Workflow)' in values(app.subheader)
+    # Profile setup is a one-line summary until the student chooses Edit profile.
+    assert 'Profile setup' not in values(app.subheader)
+    assert app.button(key='flyover_profile_edit_open')
+    assert 'Your route' in values(app.subheader)
     assert len([b for b in app.button if b.key == 'flyover_checklist']) == 1
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
 
 
 def test_view_checklist_opens_the_checklist_tab_with_the_same_task(monkeypatch):
     app = app_with(monkeypatch)
-    assert 'Before you take off' in values(app.subheader)  # same page as the workflow
+    assert 'Your route' in values(app.subheader)
     chosen = app.session_state['flyover_detail']
     app.button(key='flyover_checklist').click().run()
     assert not app.exception
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == chosen
-    assert len(app.button_group) == 0
-    assert app.selectbox(key='flyover_goto').value == 'checklist'
+    assert app.session_state['flyover_detail'] == chosen
 
 
 def test_completion_keeps_the_task_and_offers_the_next_one(monkeypatch):
@@ -80,7 +161,7 @@ def test_completion_keeps_the_task_and_offers_the_next_one(monkeypatch):
     app = app_with(monkeypatch, data)
     app.session_state['flyover_detail'] = task['id']
     app.run()
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert app.session_state['flyover_data']['student_profile']['completed_tasks'] == updated['student_profile']['completed_tasks']
     # The selected task stays; the next suggested one is offered, not switched to.
@@ -99,23 +180,22 @@ def test_failed_status_update_keeps_current_workflow(monkeypatch):
     monkeypatch.setattr(requests, 'post', fail)
     app = app_with(monkeypatch)
     before = deepcopy(app.session_state['flyover_data'])
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert app.session_state['flyover_data'] == before
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
     assert '<div class="flyover-confetti"' not in str([e.value for e in app.get('html')])
     assert any('progress has been kept' in text for text in values(app.error))
     assert not any('private internal' in text for text in values(app.error))
 
 
-def test_airshow_section_is_the_template_handoff_only(monkeypatch):
-    app = go_to(app_with(monkeypatch), 'handoff')  # its own destination now
+def test_the_handoff_page_is_talk_to_the_office(monkeypatch):
+    app = go_to(app_with(monkeypatch), 'handoff')  # from the selected task's page
     assert not app.exception
     assert app.session_state['flyover_page'] == 'handoff'
-    assert 'Handoff for your visit' in values(app.subheader)
+    assert 'Talk to the office' in values(app.subheader)
     assert 'Ask Airshow' not in values(app.subheader)  # the live chat lives in the dropdown
-    # The handoff is still a page template, and says so.
-    assert any('not by AI' in text for text in values(app.info))
+    assert any('Nothing is sent' in text for text in values(app.info))
 
 
 def test_empty_workflow_never_implies_readiness(monkeypatch):
@@ -131,6 +211,7 @@ def test_profile_reset_requires_explicit_confirmation(monkeypatch):
         AssertionError('No request before reset confirmation')))
     app = app_with(monkeypatch)
     before = deepcopy(app.session_state['flyover_data'])
+    profile_step_two(app)
     next(button for button in app.button if button.label == 'Generate workflow').click().run()
     assert not app.exception
     assert app.session_state['flyover_data'] == before
@@ -160,13 +241,15 @@ def test_profile_reset_confirmation_is_consumed_after_success(monkeypatch):
         if task['status'] == 'Completed':
             task['status'] = 'Ready'
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: FakeResponse(fresh))
-    app = app_with(monkeypatch)
+    app = profile_step_two(app_with(monkeypatch))
     # Form values reach the server together with the submit action.
     app.checkbox(key='flyover_new_profile').check()
     next(button for button in app.button if button.label == 'Generate workflow').click().run()
     assert not app.exception
     assert app.session_state['flyover_data']['student_profile']['completed_tasks'] == []
-    assert app.checkbox(key='flyover_new_profile').value is False
+    # Back on the new route after success; the next visit to step 2 starts unconfirmed.
+    assert 'Your route' in values(app.subheader)
+    assert profile_step_two(app).checkbox(key='flyover_new_profile').value is False
 
 
 def test_final_completion_finishes_map_and_has_no_next_task(monkeypatch):
@@ -178,14 +261,14 @@ def test_final_completion_finishes_map_and_has_no_next_task(monkeypatch):
     updated['workflow'][-1]['status'] = 'Completed'
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: FakeResponse(updated))
     app = app_with(monkeypatch, data)
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert any('3 of 3 route pieces' in text for text in values(app.caption))
     assert any('Your checklist is complete' in text for text in values(app.success))
     assert 'flyover_take_next' not in [b.key for b in app.button]  # nothing left to offer
-    # The finished task stays selected, read-only, with Reopen task.
-    assert app.selectbox(key='flyover_status').disabled
-    assert app.selectbox(key='flyover_status').value == 'Completed'
+    # The finished task stays selected, read-only, with Undo.
+    assert not can_change(app)
+    assert shown_status(app) == 'Completed'
     assert app.button(key='flyover_status:reopen')
 
 
@@ -198,10 +281,10 @@ def test_in_progress_saves_without_advancing_or_celebrating(monkeypatch):
     app = app_with(monkeypatch, data)
     app.session_state['flyover_detail'] = task['id']
     app.run()
-    app.selectbox(key='flyover_status').select('In Progress').run()
+    set_waiting(app)
     assert not app.exception
     assert app.session_state['flyover_detail'] == task['id']
-    assert app.selectbox(key='flyover_status').value == 'In Progress'
+    assert shown_status(app) == 'In Progress'
     assert '<div class="flyover-confetti"' not in str([e.value for e in app.get('html')])
 
 
@@ -210,10 +293,10 @@ def test_unconfirmed_completion_does_not_advance_or_celebrate(monkeypatch):
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: FakeResponse(data))
     app = app_with(monkeypatch, data)
     active = app.session_state['flyover_detail']
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert not app.exception
     assert app.session_state['flyover_detail'] == active
-    assert app.selectbox(key='flyover_status').value == 'Ready'
+    assert shown_status(app) == 'Ready'
     assert '<div class="flyover-confetti"' not in str([e.value for e in app.get('html')])
 
 
@@ -226,48 +309,50 @@ def _live_like(payload):
     return data, blocked
 
 
-def test_readiness_tables_put_task_status_and_prerequisite_in_rows(monkeypatch):
-    data, blocked = _live_like(base_payload())
+def test_editing_the_profile_hides_the_route_until_generate_or_cancel(monkeypatch):
+    app = edit_profile(app_with(monkeypatch))
+    assert 'Profile setup' in values(app.subheader)
+    assert 'Your route' not in values(app.subheader)  # the old route no longer matches
+    app.button(key='flyover_profile_cancel').click().run()
+    assert 'Your route' in values(app.subheader) and 'Profile setup' not in values(app.subheader)
+
+
+def test_the_profile_bar_summarises_the_answers(monkeypatch):
+    app = app_with(monkeypatch)
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    assert 'Your profile' in page and 'Arrives' in page
+
+
+def test_the_route_groups_every_task_once_by_what_can_start_now(monkeypatch):
+    data, _blocked = _live_like(base_payload())
     app = app_with(monkeypatch, data)
     assert not app.exception
-    assert 'Readiness' in values(app.subheader)
-    assert 'Before you take off' in values(app.subheader)
-    keys = [b.key for b in app.button if b.key and b.key.startswith('fly_pre:')]
-    # Every task appears once, in exactly one of the two tables.
-    assert sorted(k.split(':', 2)[2] for k in keys) == sorted(t['id'] for t in data['workflow'])
-    groups = {k.split(':', 2)[2]: k.split(':')[1] for k in keys}
+    assert 'Readiness' not in values(app.subheader)
+    order = route(app)
+    # Every task appears once: Ready to start, Waiting on an office, Not yet, then Done.
+    assert sorted(order) == sorted(t['id'] for t in data['workflow'])
+    status = {t['id']: t['status'] for t in data['workflow']}
+    rank = {'Ready': 0, 'In Progress': 1, 'Blocked': 2, 'Completed': 3}
+    assert [rank[status[i]] for i in order] == sorted(rank[status[i]] for i in order)
+    groups = dict(route_groups(app))
     for task in data['workflow']:
-        # Completed tasks are history; every other status (In Progress too) is still ahead.
-        assert groups[task['id']] == ('done' if task['status'] == 'Completed' else 'takeoff')
-    prereq = next(t for t in data['workflow'] if t['id'] == blocked['prerequisites'][0])
-    assert app.button(key=f'fly_pre:takeoff:{blocked["id"]}').label == prereq['title']
+        assert groups[task['id']] == ('done' if task['status'] == 'Completed' else 'ahead')
+    labels = ' '.join(str(e.value) for e in app.get('html'))
+    assert 'Ready to start' in labels and 'Not yet' in labels
+    # Only the open stop has the status control; the others have an Open button.
+    assert len([b for b in app.button if b.key and b.key.startswith('fly_open:')]) == len(order) - 1
 
 
 def test_prerequisite_opens_documents_and_sources_and_advances_quote(monkeypatch):
     data, blocked = _live_like(base_payload())
-    app = app_with(monkeypatch, data)
+    app = choose(app_with(monkeypatch, data), blocked['id'])
     before = app.session_state['flyover_quote'] if 'flyover_quote' in app.session_state else -1  # noqa: SIM401
-    app.button(key=f'fly_pre:takeoff:{blocked["id"]}').click().run()
+    app.button(key=f'fly_pre:{blocked["id"]}').click().run()
     assert not app.exception
     assert app.session_state['flyover_quote'] == before + 1
     html_text = str([e.value for e in app.get('html')])
     assert 'Needs first' in html_text and 'Selected step' in html_text
     assert 'Not verified' not in html_text
-
-
-def test_airshow_handoff_is_labeled_template_and_clears_on_change(monkeypatch):
-    app = go_to(app_with(monkeypatch), 'handoff')
-    assert app.button(key='flyover_prepare_handoff').disabled
-    app.text_area(key='flyover_goal').input('Get my California ID').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert not app.exception
-    handoff = app.session_state['flyover_handoff']
-    assert handoff['title'] == 'Handoff for your DMV clerk'
-    assert any(h == 'Questions to ask' for h, _ in handoff['sections'])
-    html_text = str([e.value for e in app.get('html')])
-    assert 'Not verified' not in html_text and 'not by AI' in html_text
-    app.selectbox(key='flyover_pro').select('Bank officer').run()
-    assert 'flyover_handoff' not in app.session_state
 
 
 def test_navigation_requests_a_scroll_to_where_the_click_points(monkeypatch):
@@ -288,77 +373,6 @@ def test_scroll_request_is_used_once(monkeypatch):
     app.button(key='flyover_checklist').click().run()
     assert not app.exception
     assert 'flyover_scroll' not in app.session_state  # consumed, so later reruns stay put
-
-
-def test_reduce_motion_renders_the_flight_without_scrubbing(monkeypatch):
-    app = app_with(monkeypatch)
-    app.session_state['flyover_reduce_motion'] = True
-    go_to(app, 'handoff')
-    html_text = str([e.value for e in app.get('html')])
-    assert 'fly-runway is-static' in html_text
-    assert 'animation:none' in html_text
-
-
-def _airshow_with_goal(monkeypatch):
-    app = go_to(app_with(monkeypatch), 'handoff')
-    app.text_area(key='flyover_goal').input('Ask about my enrollment letter').run()
-    return app
-
-
-def test_only_another_office_shows_the_office_name_field(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    assert not [w for w in app.text_input if w.key == 'flyover_office']
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    assert [w for w in app.text_input if w.key == 'flyover_office']
-
-
-def test_another_office_needs_a_name_before_generating(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    assert app.button(key='flyover_prepare_handoff').disabled
-    app.text_input(key='flyover_office').input('   ').run()
-    assert app.button(key='flyover_prepare_handoff').disabled
-
-
-def test_office_name_titles_the_handoff_and_keeps_the_generic_questions(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    app.text_input(key='flyover_office').input('  Student   services desk ').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    assert not app.exception
-    handoff = app.session_state['flyover_handoff']
-    assert handoff['title'] == 'Handoff for Student services desk'
-    questions = dict(handoff['sections'])['Questions to ask']
-    assert 'Which documents should I bring?' in questions
-
-
-def test_switching_to_a_preset_clears_the_office_name_and_handoff(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    app.text_input(key='flyover_office').input('Housing office').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    app.selectbox(key='flyover_pro').select('Bank officer').run()
-    assert 'flyover_handoff' not in app.session_state
-    assert 'flyover_office' not in app.session_state
-
-
-def test_typed_office_name_stays_literal_in_both_exports():
-    from student_workflow.flyover import _handoff_text
-    doc = {'title': 'Handoff for <b>*Desk*</b> #1', 'sections': [('What I’m here to do', ['F-1 (DSO)'])]}
-    markdown = _handoff_text(doc, markdown=True)
-    assert '# Handoff for \\<b\\>\\*Desk\\*\\</b\\> \\#1' in markdown
-    assert 'F-1 (DSO)' in markdown  # ordinary punctuation is not escaped
-    assert 'Handoff for <b>*Desk*</b> #1' in _handoff_text(doc, markdown=False)
-
-
-def test_office_name_is_html_escaped_on_the_page(monkeypatch):
-    app = _airshow_with_goal(monkeypatch)
-    app.selectbox(key='flyover_pro').select('Another office').run()
-    app.text_input(key='flyover_office').input('<script>x</script> office').run()
-    app.button(key='flyover_prepare_handoff').click().run()
-    html_text = str([e.value for e in app.get('html')])
-    assert '<script>x</script>' not in html_text
-    assert '&lt;script&gt;' in html_text
 
 
 def test_redraws_do_not_dim_the_page():
@@ -384,7 +398,7 @@ def test_generate_shows_a_building_spinner(monkeypatch):
     payload['student_profile']['awaiting_reply'] = []
     monkeypatch.setattr(requests, 'post', lambda *a, **kw: seen.append(list(spinning))
                         or FakeResponse(payload))
-    app = app_with(monkeypatch, payload)
+    app = profile_step_two(app_with(monkeypatch, payload))
     next(b for b in app.button if b.label == 'Generate workflow').click().run()
     assert not app.exception
     assert ['Building your workflow…'] in seen
@@ -418,19 +432,14 @@ def status_of(app: AppTest, task_id: str) -> str:
 
 
 def rows(app: AppTest, group: str) -> list[str]:
-    """Task IDs in a readiness table: 'takeoff' (still ahead) or 'done' (completed)."""
-    return [b.key.split(':', 2)[2] for b in app.button
-            if b.key and b.key.startswith(f'fly_pre:{group}:')]
+    """Task IDs on the route: 'ahead' (still to do) or 'done' (completed)."""
+    return [task_id for task_id, g in route_groups(app) if g == group]
 
 
 def counter(app: AppTest) -> str:
     import re
     page = ' '.join(str(e.value) for e in app.get('html'))
     return re.search(r'<b>(\d+ of \d+ steps complete · \d+ still ahead)</b>', page).group(1)
-
-
-def choose(app: AppTest, task_id: str) -> AppTest:
-    return app.selectbox(key='flyover_choose').select(task_id).run()
 
 
 def test_one_student_journey(live, monkeypatch):
@@ -442,28 +451,27 @@ def test_one_student_journey(live, monkeypatch):
     choose(app, DMV)
     assert not app.exception
     assert app.session_state['flyover_detail'] == DMV
-    gate = app.selectbox(key='flyover_status')
-    assert (gate.value, gate.disabled) == ('Blocked', True)
-    assert ('Blocked until you finish: Gather residency evidence for California REAL ID'
+    assert shown_status(app) == 'Blocked' and not can_change(app)
+    assert ('Do “Gather residency evidence for California REAL ID” first.'
             in values(app.caption))
-    assert DMV in rows(app, 'takeoff')
+    assert DMV in rows(app, 'ahead')
     assert len(live.posts()) == posts
     assert 'class="fly-board"' not in str([e.value for e in app.get('html')])
 
-    # Switch to I-94 and set it to In Progress from its own row: it stays in the list.
+    # Open I-94 and set it to In Progress: it stays on the route, still ahead.
     choose(app, I94)
-    app.selectbox(key=f'fly_status:takeoff:{I94}').select('In Progress').run()
+    set_waiting(app)
     assert not app.exception
     assert status_of(app, I94) == 'In Progress'
-    assert I94 in rows(app, 'takeoff')
+    assert I94 in rows(app, 'ahead')
     assert counter(app) == '0 of 8 steps complete · 8 still ahead'
     assert app.session_state['flyover_detail'] == I94
     assert app.session_state['flyover_page'] == 'workflow'
 
     # Complete it from the gate: history, counter, and the same task stays selected.
-    app.selectbox(key='flyover_status').select('Completed').run()
+    mark_done(app)
     assert status_of(app, I94) == 'Completed'
-    assert I94 in rows(app, 'done') and I94 not in rows(app, 'takeoff')
+    assert I94 in rows(app, 'done') and I94 not in rows(app, 'ahead')
     assert counter(app) == '1 of 8 steps complete · 7 still ahead'
     assert app.session_state['flyover_detail'] == I94
     assert app.button(key='flyover_take_next')  # offered, not taken
@@ -472,7 +480,7 @@ def test_one_student_journey(live, monkeypatch):
     app.button(key='flyover_status:reopen').click().run()
     assert not app.exception
     assert status_of(app, I94) == 'Ready'
-    assert I94 in rows(app, 'takeoff') and I94 not in rows(app, 'done')
+    assert I94 in rows(app, 'ahead') and I94 not in rows(app, 'done')
     assert counter(app) == '0 of 8 steps complete · 8 still ahead'
     assert any(v.startswith('Retrieve your I-94 record reopened') for v in values(app.success))
     path, body = live.posts()[-1]
@@ -483,11 +491,10 @@ def test_one_student_journey(live, monkeypatch):
     def refuse(*args, **kwargs):
         raise requests.Timeout('private detail')
     monkeypatch.setattr(requests, 'post', refuse)
-    app.selectbox(key='flyover_status').select('In Progress').run()
+    set_waiting(app)
     assert not app.exception
     assert status_of(app, I94) == 'Ready'
-    assert app.selectbox(key='flyover_status').value == 'Ready'
-    assert app.selectbox(key=f'fly_status:takeoff:{I94}').value == 'Ready'
+    assert shown_status(app) == 'Ready'
     assert any('progress has been kept' in v for v in values(app.error))
     assert not any('private detail' in v for v in values(app.error))
     assert app.session_state['flyover_detail'] == I94
@@ -497,7 +504,7 @@ def test_reopening_a_prerequisite_names_the_completed_task_that_needs_it(live):
     app = signed_in_app(APP)
     for task_id in (RESIDENCY, DMV):  # residency unblocks REAL ID; complete both
         choose(app, task_id)
-        app.selectbox(key='flyover_status').select('Completed').run()
+        mark_done(app)
         assert status_of(app, task_id) == 'Completed'
     choose(app, RESIDENCY)
     posts = len(live.posts())
@@ -513,47 +520,75 @@ def test_reopening_a_prerequisite_names_the_completed_task_that_needs_it(live):
     assert status_of(app, DMV) != 'Completed'
 
 
-def test_go_to_navigates_without_duplicate_tabs_and_keeps_the_selected_task(live):
+def test_every_page_is_reachable_without_a_go_to_menu_and_keeps_the_task(live):
     app = choose(signed_in_app(APP), DMV)
-    assert [o for o in app.selectbox(key='flyover_goto').options] == [
-        'Workflow and readiness', 'Checklist', 'Alerts', 'Profile', 'Office handoff',
-        'Updates and credits']
-    assert len(app.button_group) == 0
-    go_to(app, 'checklist')
-    assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_goto').value == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == DMV
-    go_to(app, 'profile')
-    assert not app.exception
-    assert app.selectbox(key='flyover_goto').value == 'profile'
-    for page, heading in [('handoff', 'Handoff for your visit'),
-                          ('updates', 'Updates and credits'), ('alerts', 'Alerts')]:
+    assert not [box for box in app.selectbox if box.key == 'flyover_goto']
+    for page, heading in [('profile', 'Your profile'), ('updates', 'Updates and credits')]:
         go_to(app, page)
         assert not app.exception and heading in values(app.subheader)
-        assert len(app.button_group) == 0
+    go_to(app, 'handoff')  # from the selected task's own page
+    assert not app.exception and 'Talk to the office' in values(app.subheader)
+    app.button(key='fly_handoff_back').click().run()
+    assert (app.session_state['flyover_page'], app.session_state['flyover_detail']) == (
+        'checklist', DMV)
     go_to(app, 'workflow')
-    assert app.selectbox(key='flyover_choose').value == DMV  # kept across every page
+    assert app.session_state['flyover_detail'] == DMV  # kept across every page
+    assert shown_status(app) == 'Blocked'  # DMV's stop is the open one
+
+
+def test_old_alerts_links_land_on_the_route(live):
+    app = signed_in_app(APP)
+    app.session_state['flyover_page'] = 'alerts'
+    app.run()
+    assert not app.exception and app.session_state['flyover_page'] == 'workflow'
+
+
+def test_the_profile_bar_opens_the_profile_page(live):
+    app = signed_in_app(APP)
+    app.button(key='flyover_profile_view').click().run()
+    assert app.session_state['flyover_page'] == 'profile'
+
+
+def test_the_task_page_has_a_task_picker_and_pages_through_the_route(live):
+    app = open_checklist(signed_in_app(APP), I94)
+    assert not [s for s in app.selectbox if s.key == 'flyover_checklist_pick']  # the old one
+    pick = app.selectbox(key='fly_cl_pick:en')  # View Checklist redesign: pick any task
+    assert pick.options[0].startswith('1. ')  # numbered in the workflow's order
+    other = next(t['id'] for t in app.session_state['flyover_data']['workflow'] if t['id'] != I94)
+    pick.set_value(other).run()
+    assert app.session_state['flyover_detail'] == other
+    app = open_checklist(app, I94)
+    go_to(app, 'workflow')
+    order = route(app)
+    app = open_checklist(app, order[0])
+    assert not [b for b in app.button if b.key == 'fly_cl_prev']  # first on the route
+    app.button(key='fly_cl_next').click().run()
+    assert app.session_state['flyover_detail'] == order[1]
+    app.button(key='fly_cl_prev').click().run()
+    assert app.session_state['flyover_detail'] == order[0]
+    app.button(key='fly_cl_back').click().run()
+    assert app.session_state['flyover_page'] == 'workflow'
 
 
 def test_checklist_status_saves_against_its_task_and_stays_on_the_tab(live):
     app = open_checklist(signed_in_app(APP), I94)
-    app.selectbox(key='flyover_checklist_status').select('In Progress').run()
+    set_waiting(app, widget='flyover_checklist_status')
     assert not app.exception
     assert status_of(app, I94) == 'In Progress'
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == I94
-    # The row and the Checklist control have different widget keys for the same task.
+    assert app.session_state['flyover_detail'] == I94
+    # The route's open stop and the Checklist control have different keys for the same task.
     go_to(app, 'workflow')
-    assert app.selectbox(key=f'fly_status:takeoff:{I94}').value == 'In Progress'
+    assert shown_status(app) == 'In Progress'
 
 
-def test_blocked_row_offers_its_checklist_and_the_blocker_action(live):
-    app = signed_in_app(APP)
-    app.button(key=f'fly_status:takeoff:{DMV}:open').click().run()
+def test_blocked_stop_offers_its_checklist_and_the_blocker_action(live):
+    app = choose(signed_in_app(APP), DMV)
+    app.button(key='flyover_checklist').click().run()
     assert app.session_state['flyover_page'] == 'checklist'
-    assert app.selectbox(key='flyover_checklist_pick').value == DMV
+    assert app.session_state['flyover_detail'] == DMV
     go_to(app, 'workflow')
-    app.button(key=f'flyover_resolve:{DMV}:fly_status:takeoff:{DMV}').click().run()
+    app.button(key=f'flyover_resolve:{DMV}').click().run()
     assert status_of(app, RESIDENCY) == 'In Progress'
 
 

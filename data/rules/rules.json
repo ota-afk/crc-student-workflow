@@ -4,28 +4,67 @@
       "id": "task_i94_retrieval",
       "title": "Retrieve your I-94 record",
       "priority": "Recommended",
+      "category": "immigration",
       "prerequisites": [],
       "rule_ids": [
         "rule_i94_retrieval_guidance"
+      ],
+      "steps": [
+        {
+          "id": "look_up",
+          "kind": "do",
+          "text": "Look up your most recent I-94 on the official I-94 website (i94.cbp.dhs.gov) or in the CBP One app.",
+          "rule_id": "rule_i94_retrieval_guidance"
+        },
+        {
+          "id": "save",
+          "kind": "do",
+          "text": "Print it, or keep a digital copy on your phone.",
+          "rule_id": "rule_i94_retrieval_guidance"
+        }
       ]
     },
     {
       "id": "task_sevis_fee",
       "title": "Check your I-901 SEVIS fee payment record",
       "priority": "Recommended",
+      "category": "immigration",
       "prerequisites": [],
       "rule_ids": [
         "rule_i901_payment_record"
+      ],
+      "steps": [
+        {
+          "id": "sevis_id",
+          "kind": "prepare",
+          "text": "Have the SEVIS ID from your Form I-20 ready.",
+          "rule_id": "rule_i901_payment_record"
+        },
+        {
+          "id": "print",
+          "kind": "do",
+          "text": "On fmjfee.com, choose Check I-901 Status / Print Payment Confirmation and print your receipt.",
+          "rule_id": "rule_i901_payment_record"
+        },
+        {
+          "id": "match",
+          "kind": "do",
+          "text": "Check that the SEVIS ID on the receipt matches your current I-20.",
+          "rule_id": "rule_i901_payment_record"
+        }
       ]
     },
     {
       "id": "task_school_checkin",
       "title": "Report to your school's international student office",
       "priority": "Required",
+      "category": "school",
       "prerequisites": [],
       "rule_ids": [
         "rule_generic_f1_arrival_reporting",
-        "rule_crc_arrival_reporting"
+        "rule_crc_arrival_reporting",
+        "rule_f1_initial_report_by_program_start",
+        "rule_f1_transfer_report_within_15_days"
       ],
       "before_you_go": {
         "required_documents": [],
@@ -57,21 +96,75 @@
       "offices": [
         "crc_international_students",
         "crc_admissions_records"
+      ],
+      "steps": [
+        {
+          "id": "welcome_packet",
+          "kind": "prepare",
+          "text": "Read the arrival instructions in the Welcome Packet sent with your admission letter.",
+          "rule_id": "rule_crc_international_appointment"
+        },
+        {
+          "id": "documents",
+          "kind": "prepare",
+          "text": "Bring your passport, F-1 visa and Form I-20, plus your I-94.",
+          "rule_id": "rule_crc_entry_documents"
+        },
+        {
+          "id": "book",
+          "kind": "book",
+          "text": "Call (916) 691-7411 or email CRC-InternationalStudents@crc.losrios.edu to book a time with the International Student Advisor.",
+          "rule_id": "rule_crc_international_appointment"
+        },
+        {
+          "id": "report",
+          "kind": "do",
+          "text": "Report to the International Student Advisor as soon as you arrive.",
+          "rule_id": "rule_crc_arrival_reporting"
+        },
+        {
+          "id": "contact_dso",
+          "kind": "book",
+          "text": "Contact your school's DSO after you arrive.",
+          "rule_id": "rule_generic_f1_arrival_reporting"
+        },
+        {
+          "id": "follow",
+          "kind": "do",
+          "text": "Follow your school's arrival-reporting instructions.",
+          "rule_id": "rule_generic_f1_arrival_reporting"
+        }
       ]
     },
     {
       "id": "task_proof_of_residency",
       "title": "Gather residency evidence for California REAL ID",
       "priority": "Recommended",
+      "category": "dmv",
       "prerequisites": [],
       "rule_ids": [
         "rule_california_real_id_residency"
+      ],
+      "steps": [
+        {
+          "id": "pick_two",
+          "kind": "prepare",
+          "text": "Pick two different printed documents that show your California mailing address, such as a utility bill, a bank record or a lease.",
+          "rule_id": "rule_california_real_id_residency"
+        },
+        {
+          "id": "check_names",
+          "kind": "prepare",
+          "text": "Check that the name and address on them follow DMV's instructions, including the exceptions.",
+          "rule_id": "rule_california_real_id_residency"
+        }
       ]
     },
     {
       "id": "task_dmv_id",
       "title": "Apply for a California REAL ID card",
       "priority": "Recommended",
+      "category": "dmv",
       "prerequisites": [
         "task_proof_of_residency"
       ],
@@ -147,21 +240,267 @@
       "offices": [
         "dmv_sacramento_south",
         "dmv_sacramento"
+      ],
+      "applies_if": {
+        "dmv_goal": [
+          null,
+          "id_card"
+        ]
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "kind": "prepare",
+          "text": "Bring one proof of identity, such as your foreign passport with a valid U.S. visa and your approved I-94.",
+          "rule_id": "rule_dmv_real_id_identity"
+        },
+        {
+          "id": "residency",
+          "kind": "prepare",
+          "text": "Bring your two California residency documents.",
+          "rule_id": "rule_california_real_id_residency"
+        },
+        {
+          "id": "application",
+          "kind": "prepare",
+          "text": "Start the DL/ID application online, or fill in the paper form at the office.",
+          "rule_id": "rule_dmv_id_paper_application"
+        },
+        {
+          "id": "book",
+          "kind": "book",
+          "text": "Book a First-time REAL ID Application appointment.",
+          "rule_id": "rule_dmv_real_id_booking"
+        },
+        {
+          "id": "visit",
+          "kind": "do",
+          "text": "Go to your appointment and pay the $40 ID card fee.",
+          "rule_id": "rule_dmv_id_fee"
+        }
+      ]
+    },
+    {
+      "id": "task_dmv_driver_license",
+      "title": "Apply for a California driver's license",
+      "priority": "Recommended",
+      "category": "dmv",
+      "prerequisites": [
+        "task_confirm_sevis_active"
+      ],
+      "rule_ids": [
+        "rule_dhs_driver_license_wait",
+        "rule_dmv_driver_license_steps"
+      ],
+      "before_you_go": {
+        "hours": {
+          "text": "Use the [DMV office finder](https://www.dmv.ca.gov/portal/locations/) to choose a field office and check its calendar for your visit date.",
+          "rule_id": "rule_dmv_office_finder"
+        },
+        "appointment_rules": {
+          "text": "Get an instruction permit first. Start the application online or at a DMV office; the driving test needs an appointment and proof of insurance.",
+          "rule_id": "rule_dmv_driver_license_steps"
+        },
+        "phone": {
+          "text": "DMV customer service 1-800-777-0133, Monday through Friday, 8 a.m. to 5 p.m. TTY 1-800-368-4327. Choose [Chat with a Live Agent](https://www.dmv.ca.gov/portal/contacting-dmv/) for online help.",
+          "rule_id": "rule_dmv_customer_service"
+        },
+        "official_url": {
+          "text": "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/driver-licenses-dl/",
+          "rule_id": "rule_dmv_driver_license_steps"
+        },
+        "warnings": [
+          {
+            "text": "Depending on your situation: if you are using the passport option as proof of identity, bring your unexpired foreign passport, valid U.S. visa and approved I-94, and follow DMV’s original or certified-copy instructions. If your current name differs from your identity document, also bring supporting name-change documents. These depend on your situation and are not part of the document checklist. DMV’s list includes other accepted identity options.",
+            "rule_id": "rule_dmv_real_id_identity"
+          },
+          {
+            "text": "Retrieve your latest electronic I-94 through the official CBP I-94 service and print it if needed.",
+            "rule_id": "rule_i94_retrieval_guidance"
+          },
+          {
+            "text": "If you already have a Social Security number (SSN), provide it to DMV. DMV describes an exemption for legally present applicants who are ineligible for an SSN. Ask DMV how its SSN requirement applies to your REAL ID application. You can ask: “I’m applying for my first California REAL ID card and I don’t have an SSN. Can you tell me whether I can apply in my situation, which documents to bring, and how to book the right appointment?” If your SSN is pending, tell DMV and ask whether you should wait to apply.",
+            "rule_id": "rule_dmv_id_ssn_guidance"
+          }
+        ]
+      },
+      "offices": [
+        "dmv_sacramento_south",
+        "dmv_sacramento"
+      ],
+      "applies_if": {
+        "dmv_goal": [
+          "driver_license"
+        ]
+      },
+      "steps": [
+        {
+          "id": "application",
+          "kind": "prepare",
+          "text": "Complete the California Driver's License or ID Card Application online.",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "documents",
+          "kind": "prepare",
+          "text": "Bring proof of identity and residency.",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "book_permit",
+          "kind": "book",
+          "text": "Book a DMV office visit for your instruction permit.",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "permit",
+          "kind": "do",
+          "text": "At the office: pay the fee, pass the vision exam, have your photo taken and pass the knowledge test (80% to pass).",
+          "rule_id": "rule_dmv_instruction_permit"
+        },
+        {
+          "id": "drive_test",
+          "kind": "book",
+          "text": "When you meet the requirements, book your drive test and bring proof of insurance.",
+          "rule_id": "rule_dmv_driver_license_steps"
+        }
       ]
     },
     {
       "id": "task_bank_account",
       "title": "Open a U.S. bank account",
       "priority": "Optional",
+      "category": "bank",
       "prerequisites": [],
       "rule_ids": [
         "rule_bank_account_identification_guidance"
+      ],
+      "steps": [
+        {
+          "id": "compare",
+          "kind": "prepare",
+          "text": "Compare banks: monthly fees, minimum balance, ATM and overdraft fees.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        },
+        {
+          "id": "ids",
+          "kind": "prepare",
+          "text": "Bring a photo ID, such as your passport, and a second ID, such as a bill with your name and address.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        },
+        {
+          "id": "no_ssn",
+          "kind": "prepare",
+          "text": "If you don't have an SSN, ask whether you can open an account without one.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        },
+        {
+          "id": "deposit",
+          "kind": "do",
+          "text": "Open the account with your first deposit; banks often ask for about $25 to $100.",
+          "rule_id": "rule_bank_account_identification_guidance"
+        }
+      ]
+    },
+    {
+      "id": "task_ssn_application",
+      "title": "Apply for a Social Security number for your on-campus job",
+      "priority": "Recommended",
+      "category": "ssn_work",
+      "prerequisites": [
+        "task_school_checkin"
+      ],
+      "rule_ids": [
+        "rule_ssa_f1_ssn_eligibility",
+        "rule_ssa_f1_ssn_documents",
+        "rule_ssa_f1_ssn_wait",
+        "rule_ssa_first_ssn_application"
+      ],
+      "before_you_go": {
+        "required_documents": [
+          {
+            "text": "A letter from your DSO that identifies you, confirms your current F-1 status and names your on-campus employer and type of work. Ask your international student office for it.",
+            "rule_id": "rule_ssa_f1_ssn_documents"
+          },
+          {
+            "text": "Evidence of the job, such as a letter from your employer describing the job, your start date and hours, and your supervisor's contact information, signed and dated by your supervisor.",
+            "rule_id": "rule_ssa_f1_ssn_documents"
+          }
+        ],
+        "appointment_rules": {
+          "text": "Start your first SSN application online, then visit a local Social Security office to show your documents.",
+          "rule_id": "rule_ssa_first_ssn_application"
+        },
+        "official_url": {
+          "text": "https://www.ssa.gov/pubs/EN-05-10181.pdf",
+          "rule_id": "rule_ssa_f1_ssn_eligibility"
+        },
+        "warnings": [
+          {
+            "text": "SSA suggests waiting 48 hours after reporting to your school before you apply.",
+            "rule_id": "rule_ssa_f1_ssn_wait"
+          },
+          {
+            "text": "For your first SSN, start at the [SSA first-time application page](https://www.ssa.gov/number-card/request-number-first-time). Ask SSA: “Hi, I’m an F-1 student applying for a Social Security number for the first time. Can you tell me what documents I need and help me schedule a visit if I need one?”",
+            "rule_id": "rule_ssa_first_ssn_application"
+          },
+          {
+            "text": "For SSA appointment help, call 1-800-772-1213, Monday through Friday, 8 a.m. to 7 p.m. local time in California. TTY 1-800-325-0778. To schedule online, open the [SSA appointment page](https://www.ssa.gov/manage-benefits/make-an-appointment) and select Get started. If you already applied, call and ask: “I applied for an SSN on [date] and I’m still waiting. Can you check whether you need any more documents from me and tell me what I should do next?”",
+            "rule_id": "rule_ssa_appointment_contact"
+          },
+          {
+            "text": "Search by ZIP code in the [SSA office locator](https://www.ssa.gov/locator) for the address, phone number and services of your local office or Card Center.",
+            "rule_id": "rule_ssa_office_locator"
+          }
+        ]
+      },
+      "offices": [],
+      "applies_if": {
+        "has_ssn": [
+          false
+        ],
+        "has_campus_job": [
+          true
+        ]
+      },
+      "steps": [
+        {
+          "id": "dso_letter",
+          "kind": "prepare",
+          "text": "Ask your DSO for a letter that confirms your F-1 status and names your on-campus job.",
+          "rule_id": "rule_ssa_f1_ssn_documents"
+        },
+        {
+          "id": "employer_letter",
+          "kind": "prepare",
+          "text": "Get a letter about the job from your employer, signed and dated by your supervisor.",
+          "rule_id": "rule_ssa_f1_ssn_documents"
+        },
+        {
+          "id": "wait",
+          "kind": "do",
+          "text": "Wait at least 48 hours after reporting to your school.",
+          "rule_id": "rule_ssa_f1_ssn_wait"
+        },
+        {
+          "id": "online",
+          "kind": "prepare",
+          "text": "Start your SSN application online.",
+          "rule_id": "rule_ssa_first_ssn_application"
+        },
+        {
+          "id": "visit",
+          "kind": "book",
+          "text": "Visit a local Social Security office to show your documents.",
+          "rule_id": "rule_ssa_first_ssn_application"
+        }
       ]
     },
     {
       "id": "task_confirm_sevis_active",
       "title": "Before applying for a driver's license, ask your DSO to confirm your SEVIS record is Active",
       "priority": "Recommended",
+      "category": "school",
       "prerequisites": [],
       "rule_ids": [
         "rule_dso_sevis_confirmation_referral"
@@ -169,12 +508,33 @@
       "offices": [
         "crc_international_students",
         "crc_admissions_records"
+      ],
+      "applies_if": {
+        "dmv_goal": [
+          null,
+          "driver_license"
+        ]
+      },
+      "steps": [
+        {
+          "id": "ask_dso",
+          "kind": "book",
+          "text": "Contact your DSO and ask them to confirm that your SEVIS record is Active.",
+          "rule_id": "rule_dso_sevis_confirmation_referral"
+        },
+        {
+          "id": "then_apply",
+          "kind": "do",
+          "text": "Apply for your driver's license only after your DSO confirms it.",
+          "rule_id": "rule_dso_sevis_confirmation_referral"
+        }
       ]
     },
     {
       "id": "task_crc_fee_payment",
       "title": "Pay CRC tuition and fees",
       "priority": "Required",
+      "category": "school",
       "prerequisites": [],
       "rule_ids": [
         "rule_crc_fall_2026_payment_deadline",
@@ -184,6 +544,20 @@
       ],
       "offices": [
         "crc_business_services"
+      ],
+      "steps": [
+        {
+          "id": "choose",
+          "kind": "prepare",
+          "text": "Choose how to pay: online in eServices (credit card), in person at Business Services (cash, check or card), or the payment plan ($15 a semester).",
+          "rule_id": "rule_crc_fee_payment_methods"
+        },
+        {
+          "id": "pay",
+          "kind": "do",
+          "text": "Pay before your due date.",
+          "rule_id": "rule_crc_fee_payment_methods"
+        }
       ]
     }
   ],
@@ -655,6 +1029,189 @@
           }
         }
       }
+    },
+    {
+      "rule_id": "rule_f1_initial_report_by_program_start",
+      "statement": "New F-1 students must report to their school by the program start date on the Form I-20. If you do not report by then, your DSO may terminate your SEVIS record.",
+      "layer": "federal",
+      "school_id": null,
+      "high_risk": true,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.ice.gov/sevis/students",
+      "evidence": "If you do not report to your school by your program start date, your DSO may terminate your SEVIS record.",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null,
+      "deadline": {
+        "from": "program_start_date",
+        "student_type": "new",
+        "days_after": 0
+      }
+    },
+    {
+      "rule_id": "rule_f1_transfer_report_within_15_days",
+      "statement": "A student transferring from another U.S. school must contact the new school's DSO and register for classes within 15 days of the program start date on the new Form I-20.",
+      "layer": "federal",
+      "school_id": null,
+      "high_risk": true,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.ice.gov/sevis/f1-transfers",
+      "evidence": "A transferring student must also contact the new DSO within 15 days of the program start date and register for classes.",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null,
+      "deadline": {
+        "from": "program_start_date",
+        "student_type": "transfer",
+        "days_after": 15
+      }
+    },
+    {
+      "rule_id": "rule_ssa_f1_ssn_eligibility",
+      "statement": "SSA generally assigns SSNs to people who are authorized to work in the United States. An F-1 student with an on-campus job can apply; an SSN is not issued just to enroll in a school.",
+      "layer": "federal",
+      "school_id": null,
+      "high_risk": true,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.ssa.gov/pubs/EN-05-10181.pdf",
+      "evidence": "In general, only noncitizens who have DHS’ permission to work can apply for an SSN.",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_ssa_f1_ssn_documents",
+      "statement": "For an on-campus job, SSA asks for a letter from your designated school official that identifies you, confirms your current status and names your employer and type of work, plus evidence of the job, such as a letter from your employer signed and dated by your supervisor.",
+      "layer": "federal",
+      "school_id": null,
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.ssa.gov/pubs/EN-05-10181.pdf",
+      "evidence": "We also need to see evidence of that employment, such as a recent pay slip or a letter from your employer.",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_ssa_f1_ssn_wait",
+      "statement": "SSA suggests waiting 48 hours after reporting to your school before you apply for an SSN.",
+      "layer": "federal",
+      "school_id": null,
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.ssa.gov/pubs/EN-05-10181.pdf",
+      "evidence": "We suggest you wait 48 hours after reporting to your school before you apply for an SSN.",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_dhs_driver_license_wait",
+      "statement": "DHS suggests waiting 10 days after arriving in the United States before applying for a driver's license, and confirming with your DSO that your SEVIS record is Active.",
+      "layer": "federal",
+      "school_id": null,
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://studyinthestates.dhs.gov/students/study/driving-in-the-united-states",
+      "evidence": "Waiting 10 days after arriving in the United States to apply for a driver's license",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": {
+        "from": "arrival_date",
+        "days": 10
+      }
+    },
+    {
+      "rule_id": "rule_dmv_driver_license_steps",
+      "statement": "A first-time adult applicant starts with an instruction permit: apply, pay the application fee, and complete the thumbprint, photo, vision exam and knowledge tests at a DMV office. The driving test needs an appointment and proof of insurance.",
+      "layer": "california",
+      "school_id": null,
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/driver-licenses-dl/",
+      "evidence": "driving tests are not given without an appointment",
+      "last_checked": "2026-12-01",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_crc_entry_documents",
+      "statement": "CRC tells new international students to have a valid passport, a valid F-1 visa and their I-20 when they enter the U.S.; the port of entry admits them on the I-20 and I-94.",
+      "layer": "school",
+      "school_id": "crc",
+      "high_risk": true,
+      "verification_status": "needs_verification",
+      "source_url": "https://crc.losrios.edu/student-resources/support-services/international-students-office",
+      "evidence": "When you enter the U.S., you will need to have:",
+      "last_checked": "2026-12-02",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_crc_fee_payment_methods",
+      "statement": "CRC fees can be paid online in eServices with a credit card, by mailed check, in person at Business Services (check, cash or credit card), or with the student payment plan, which has a non-refundable $15 fee each semester.",
+      "layer": "school",
+      "school_id": "crc",
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://crc.losrios.edu/admissions/financial-aid-and-fees/tuition-and-fees/fee-payment-deadlines",
+      "evidence": "Online through eServices with a credit card.",
+      "last_checked": "2026-12-02",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
+    },
+    {
+      "rule_id": "rule_dmv_instruction_permit",
+      "statement": "Applicants 18 or older complete the DL/ID application, visit a DMV office with proof of identity and residency, pay the application fee, pass a vision exam, have a photo taken and pass the knowledge test (80% to pass) to get an instruction permit before the drive test.",
+      "layer": "california",
+      "school_id": null,
+      "high_risk": false,
+      "verification_status": "needs_verification",
+      "source_url": "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/instruction-permits/",
+      "evidence": "There are multiple choice questions based on the California Driver's Handbook, and a passing score is 80%.",
+      "last_checked": "2026-12-02",
+      "last_verified": null,
+      "verified_by": null,
+      "second_checker": null,
+      "second_check_date": null,
+      "changed": null,
+      "timing": null
     }
   ],
   "offices": [
@@ -665,7 +1222,133 @@
       "address": null,
       "period_note": "No hours published on the office page (checked 2026-11-17).",
       "weekly_hours": null,
-      "closures": [],
+      "closures": [
+        {
+          "date": "2026-09-07",
+          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-11",
+          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-26",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-27",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-28",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-11-29",
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-19",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-20",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-23",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-24",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-26",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-27",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-28",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-29",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-30",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-31",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-01-02",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-03",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-18",
+          "note": "Martin Luther King, Jr.'s Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-12",
+          "note": "Abraham Lincoln's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-15",
+          "note": "George Washington's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-03-31",
+          "note": "Farmworkers Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-05-31",
+          "note": "Memorial Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        }
+      ],
       "source_url": "https://crc.losrios.edu/student-resources/support-services/international-students-office",
       "evidence": "Or call (916) 691-7411 to schedule an appointment with an International Admissions Advisor.",
       "retrieved_on": "2026-11-17",
@@ -721,27 +1404,128 @@
       "closures": [
         {
           "date": "2026-09-07",
-          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)"
+          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-11",
-          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)"
+          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-26",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-27",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-28",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-29",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-19",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-20",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-23",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-24",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-26",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-27",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-28",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-29",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-30",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-31",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-01-02",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-03",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-18",
+          "note": "Martin Luther King, Jr.'s Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-12",
+          "note": "Abraham Lincoln's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-15",
+          "note": "George Washington's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-03-31",
+          "note": "Farmworkers Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-05-31",
+          "note": "Memorial Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
         }
       ],
       "source_url": "https://crc.losrios.edu/admissions/admissions-and-records-office",
@@ -797,27 +1581,128 @@
       "closures": [
         {
           "date": "2026-09-07",
-          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)"
+          "note": "Labor Day: 'offices will be closed' (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-11",
-          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)"
+          "note": "Veterans Day (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-26",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-27",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-28",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
         },
         {
           "date": "2026-11-29",
-          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)"
+          "note": "Thanksgiving Recess (CRC Fall 2026 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-19",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-20",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-23",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-24",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-26",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-27",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-28",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-29",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-30",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2026-12-31",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-01-02",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-03",
+          "note": "Winter Recess (CRC Fall 2026 Academic Calendar; offices open Dec 18, 21 and 22)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/fall-2026-academic-calendar"
+        },
+        {
+          "date": "2027-01-18",
+          "note": "Martin Luther King, Jr.'s Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-12",
+          "note": "Abraham Lincoln's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-02-15",
+          "note": "George Washington's Birthday (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-03-31",
+          "note": "Farmworkers Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
+        },
+        {
+          "date": "2027-05-31",
+          "note": "Memorial Day (CRC Spring 2027 Academic Calendar)",
+          "source_url": "https://crc.losrios.edu/admissions/academic-calendar-and-deadlines/spring-2027-academic-calendar"
         }
       ],
       "source_url": "https://crc.losrios.edu/student-resources/support-services/business-services",
@@ -872,12 +1757,34 @@
       ],
       "closures": [
         {
+          "date": "2026-09-07",
+          "note": "Labor Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-11-11",
+          "note": "Veterans Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
           "date": "2026-11-26",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         },
         {
           "date": "2026-11-27",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Christmas Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         }
       ],
       "source_url": "https://www.dmv.ca.gov/portal/field-office/sacramento-south/",
@@ -932,12 +1839,34 @@
       ],
       "closures": [
         {
+          "date": "2026-09-07",
+          "note": "Labor Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-11-11",
+          "note": "Veterans Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
           "date": "2026-11-26",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         },
         {
           "date": "2026-11-27",
-          "note": "Shown as 'closed' on the page"
+          "note": "Thanksgiving (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2026-12-25",
+          "note": "Christmas Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
+        },
+        {
+          "date": "2027-01-01",
+          "note": "New Year's Day (DMV holidays: all DMV offices are closed)",
+          "source_url": "https://www.dmv.ca.gov/portal/holidays/"
         }
       ],
       "source_url": "https://www.dmv.ca.gov/portal/field-office/sacramento/",

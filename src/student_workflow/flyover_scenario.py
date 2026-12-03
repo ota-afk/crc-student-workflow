@@ -48,8 +48,14 @@ def notice_html(as_of: date | str = SCENARIO_AS_OF) -> str:
     role="note": screen readers announce it as an aside once, not as a live alert on every
     redraw. The text is ours (no user input), so it needs no escaping.
     """
-    headline, details = notice_lines(as_of)
-    return (f'<div class="fly-demo-notice" role="note" aria-label="Demo notice">'
+    from .flyover_i18n import (  # the page's language; export_line stays English
+        long_day,
+        t,
+    )
+    headline = t('Flyover demo · Updates coming soon.')
+    details = t('This walkthrough is set on {date}. Current office hours aren’t confirmed. '
+                'Check the official office page before visiting.', date=long_day(as_of))
+    return (f'<div class="fly-demo-notice" role="note" aria-label="{t("Demo notice")}">'
             f'<b>{headline}</b> {details}</div>')
 
 

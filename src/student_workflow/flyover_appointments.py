@@ -7,14 +7,18 @@ What this does and deliberately does not do:
 - Free times are optional weekly windows the student types in, kept in this browser session
   only. They are never sent to the API or the model.
 - Matching free times against an office needs structured, sourced office hours that are
-  confirmed for the workflow's date (visit_hours). Anything less (no hours, hours for another
-  period or with no dates, unverified hours, another service's hours, a listed closure) is
+  confirmed for the workflow's date (visit_hours). Undated hours are the office's regular
+  hours. Anything less (no hours, hours for another period, unverified hours, another
+  service's hours, a listed closure) is
   "Hours for this date aren't confirmed" plus the office's own page, never a suggested time.
   Never invent hours, slots, bookings or verification dates.
 """
 
 import hashlib
 from datetime import date, time, timedelta
+
+from .flyover_i18n import long_day, short_day, t
+from .flyover_i18n import weekday as weekday_name
 
 DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 TIMEZONE_LABEL = 'Pacific time (America/Los_Angeles)'
@@ -174,31 +178,30 @@ def visit_hours(office: dict, as_of) -> dict:
 
     Confirmed only when the office publishes in-person hours, they are for the visit's own
     service, the office is not listed as closed that day, the source's dates cover as_of
-    (in_effect True; None = no dates, so not confirmed) and our team verified them.
+    (in_effect True; None = no dates: the office's regular hours, so they apply) and our
+    team verified them.
     Phone or virtual hours never count as visit hours (in_person_hours drops them).
     """
     day = _day(as_of)
-    when = f'{day:%B} {day.day}, {day.year}'
+    when = long_day(day)
     if not in_person_hours(office):
         return {'confirmed': False, 'reason': 'no_hours',
-                'detail': 'The office publishes no in-person hours we can use.'}
+                'detail': t('The office publishes no in-person hours we can use.')}
     if office['office_id'] in OTHER_SERVICE:
         return {'confirmed': False, 'reason': 'other_service',
-                'detail': OTHER_SERVICE[office['office_id']]}
+                'detail': t(OTHER_SERVICE[office['office_id']])}
     closed = next((c for c in office.get('closures') or [] if _day(c['date']) == day), None)
     if closed:
         return {'confirmed': False, 'reason': 'closed',
-                'detail': f'The office is listed as closed on {when}: {closed["note"]}'}
+                'detail': t('The office is listed as closed on {date}: {note}', date=when,
+                            note=closed['note'])}
     if office.get('in_effect') is False:
         return {'confirmed': False, 'reason': 'other_period',
-                'detail': f'The published hours are for another period, not {when}.'}
-    if office.get('in_effect') is None:
-        return {'confirmed': False, 'reason': 'undated',
-                'detail': f'The published hours have no date range, so they may not apply on '
-                          f'{when}.'}
+                'detail': t('The published hours are for another period, not {date}.',
+                            date=when)}
     if office.get('verification_status') != 'verified':
         return {'confirmed': False, 'reason': 'unverified',
-                'detail': "Our team hasn't double-checked these hours with the office yet."}
+                'detail': t("Our team hasn't double-checked these hours with the office yet.")}
     return {'confirmed': True, 'reason': 'confirmed', 'detail': ''}
 
 
@@ -226,3 +229,82 @@ def match_line(office: dict, windows: list[dict], as_of) -> str:
         return (f'Your free times overlap {name}\'s published hours: {describe_windows(found)}. '
                 'Confirm before you go; this is not a booking.')
     return f'No overlap with {name}\'s published hours ({hours_summary(office)}).'
+
+
+# ---- One day on the office calendar (Checklist tab) ----
+
+def short_clock(moment: time) -> str:
+    """'8', '4:30': compact enough for a calendar cell."""
+    hour = moment.hour % 12 or 12
+    return f'{hour}' if moment.minute == 0 else f'{hour}:{moment:%M}'
+
+
+def day_status(office: dict, day) -> dict:
+    """What one calendar day shows for an office, only from what its sources say.
+
+    {'kind': 'open' | 'closed' | 'weekend' | 'unknown', 'short': cell text,
+     'detail': one or two sentences, 'source': the page that says so (or None)}.
+    A listed closure always wins. Undated hours are the office's regular hours, so they count
+    as open; dated hours count only on a day their dates cover, and days outside that period
+    are 'unknown', never guessed.
+    """
+    day = _day(day)
+    source = office.get('source_url')
+    closed = next((c for c in office.get('closures') or [] if _day(c['date']) == day), None)
+    if closed:
+        return {'kind': 'closed', 'short': 'Closed', 'detail': closed['note'] + '.',
+                'source': closed.get('source_url') or source}
+    weekday = DAYS[day.weekday()]
+    hours = in_person_hours(office)
+    if hours is None:
+        if day.weekday() >= 5:
+            return {'kind': 'weekend', 'short': '', 'source': None,
+                    'detail': t('Weekend. This office publishes no hours.')}
+        return {'kind': 'unknown', 'short': '–', 'source': source,
+                'detail': t('This office publishes no in-person hours. Contact it to book a '
+                            'time before you go.')}
+    today = next((h for h in hours if h['day'] == weekday), None)
+    if today is None:
+        return {'kind': 'weekend', 'short': 'Closed', 'source': source,
+                'detail': t('No hours are published for {weekday}s.',
+                            weekday=weekday_name(day))}
+    span = f'{clock(today["open"])} to {clock(today["close"])}'
+    short = f'{short_clock(today["open"])}–{short_clock(today["close"])}'
+    start, end = office.get('valid_from'), office.get('valid_to')
+    # Hours with no dates are the office's regular hours: open, unless a closure is listed.
+    if (start and day < _day(start)) or (end and day > _day(end)):
+        return {'kind': 'unknown', 'short': '?', 'source': source,
+                'detail': (t('Not confirmed for this day.') + f' {office.get("period_note", "")} '
+                           + t('Check the official page first.')).replace('  ', ' ')}
+    detail = (t('Open {hours} (Pacific time), in person at {address}.', hours=span,
+                address=office['address']) if office.get('address')
+              else t('Open {hours} (Pacific time), in person.', hours=span))
+    if start is None and end is None:
+        detail += ' ' + t("These are the office's regular hours.")
+    if office['office_id'] in OTHER_SERVICE:
+        detail += ' ' + t(OTHER_SERVICE[office['office_id']])
+    if office.get('verification_status') != 'verified':
+        detail += ' ' + t("From the office's page; our team hasn't double-checked it yet.")
+    return {'kind': 'open', 'short': short, 'detail': detail, 'source': source}
+
+
+def appointment_check(office: dict, day, at: time | None = None) -> tuple[str, str] | None:
+    """('warning' | 'info', text) when a planned visit may not work at this office; None = the
+    office's sources show it open then. Only what day_status knows; never a guess."""
+    day = _day(day)
+    status = day_status(office, day)
+    when = f'{weekday_name(day, short=True)}, {short_day(day)}'
+    if status['kind'] in ('closed', 'weekend'):
+        return 'warning', t('{office} is closed on {date}.', office=office['name'],
+                            date=when) + ' ' + status['detail']
+    if status['kind'] == 'unknown':
+        return 'info', t('{office}: hours on {date} aren’t confirmed. Check the official page '
+                         'before you go.', office=office['name'], date=when)
+    if at is not None:
+        hours = next(h for h in in_person_hours(office) if h['day'] == DAYS[day.weekday()])
+        if not hours['open'] <= at < hours['close']:
+            return 'warning', t('{office} is open {open} to {close} on {date}, so {time} is '
+                                'outside its hours.', office=office['name'],
+                                open=clock(hours['open']), close=clock(hours['close']),
+                                date=when, time=clock(at))
+    return None
