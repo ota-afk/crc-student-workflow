@@ -31,6 +31,20 @@ with this shared prompt and the scene description above substituted for `[scene]
 > labels, no lettering, no watermark, no photographic texture, no UI. Make this
 > a finished illustration filling the full canvas.
 
+## WebP copies (W1 frontend performance)
+
+The PNGs here are the masters and are never sent to the browser. `scripts/build_webp.py`
+writes the copies the page uses, with no change to the pictures themselves:
+
+- `app/static/flyover/{tokyo,san-francisco,las-vegas}.webp` (quality 82, same 1536x1024
+  size, about 150 KB each instead of 1.7 MB). Streamlit serves `app/static/` as files
+  (`server.enableStaticServing` in `.streamlit/config.toml`), so the banner HTML only carries
+  their URLs and the browser keeps the images between reruns.
+- `logo-header.webp` (quality 90, about 10 KB instead of 80 KB). It stays inline in the
+  header's SVG, which the browser shows as an image and which therefore can't load files.
+
+After replacing a PNG, run `uv run python scripts/build_webp.py` and commit both.
+
 The three-piece SVG map is decorative geographic artwork, not a navigational map.
 Its reveals are driven by completed backend tasks. Cached assets contain no student data.
 

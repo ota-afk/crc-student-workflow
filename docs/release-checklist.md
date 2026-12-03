@@ -16,6 +16,12 @@ All commands run from the repo root. `.env.smoke` (git-ignored) holds the live `
    uv run --env-file .env.smoke python scripts/warm_up.py
    ```
 
+   For a live demo, keep them awake for its whole length (minutes) in a second terminal:
+
+   ```bash
+   uv run --env-file .env.smoke python scripts/warm_up.py --keep-alive 90
+   ```
+
 2. **Smoke test the live API.** Every endpoint, then the demo path.
 
    ```bash

@@ -346,7 +346,8 @@ docs/                         contract.md, deploy.md, release-checklist.md, sour
                               credits.md, ai-data-policy.md
 scripts/check_no_sample.py    pre-recording check
 scripts/smoke_test.py         end-to-end check of a running API (also run by CI)
-scripts/warm_up.py            wakes both live services before recording or judging
+scripts/warm_up.py            wakes both live services; --keep-alive MINUTES keeps them up
+scripts/build_webp.py         rebuilds the small WebP banners and logo from their PNG masters
 scripts/audit_secrets.py      searches all git history for keys before the repo goes public
 scripts/smoke_test_openai.py  manual, paid OpenAI check (not run by CI)
 tests/                        pytest tests
