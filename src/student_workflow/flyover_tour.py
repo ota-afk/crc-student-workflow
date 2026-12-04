@@ -28,11 +28,19 @@ TOUR_STEPS = [
      'rounded'),
     ('.st-key-flyover_gate', 'One step at a time',
      ('The open stop is the one to act on. Press Waiting on office while you wait for a '
-     'reply, and press Mark as done when it is done. Completion is self-reported.'), 'rounded'),
+     'reply, and Mark as done, at the far right, when it is done. Completion is self-reported.'),
+     'rounded'),
     ('.st-key-flyover_checklist', 'Open the checklist',
-     ('See the documents to bring and visit details with a source link beside each detail. '
-     'Confirm with the office. A blocked step has Resolve blocker, which drafts an email you '
-     'review and send yourself.'), 'rounded'),
+     ('Start here: the documents to bring and visit details, with a source link beside each '
+     'detail. Confirm with the office. A blocked step has Resolve blocker, which drafts an '
+     'email you review and send yourself.'), 'rounded'),
+    ('.st-key-fly_appts', 'Your appointments',
+     ('What you have booked and when things are due, a month at a time. Two visits on one day, '
+     'a visit on a day the office is closed, or one after its deadline shows up under Conflicts.'),
+     'rounded'),
+    ('.st-key-fly_world', 'Your world, piece by piece',
+     ('The map starts gray. Each step you finish builds part of it in colour, so you can see '
+     'how far you have come.'), 'rounded'),
     ('.st-key-flyover_ai', 'Ask AI Help',
      ("Ask about the step you're on. Answers come from your workflow and our sources. Don't "
      'include your name, SSN or document numbers.'), 'circle'),

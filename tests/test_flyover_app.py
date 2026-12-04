@@ -135,14 +135,14 @@ def test_profile_bar_and_one_open_stop_share_the_homepage(monkeypatch):
     # Profile setup is a one-line summary until the student chooses Edit profile.
     assert 'Profile setup' not in values(app.subheader)
     assert app.button(key='flyover_profile_edit_open')
-    assert 'Your route' in values(app.subheader)
+    assert 'Your route' in headings(app)
     assert len([b for b in app.button if b.key == 'flyover_checklist']) == 1
     assert shown_status(app) == 'Ready'
 
 
 def test_view_checklist_opens_the_checklist_tab_with_the_same_task(monkeypatch):
     app = app_with(monkeypatch)
-    assert 'Your route' in values(app.subheader)
+    assert 'Your route' in headings(app)
     chosen = app.session_state['flyover_detail']
     app.button(key='flyover_checklist').click().run()
     assert not app.exception
@@ -248,7 +248,7 @@ def test_profile_reset_confirmation_is_consumed_after_success(monkeypatch):
     assert not app.exception
     assert app.session_state['flyover_data']['student_profile']['completed_tasks'] == []
     # Back on the new route after success; the next visit to step 2 starts unconfirmed.
-    assert 'Your route' in values(app.subheader)
+    assert 'Your route' in headings(app)
     assert profile_step_two(app).checkbox(key='flyover_new_profile').value is False
 
 
@@ -263,7 +263,7 @@ def test_final_completion_finishes_map_and_has_no_next_task(monkeypatch):
     app = app_with(monkeypatch, data)
     mark_done(app)
     assert not app.exception
-    assert any('3 of 3 route pieces' in text for text in values(app.caption))
+    assert '8 of 8 pieces built' in ' '.join(str(e.value) for e in app.get('html'))
     assert any('Your checklist is complete' in text for text in values(app.success))
     assert 'flyover_take_next' not in [b.key for b in app.button]  # nothing left to offer
     # The finished task stays selected, read-only, with Undo.
@@ -312,9 +312,9 @@ def _live_like(payload):
 def test_editing_the_profile_hides_the_route_until_generate_or_cancel(monkeypatch):
     app = edit_profile(app_with(monkeypatch))
     assert 'Profile setup' in values(app.subheader)
-    assert 'Your route' not in values(app.subheader)  # the old route no longer matches
+    assert 'Your route' not in headings(app)  # the old route no longer matches
     app.button(key='flyover_profile_cancel').click().run()
-    assert 'Your route' in values(app.subheader) and 'Profile setup' not in values(app.subheader)
+    assert 'Your route' in headings(app) and 'Profile setup' not in headings(app)
 
 
 def test_the_profile_bar_summarises_the_answers(monkeypatch):
@@ -434,6 +434,13 @@ def status_of(app: AppTest, task_id: str) -> str:
 def rows(app: AppTest, group: str) -> list[str]:
     """Task IDs on the route: 'ahead' (still to do) or 'done' (completed)."""
     return [task_id for task_id, g in route_groups(app) if g == group]
+
+
+def headings(app: AppTest) -> list[str]:
+    """Subheaders, plus the big "Your route" title (an <h1> drawn with st.html)."""
+    import re
+    page = ' '.join(str(e.value) for e in app.get('html'))
+    return values(app.subheader) + re.findall(r'<h1 class="fly-route-title">([^<]*)</h1>', page)
 
 
 def counter(app: AppTest) -> str:

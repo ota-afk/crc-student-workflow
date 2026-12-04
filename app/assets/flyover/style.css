@@ -130,14 +130,11 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .st-key-flyover_workflow::before { content:""; position:absolute; top:0; left:12px; right:12px; height:2px;
   background:repeating-linear-gradient(90deg,var(--flyover-sage) 0 18px,transparent 18px 30px,var(--flyover-sage) 30px 33px,transparent 33px 48px); opacity:.45; }
 .st-key-flyover_workflow h3 { font-size:2.2rem; color:var(--flyover-deep); }
-/* A banner under "Your route": its own shape (1200 × 280), never stretched behind the steps */
-.flight-map { width:100%; height:clamp(90px, 15vw, 190px); margin:2px 0 6px; pointer-events:none;
-  background-size:contain; background-position:center; background-repeat:no-repeat; }
-.st-key-flyover_gate { background:rgba(255,253,249,.82); border:1px solid var(--flyover-line); border-radius:28px;
-  padding:26px 28px; margin:6px 0 4px; box-shadow:0 10px 30px rgba(40,50,60,.06); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
-.st-key-flyover_checklist button { font-size:1.05rem; text-decoration:underline; text-decoration-color:rgba(61,99,80,.35);
-  text-decoration-thickness:2px; text-underline-offset:5px; }
-.st-key-flyover_checklist button p { font-weight:800; }
+/* The open step: a raised card, its place's 3D icon at the top right */
+.st-key-flyover_gate { background:var(--flyover-card); border:1.5px solid rgba(98,150,119,.55); border-radius:28px;
+  padding:26px 28px; margin:6px 0 4px; box-shadow:0 18px 44px rgba(40,50,60,.12), 0 2px 0 rgba(255,255,255,.8) inset; }
+.st-key-flyover_checklist button { min-height:48px; padding:0 20px; }
+.st-key-flyover_checklist button p { font-weight:800; font-size:1.02rem; }
 /* Deep sage: small text needs 4.5:1, and sage on the step card is only 3.3:1. */
 .gate-step { color:var(--flyover-deep); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:8px; }
 .gate-title { font-family:var(--fly-display); font-size:clamp(24px,2.5vw,34px); font-weight:600; line-height:1.18; letter-spacing:-.01em; color:var(--flyover-ink); }
@@ -238,7 +235,7 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .fly-when .sep { color:var(--flyover-line); }
 .fly-card-meta + .fly-when { margin:-2px 0 12px; }
 .fly-sr { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-/* One row of actions under the open step: Mark as done, Waiting, Skip … View checklist */
+/* One row of actions under the open step: View checklist, Waiting, Skip, Add to calendar … Mark as done */
 .st-key-flyover_status_row { margin-top:6px; padding-top:16px; border-top:1px solid var(--flyover-line); row-gap:10px; }
 .st-key-flyover_checklist_status_row { margin:2px 0 8px; row-gap:10px; }
 
@@ -809,3 +806,93 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   .stApp [class*="st-key-fly_rc_day"] button, .stApp [class*="st-key-fly_rc_sel"] button { min-height:52px; padding:3px; }
   .stApp [class*="st-key-fly_rc_"][class*="_20"] button p { font-size:.78rem; }
 }
+
+/* ---- Your route redesign: big title, globe and appointments, 3D place icons, world map ---- */
+.st-key-flyover_workflow { padding-top:28px; }
+.fly-route-head { padding-top:4px; }
+.fly-route-head .fly-eyebrow { font-size:.8rem; }
+.fly-route-title { margin:6px 0 0; padding:0; font-family:var(--fly-display); font-weight:600;
+  font-size:clamp(56px, 7.4vw, 112px); line-height:.95; letter-spacing:-.045em; color:var(--flyover-deep); }
+.fly-route-intro { margin:18px 0 0; max-width:46ch; font-size:1.12rem; line-height:1.5; color:var(--flyover-soft); }
+.st-key-fly_route_meter { gap:10px 16px; flex-wrap:wrap; padding:18px 0 22px; border-bottom:1px solid var(--flyover-line); }
+.st-key-fly_route_meter > div:first-child { flex:1 1 260px; }
+.st-key-fly_route_meter .fly-meter { text-align:left; }
+.st-key-fly_route_meter .fly-meter b { font-size:.95rem; }
+.st-key-fly_route_meter .fly-due-summary { margin:0; }
+.st-key-fly_route_meter .stDownloadButton button { min-height:36px; }
+.fly-stop-icon { flex:none; width:46px; height:40px; object-fit:contain; margin-top:-2px; }
+[class*="st-key-fly_stop_done_"] .fly-stop-icon, [class*="st-key-fly_stop_blocked_"] .fly-stop-icon,
+[class*="st-key-fly_stop_skipped_"] .fly-stop-icon { opacity:.55; filter:saturate(.5); }
+.fly-gate-top { display:flex; gap:20px; align-items:flex-start; }
+.fly-gate-text { flex:1; min-width:0; }
+.fly-gate-icon { flex:none; width:92px; height:auto; margin-top:-4px; }
+.st-key-flyover_gate [data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) { background:#ECEDF6; color:#33385E; }
+/* "Blocked:" over the Not yet group: which step the locked ones wait for */
+.st-key-fly_blocked_note { margin:22px 0 4px; padding:10px 12px 10px 16px; border-radius:14px; background:#FBEFE6;
+  border:1px solid #EBC9B6; gap:8px 12px; flex-wrap:wrap; }
+.st-key-fly_blocked_note > div:first-child { flex:1 1 240px; }
+.fly-blocked-note { color:#5E2C1C; font-size:.9rem; line-height:1.5; padding-left:28px; position:relative; }
+.fly-blocked-note::before { content:""; position:absolute; left:0; top:1px; width:20px; height:20px;
+  background:no-repeat center/20px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238F3B24' stroke-width='2.2'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); }
+.st-key-fly_blocker_go button { color:#8F3B24; }
+.st-key-fly_blocker_go button p { font-weight:800; text-decoration:underline; }
+/* The globe, then the appointments card, in the right column */
+.fly-globe-wrap { margin:0 0 8px; text-align:center; }
+.fly-globe { display:block; width:330px; max-width:100%; height:auto; aspect-ratio:1; margin:0 auto; cursor:grab; touch-action:none; }
+.fly-globe:focus-visible { outline:3px solid var(--flyover-sky); outline-offset:3px; border-radius:50%; }
+.fly-globe-wrap figcaption { margin-top:6px; font-size:.8rem; font-weight:700; color:var(--flyover-soft); }
+.fly-globe-key { display:inline-block; width:18px; border-top:2px dashed #D9473A; vertical-align:middle; margin-right:6px; }
+.st-key-fly_appts { margin-top:28px; background:var(--flyover-card); border:1px solid rgba(40,50,60,.1); border-radius:20px;
+  padding:20px 20px 16px; box-shadow:0 10px 30px rgba(40,50,60,.06); gap:6px; }
+.fly-appts-head { border-bottom:1px solid var(--flyover-line); padding-bottom:10px; }
+.fly-appts-head h2 { margin:0; padding:0; font-family:var(--fly-display); font-weight:600; font-size:1.6rem; color:var(--flyover-deep); letter-spacing:-.01em; }
+.fly-appts-note { margin:4px 0 0; font-size:.82rem; line-height:1.5; color:var(--flyover-soft); }
+.st-key-fly_appts_nav { justify-content:space-between; flex-wrap:nowrap; }
+/* The arrows alone; the words stay for screen readers (and as the hover tooltip's text). */
+.st-key-fly_appts_prev button p, .st-key-fly_appts_next button p { font-size:0; }
+.st-key-fly_appts_prev button, .st-key-fly_appts_next button { min-width:36px; min-height:36px; border:1px solid rgba(40,50,60,.12); border-radius:8px; background:#fff; }
+.fly-appts-month { font-weight:800; font-size:.95rem; text-align:center; }
+.fly-mini-cal .head, .fly-mini-cal .grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; text-align:center; }
+.fly-mini-cal .head { font-size:.78rem; font-weight:800; color:var(--flyover-soft); margin-bottom:4px; }
+.fly-mini-cal .day { position:relative; display:block; height:40px; padding-top:6px; box-sizing:border-box; border-radius:9px;
+  border:1px solid rgba(40,50,60,.08); background:#fff; font-size:.82rem; font-weight:700; color:var(--flyover-ink); }
+.fly-mini-cal .day.busy { background:#F1F1F8; }
+.fly-mini-cal .day.clash { border-color:#E3A08A; }
+.fly-mini-cal .day.today { background:var(--flyover-deep); color:#fff; border-color:var(--flyover-deep); }
+.fly-mini-cal .day b { position:absolute; left:50%; bottom:5px; transform:translateX(-50%); display:flex; gap:2px; }
+.fly-mini-cal .day i, .fly-mini-cal .legend i { display:inline-block; width:5px; height:5px; border-radius:50%; }
+.fly-mini-cal .day.today i { box-shadow:0 0 0 1px #fff; }
+.fly-mini-cal .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:10px; font-size:.78rem; font-weight:700; color:var(--flyover-soft); }
+.fly-mini-cal .legend i { width:7px; height:7px; margin-right:5px; vertical-align:1px; }
+.st-key-fly_appts .fly-appts-h3 { margin:18px 0 8px; line-height:1.3; padding:0; font-family:var(--fly-body); font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--flyover-deep); }
+.st-key-fly_appts .fly-appts-h3.clash { color:#8F3B24; }
+.st-key-fly_appts .fly-agenda { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.st-key-fly_appts .fly-agenda li { display:flex; gap:12px; align-items:flex-start; margin:0; padding:10px 12px; border-radius:12px; background:var(--flyover-paper); }
+.fly-agenda li.clash { box-shadow:0 0 0 1.5px #E3A08A; }
+.fly-agenda .date { flex:none; width:44px; text-align:center; }
+.fly-agenda .date small { display:block; font-size:.78rem; font-weight:800; letter-spacing:.06em; color:var(--flyover-soft); }
+.fly-agenda .date b { font-family:var(--fly-display); font-weight:600; font-size:1.4rem; line-height:1; }
+.fly-agenda .what { flex:1; min-width:0; display:flex; flex-direction:column; }
+.fly-agenda .kind { font-size:.78rem; font-weight:800; color:#464B78; }
+.fly-agenda .due .kind { color:#6A5A2E; }
+.fly-agenda .clash .kind { color:#8F3B24; }
+.fly-agenda .what b { font-size:.9rem; line-height:1.3; }
+.fly-agenda .place { font-size:.8rem; color:var(--flyover-soft); margin-top:2px; }
+.fly-agenda .icon { flex:none; width:38px; height:32px; object-fit:contain; }
+.fly-clash { margin-bottom:8px; padding:10px 12px; border-radius:12px; background:#FBEFE6; border:1px solid #EBC9B6;
+  font-size:.84rem; line-height:1.5; color:#5E2C1C; }
+.fly-appts-empty { margin:0; font-size:.84rem; color:var(--flyover-soft); }
+/* The world map at the bottom: gray, with each built piece in colour on top */
+.st-key-fly_world { margin-top:56px; padding:36px 0 24px; border-top:1px solid var(--flyover-line); }
+.fly-world-title { margin:0; padding:0; font-family:var(--fly-display); font-weight:600; font-size:2.5rem; color:var(--flyover-deep); letter-spacing:-.02em; }
+.fly-world-note { margin:6px 0 0; color:var(--flyover-soft); font-size:.95rem; }
+.fly-world { position:relative; margin-top:16px; }
+.fly-world-base { display:block; width:100%; height:auto; }
+.fly-world-piece { position:absolute; left:0; top:0; width:100%; height:auto; display:block; transition:opacity .35s; }
+.fly-world-shards { position:absolute; left:0; width:100%; top:-120%; height:240%; pointer-events:none; z-index:5; }
+@media (max-width: 640px) {
+  .fly-gate-icon { width:64px; }
+  .fly-route-intro { font-size:1rem; }
+  .fly-world-title { font-size:1.9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .fly-world-piece { transition:none; } }
