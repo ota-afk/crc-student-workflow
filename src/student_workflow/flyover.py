@@ -1590,6 +1590,10 @@ def _step_heading(task: dict) -> str:
     """For task N · Steps, with the low-poly control tower beside it."""
     steps = _task_step_list(task)
     done = _step_state(task['id'])
+    for step in steps:
+        key = f'flyover_step:{task["id"]}:{step["id"]}'
+        if key in st.session_state:
+            done[step['id']] = bool(st.session_state[key])
     finished = sum(1 for step in steps if done.get(step['id']))
     number, _ = task_number(st.session_state['flyover_data']['workflow'], task['id'])
     progress = (t('{done} of {total} steps done for this task', done=finished, total=len(steps))
@@ -1610,6 +1614,7 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
         st.caption(t('No step-by-step guidance on file yet. Check the official page below.'))
         return
     labels = {key: label for key, _, label in items}
+    guide_steps = {step['rule_id']: step for step in (task.get('guide') or {}).get('steps', [])}
     steps = _ordered_steps(task)
     ids = [step['id'] for step in steps]
     done = _step_state(task['id'])
@@ -1627,9 +1632,11 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
             state = 'done' if done.get(step['id']) else ('now' if number - 1 == current else 'open')
             with st.container(key=f'fly_step_{state}_{number}'):
                 kind = next((heading for k, heading, _ in STEP_GROUPS if k == step['kind']), '')
+                detail = guide_steps.get(step['rule_id'], {})
+                title = detail.get('title') if lang() == 'en' else None
                 st.html(f'<div class="fly-step-top"><span class="fly-step-num">'
                         f'{"✓" if state == "done" else number}</span>'
-                        f'<span class="fly-step-kind">{esc(t(kind))}</span></div>')
+                        f'<span class="fly-step-title">{esc(title or t(kind))}</span></div>')
                 if key not in st.session_state:
                     st.session_state[key] = done.get(step['id'], False)
                 done[step['id']] = st.checkbox(labels[key], key=key)
@@ -1722,14 +1729,16 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
             st.warning(blocker['explanation'])
         _registration_info(task)
         _resolve_section(task, api_url)
-        if _bag_items(task):
-            steps_col, bag_col = st.columns([3, 2], gap='large')
+        with st.container(key='fly_cl_body'):
+            steps_col, bag_col = st.columns([3, 1], gap='large')
             with steps_col:
                 _task_steps(data, task, api_url)
             with bag_col:
-                _before_you_go(task)
-        else:
-            _task_steps(data, task, api_url)
+                if _bag_items(task):
+                    _before_you_go(task)
+                st.html('<dl class="fly-cl-details">'
+                        f'<dt>{esc(t("Priority"))}</dt><dd>{_priority_chip(task)}</dd>'
+                        f'<dt>{esc(t("Category"))}</dt><dd>{_category_chip(task)}</dd></dl>')
         # Tips that aren't already a step (a step's own source needs no second line).
         step_rules = {step['rule_id'] for step in _task_step_list(task)}
         tips = [tip for tip in dict.fromkeys(guide.get('warnings') or [])
@@ -1739,14 +1748,21 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
                 st.markdown('\n'.join(f'- {tip}{_fact_links(task, "warnings", tip)}'
                                        for tip in tips))
 
-    with st.container(key='fly_cl_contact'):
-        books = any(step['kind'] == 'book' for step in task.get('steps') or [])
-        title = t('Schedule your appointment') if books else t('Contact the office')
-        st.html(f'<div class="fly-section-head"><h3 class="fly-cl-heading">{esc(title)}</h3>'
-                '<div class="fly-art-sky">'
-                + lowpoly_img('lowpoly-cloud-small.webp', 'fly-art-cloud-s')
-                + lowpoly_img('lowpoly-plane.webp', 'fly-art-plane')
-                + lowpoly_img('lowpoly-cloud-large.webp', 'fly-art-cloud-l') + '</div></div>')
+    books = any(step['kind'] == 'book' for step in task.get('steps') or [])
+    if books or task.get('offices'):
+        with st.container(key='fly_cl_contact'):
+            title = t('Schedule your appointment') if books else t('Contact the office')
+            st.html(f'<div class="fly-section-head"><h3 class="fly-cl-heading">{esc(title)}</h3>'
+                    '<div class="fly-art-sky">'
+                    + lowpoly_img('lowpoly-cloud-small.webp', 'fly-art-cloud-s')
+                    + lowpoly_img('lowpoly-plane.webp', 'fly-art-plane')
+                    + lowpoly_img('lowpoly-cloud-large.webp', 'fly-art-cloud-l') + '</div></div>')
+            _office_calendar(task, data)
+            if books:
+                st.markdown(t('#### Your appointment'))
+                _appointment_section(data, task)
+
+    with st.expander(t('Contact the office'), icon=':material/contact_support:'):
         missing = []
         for label, field in VISIT_FACTS:
             if not (value := guide.get(field)):
@@ -1759,22 +1775,20 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
         for action in task_actions(task, source_label):
             if action['url'].startswith('tel:'):
                 continue
-            st.link_button(action['label'], action['url'], type='primary', width='stretch')
+            st.link_button(action['label'], action['url'], type='secondary')
             if action['note']:
                 st.caption(action['note'])
         st.button(t('Talk to the office (phone, visit or email)'), key='fly_cl_handoff',
                   icon=':material/record_voice_over:', on_click=go, args=('handoff', task['id']),
                   help=t('Write your question in any language; get English to say or send.'))
-        _office_calendar(task, data)
-        if books:
-            st.markdown(t('#### Your appointment'))
-            _appointment_section(data, task)
         if missing:
             # One quiet line for everything not on file.
             st.caption(t('Not listed yet: {items}. Ask the office.',
                          items=', '.join(t(item) for item in missing)))
 
-    _reminder_section(data, task, api_url)
+    if task['status'] != 'Completed' and (st.session_state.get('flyover_account') or {}).get('email'):
+        with st.expander(t('Email me a reminder'), icon=':material/notifications:'):
+            _reminder_section(data, task, api_url)
 
 
 PACIFIC = ZoneInfo('America/Los_Angeles')
@@ -2213,18 +2227,27 @@ def _task_header(data: dict, task: dict, api_url: str) -> None:
         # One widget per language: its options are drawn in that language's words.
         pick = f'fly_cl_pick:{lang()}'
         st.session_state[pick] = task['id']
-        st.selectbox(t('Task'), order, key=pick, on_change=_pick_from_dropdown, args=(pick,),
-                     format_func={key: f'{n}. {task_title(by_id[key])}'
-                                  for n, key in enumerate(order, start=1)}.get,
-                     label_visibility='collapsed')
-        st.html(f'<div class="fly-card-meta">{_category_chip(task)}{_priority_chip(task)}'
-                f'{_state_chip(task)}{_stop_extras(task)}'
-                f'{_status_mark(task, "flyover_checklist_status")}</div>'
-                + _when_line(task, by_id, data['as_of']))
-        # The shared status buttons (Mark as done, Waiting on office, Undo); the Checklist's keys.
-        _status_control(data, task, api_url, 'flyover_checklist_status',
-                        trailing=lambda: _calendar_button([task], 'fly_ics_checklist',
-                                                          t('Add to calendar'), f'{task["id"]}.ics'))
+        with st.container(key='fly_cl_selection'):
+            picker, status = st.columns([3, 2], vertical_alignment='top', gap='large')
+            with picker:
+                st.selectbox(t('Task'), order, key=pick, on_change=_pick_from_dropdown, args=(pick,),
+                             format_func={key: f'{n}. {task_title(by_id[key])}'
+                                          for n, key in enumerate(order, start=1)}.get,
+                             label_visibility='collapsed')
+                st.html(f'<div class="fly-card-meta">{_state_chip(task)}{_priority_chip(task)}'
+                        f'{_stop_extras(task)}</div>' + _when_line(task, by_id, data['as_of']))
+            with status:
+                st.html(_status_mark(task, 'flyover_checklist_status')
+                        + f'<span class="fly-cl-status">'
+                        f'{esc(t(STATUS_LABELS.get(task["status"], task["status"])))}</span>')
+                if task['status'] != 'Blocked':
+                    _status_control(data, task, api_url, 'flyover_checklist_status',
+                                    trailing=lambda: _calendar_button([task], 'fly_ics_checklist',
+                                                                      t('Add to calendar'),
+                                                                      f'{task["id"]}.ics'))
+                else:
+                    _calendar_button([task], 'fly_ics_checklist', t('Add to calendar'),
+                                     f'{task["id"]}.ics')
         others = other_open_tasks(tasks, task['id'])
         st.html('<p class="fly-cl-note">' + esc(
             t('The steps below finish this one task. When they’re done, you’ll still have '
@@ -2246,8 +2269,21 @@ def _checklist_page(data: dict, api_url: str) -> None:
     task_id = selected_task_id(tasks)
     st.session_state[ROUTE_VIEW] = 'list'  # the route opens on List unless a link asks for Calendar
     with st.container(key='fly_checklist'):
-        st.button(t('Back to your route'), key='fly_cl_back', icon=':material/west:',
-                  type='tertiary', on_click=go, args=('workflow',))
+        index = order.index(task_id)
+        number, total = task_number(tasks, task_id)
+        with st.container(key='fly_cl_breadcrumb', horizontal=True, vertical_alignment='center'):
+            st.button(t('Back to your route'), key='fly_cl_back', icon=':material/west:',
+                      type='tertiary', on_click=go, args=('workflow',))
+            st.html(f'<nav aria-label="Breadcrumb" class="fly-cl-crumb">'
+                    f'<span>›</span> {esc(t("Checklist"))} <span>›</span> '
+                    f'<strong>{esc(task_title(by_id[task_id]))}</strong></nav>')
+            st.html(f'<span class="fly-cl-position">{number} / {total}</span>')
+            st.button(t('Previous task'), key='fly_cl_crumb_prev', icon=':material/chevron_left:',
+                      disabled=index == 0, on_click=_switch_checklist,
+                      args=(order[max(0, index - 1)],))
+            st.button(t('Next task'), key='fly_cl_crumb_next', icon=':material/chevron_right:',
+                      disabled=index == len(order) - 1, on_click=_switch_checklist,
+                      args=(order[min(len(order) - 1, index + 1)],))
         _task_header(data, by_id[task_id], api_url)
         _checklist(data, by_id[task_id], api_url)
     with st.container(key='fly_cl_clouds'):

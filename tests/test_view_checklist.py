@@ -6,7 +6,14 @@ process. Statuses always come from the API; nothing here changes one on its own.
 
 from datetime import date, time
 
-from test_flyover_app import APP, live, open_checklist, shown_status, signed_in_app  # noqa: F401
+from test_flyover_app import (  # noqa: F401
+    APP,
+    live,
+    open_checklist,
+    route,
+    shown_status,
+    signed_in_app,
+)
 from test_streamlit import values
 
 from student_workflow.flyover_art import clouds_html
@@ -191,3 +198,58 @@ def test_a_booked_day_shows_on_the_route_calendar_and_links_back(live):  # noqa:
     assert app.session_state['fly_route_day'] == '2026-08-25'
     app.button(key='fly_rc_pick:2026-08-25').click().run()
     assert [b for b in app.button if b.key.startswith('fly_rc_open:') and b.key.endswith(DMV)]
+
+
+def test_checklist_breadcrumb_and_footer_follow_the_same_route(live):  # noqa: F811
+    app = signed_in_app(APP)
+    order = route(app)
+    app = open_checklist(app, DMV)
+    tasks = app.session_state['flyover_data']['workflow']
+    index = next(n for n, task in enumerate(tasks) if task['id'] == DMV)
+    html = ' '.join(str(e.value) for e in app.get('html'))
+    assert 'aria-label="Breadcrumb"' in html
+    assert f'{index + 1} / {len(tasks)}' in html
+    previous = order[order.index(DMV) - 1]
+    app.button(key='fly_cl_crumb_prev').click().run()
+    assert app.session_state['flyover_detail'] == previous
+    app.button(key='fly_cl_crumb_next').click().run()
+    assert app.session_state['flyover_detail'] == DMV
+    app.button(key='fly_cl_prev').click().run()
+    assert app.session_state['flyover_detail'] == previous
+
+
+def test_secondary_contact_and_reminder_controls_are_grouped(live):  # noqa: F811
+    app = open_checklist(signed_in_app(APP), DMV)
+    panels = {panel.label: panel for panel in app.expander}
+    assert 'Contact the office' in panels
+    assert 'Email me a reminder' in panels
+    assert any(b.key == 'fly_cl_handoff' for b in panels['Contact the office'].button)
+    assert any(b.key == f'fly_rem_ok:{DMV}' for b in panels['Email me a reminder'].checkbox)
+    assert app.text_input(key=f'fly_office_search:{DMV}')
+    assert not any(b.key.startswith('fly_cal_pick:')
+                   for b in panels['Contact the office'].button)
+
+
+def test_step_heading_updates_on_the_same_checkbox_rerun(live):  # noqa: F811
+    app = open_checklist(signed_in_app(APP), DMV)
+    step = next(b for b in app.checkbox if b.key.startswith(f'flyover_step:{DMV}:'))
+    step.check().run()
+    html = ' '.join(str(e.value) for e in app.get('html'))
+    count = len(next(t for t in app.session_state['flyover_data']['workflow']
+                     if t['id'] == DMV)['steps'])
+    assert f'1 of {count} steps done for this task' in html
+    assert not app.exception
+
+
+def test_step_card_uses_the_matching_guide_title_and_check_date(live):  # noqa: F811
+    from html import escape
+
+    app = open_checklist(signed_in_app(APP), DMV)
+    task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == DMV)
+    first_rule = next(b.key.rsplit(':', 1)[1] for b in app.checkbox
+                      if b.key.startswith(f'flyover_step:{DMV}:'))
+    rule = next(s['rule_id'] for s in task['steps'] if s['id'] == first_rule)
+    guide_step = next(s for s in task['guide']['steps'] if s['rule_id'] == rule)
+    html = ' '.join(str(e.value) for e in app.get('html'))
+    assert escape(guide_step['title']) in html
+    assert f'Last checked: {guide_step["last_checked"]}' in values(app.caption)
