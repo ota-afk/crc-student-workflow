@@ -2096,7 +2096,22 @@ def _fact_links(task: dict, field: str, text: str) -> str:
 
 
 def _source_rows(sources: list[dict]) -> str:
-    return _source_tags([source.get('url') for source in sources])
+    """An answer's sources: one link per page, then "Not verified" unless every source
+    cited from that page is, and the oldest date one was last checked (T2)."""
+    pages: dict[str, list[dict]] = {}
+    for source in sources:
+        if link := safe_url(source.get('url')):
+            pages.setdefault(link, []).append(source)
+    rows = []
+    for link, cited in pages.items():
+        tag = ('' if all(source_verified(source) for source in cited)
+               else f' <span class="fly-tag">{esc(t("Not verified"))}</span>')
+        # The oldest date, so a page is never shown as fresher than its oldest part.
+        days = [source['last_verified'] for source in cited if source.get('last_verified')]
+        checked = (f' <small class="fly-guide-date">'
+                   f'{esc(t("Last checked {date}", date=min(days)))}</small>' if days else '')
+        rows.append(f'<div>{_source_tags([link])}{tag}{checked}</div>')
+    return ''.join(rows)
 
 
 def _preview_group(group: dict, kind: str) -> str:

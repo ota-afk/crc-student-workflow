@@ -50,6 +50,7 @@ from .contract import (
 )
 from .engine import RulesError, resolve
 from .handoff_ai import HandoffContent, draft_handoff
+from .retrieval import load_index
 from .rules import RuleGuide, RulesFile, load_guides, load_rules
 from .schools import School, search_schools
 
@@ -73,6 +74,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if not api_key():
         # Fine on a laptop; on the deployed API this would leave every endpoint open.
         logger.warning('API_KEY is not set: the X-API-Key check is off')
+    # Load the saved page vectors once now: the first question doesn't pay for it, and a
+    # broken embeddings file stops the deploy instead of every answer.
+    load_index()
     yield
 
 

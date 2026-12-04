@@ -590,13 +590,54 @@ Send `as_of` from the workflow response and both progress lists from its latest 
 Questions contain 1–500 characters after trimming. `school_id` may be omitted or null.
 Both progress lists default to empty. The profile schema excludes `student_id`,
 `school_verified`, document choices and chat history. OpenAI sees the filtered question and
-the scoped candidate task IDs and titles. Progress and dates stay in the resolver.
+the scoped candidate task IDs and titles. For an answer from the official pages (below) it
+also sees the matched task's status, next action, blocker explanations and due date, which the
+resolver worked out. No profile field reaches it. Progress and dates stay in the resolver.
 
 The `200` response uses `AssistantAnswer` for explanations, referrals and fallbacks. Fields
 are `answer`, `steps`, `sources`, `verified`, `contact`, `task_id`, and `is_mock`. Sources
 carry `rule_id`, `url`, `last_verified` and `verification_status`. Referrals include the
 school's DSO as `contact`. A referral or fallback has empty `steps` and `sources`, a null task
 ID and `verified: false`. All endpoint replies set `is_mock: false`.
+
+**Answers from the official pages (STU-T2-rag).** Once a question passes the checks above, its
+filtered text is embedded while its task is matched. The cleaned pages in `data/knowledge/` are
+split at their headings into chunks, embedded once ahead of time
+(`scripts/build_embeddings.py`), and ranked by cosine similarity. A school's own pages are only
+searched for that school's students. A refused question is never embedded. Questions about
+how long a student may stay, when they may first enter, leaving or re-entering the country,
+travel abroad or home, the end of their program, or a course load below full time are DSO
+referrals like other status questions, because the pages answer them in detail. No question
+is embedded unless both `OPENAI_API_KEY` and `OPENAI_MODEL` are set.
+
+The model never writes the answer in its own words: it picks one to three sentences from the
+retrieved chunks, and the reply shows them as quotes (`The official page says: "..."`). Code
+then checks that every quote appears word for word in a chunk it cites (spacing, case and
+curly quotes aside), that every cited chunk is quoted, and that the quotes hold no status or
+work content (the same patterns as the question checks), no date and no deadline, even a
+relative one ("due the day after you enroll"). Dates and deadlines come only from the
+resolver, which knows the student's term: the pages mix several terms' dates, and some are
+archived copies. In Flyover's chat each cited page shows "Not verified" unless it is, and the
+date it was last checked.
+
+- **Matched task:** the closest chunks of that task's pages go to the model with the
+  resolver's facts. The quotes are added after the rules-based answer, so the
+  `Task status: ...` sentence stays first; `steps` stay the same. Each cited chunk is added to
+  `sources`: `rule_id` is the chunk id (`<page file>#<n>`, e.g. `dmv-real-id-checklist#3`),
+  `url` the page's address, `last_verified` the day the page was retrieved, and
+  `verification_status` the page's own. `verified` is true only if the rules-based answer and
+  every cited page are verified.
+- **No task matched:** chunks about immigration status or work are not searched, since no
+  task's risk check applies. If another chunk of this school's pages is relevant, the answer
+  is its quotes alone: `task_id` null, `steps` empty, `contact` null, `sources` the cited
+  chunks. Otherwise the reply is the usual message pointing to the international student
+  office.
+- **Fallback:** nothing relevant on file, the model can't answer, a check above fails, or time
+  runs out: the reply is exactly what it would have been without pages. The model never
+  answers from its own memory.
+
+Embedding runs beside intent matching (three seconds). The page answer starts only while the
+request is under five seconds old and gets four seconds, so it ends near nine seconds.
 
 Intent matching gets two tries of four seconds each (STU-D06-BE-assistant-fallback): a timeout
 or provider error on the first try is retried once. If both fail, or no model is configured,
@@ -608,7 +649,7 @@ get the rephrase messages), and a high-risk step is still a DSO referral. Only w
 selected does the student get the message directing them to their task list. If there are
 multiple citations, optional ranking has two more seconds, and runs only if the answer is
 still under six seconds old; ranking failure keeps the rules-based order. The worst case is
-about eight seconds, inside the dashboards' timeouts (Flyover waits 15 seconds, the classic
+about nine seconds, inside the dashboards' timeouts (Flyover waits 15 seconds, the classic
 dashboard 10). Each model call itself has zero client retries. Risks and verification come
 from the school-scoped rules, including the prerequisite used for a next action.
 
