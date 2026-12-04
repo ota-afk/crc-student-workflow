@@ -376,13 +376,10 @@
   "☰ List": "☰ 清單",
   "📅 Your appointment": "📅 你的預約",
   "📆 Calendar": "📆 月曆",
-  "#### How to do it": "#### 怎麼做",
   "Not verified": "未經核實",
   "What is this document?": "這是什麼文件？",
   "Where to get it:": "在哪裡取得：",
   "Last checked {date}": "最後查核：{date}",
-  "{start} · you can read the steps now": "{start} · 你現在就可以先看步驟",
-  "{state} · the steps stay here for reference": "{state} · 步驟會留在這裡供參考",
   "These steps are in English for now.": "這些步驟目前只有英文版。"
  },
  "tasks": {

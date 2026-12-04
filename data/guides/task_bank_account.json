@@ -9,11 +9,22 @@
     },
     {
       "title": "Get your identification ready",
-      "instructions": "Some banks and credit unions accept foreign passports. Whether a bank accepts applicants without an SSN varies by bank, so ask first. Many banks also ask for a second form of ID, such as a bill with your name and address on it. Ask your bank which second IDs it accepts.",
+      "instructions": "Some banks and credit unions accept foreign passports. Whether a bank accepts applicants without an SSN varies by bank, so ask first.",
       "document": {
         "name": "Photo identification",
         "meaning": "An ID with your picture that the bank uses to check who you are. Each bank has its own policy on which foreign IDs it accepts.",
         "where_to_get": "For example your passport."
+      },
+      "next_step": "Get a second form of ID ready.",
+      "rule_id": "rule_bank_account_identification_guidance"
+    },
+    {
+      "title": "Get a second form of ID ready",
+      "instructions": "Many banks also ask for a second form of ID. Ask your bank which second IDs it accepts.",
+      "document": {
+        "name": "Second form of identification",
+        "meaning": "A second document the bank uses to check who you are and where you live.",
+        "where_to_get": "For example your Social Security card, a bill with your name and address on it, or your birth certificate."
       },
       "next_step": "Open the account at the bank you chose, then mark this task done in Flyover.",
       "rule_id": "rule_bank_account_identification_guidance"

@@ -5,6 +5,7 @@ rules its task already cites. The REAL ID guide test checks the committed file i
 """
 
 import json
+import re
 from datetime import date
 
 import pytest
@@ -178,3 +179,11 @@ def test_every_task_keeps_a_guide_for_each_school_student_type_and_term(
         update={"student_type": student_type, "enrollment_term": term, "has_campus_job": True})
     workflow = resolve(rules, student, AS_OF, load_guides(rules))
     assert [t.id for t in workflow.workflow if t.guide is None] == []
+
+
+def test_each_guides_step_titles_are_distinct():
+    # The dashboard keys a step's tick on its title (PR #77 review: one step list), so two
+    # steps with the same title in one guide would tick together.
+    for task_id, guide in load_guides(load_rules()).items():
+        keys = [re.sub(r"[^a-z0-9]+", "-", step.title.lower()).strip("-") for step in guide.steps]
+        assert len(keys) == len(set(keys)), task_id

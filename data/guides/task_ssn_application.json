@@ -30,12 +30,45 @@
       "rule_id": "rule_ssa_f1_ssn_documents"
     },
     {
-      "title": "Gather your original documents",
-      "instructions": "SSA needs original documents, or copies certified by the agency that issued them, that prove your immigration status, age and identity. It does not accept photocopies or notarized copies. Bring your unexpired foreign passport with your admission stamp, your I-94 if available, and your Form I-20. For your age, bring your foreign birth certificate if you have it or can get it within 10 business days; if not, SSA can consider other documents, such as your passport. After you start online, you have 45 calendar days to bring them to a Social Security office or Card Center.",
+      "title": "Bring your passport",
+      "instructions": "SSA needs original documents, or copies certified by the agency that issued them, that prove your immigration status, age and identity. It does not accept photocopies or notarized copies. After you start online, you have 45 calendar days to bring them to a Social Security office or Card Center.",
+      "document": {
+        "name": "Unexpired foreign passport with your admission stamp",
+        "meaning": "SSA can use the admission stamp in your passport as proof of your immigration status and of your identity.",
+        "where_to_get": "Your own passport."
+      },
+      "next_step": "Bring your I-94.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring your I-94",
+      "instructions": "SSA also asks for your Arrival/Departure Record (Form I-94), if you have it.",
+      "document": {
+        "name": "Form I-94",
+        "meaning": "Your arrival and departure record. SSA uses it with your passport to check your immigration status.",
+        "where_to_get": "CBP's official I-94 website."
+      },
+      "next_step": "Bring your Form I-20.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring your Form I-20",
+      "instructions": "F-1 students must also show SSA their Form I-20.",
       "document": {
         "name": "Form I-20",
         "meaning": "Your \"Certificate of Eligibility for Nonimmigrant Student Status\". F-1 students must show it to SSA to prove their immigration status.",
         "where_to_get": "Your school's designated school official (DSO) sends it to you."
+      },
+      "next_step": "Bring proof of your age.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring proof of your age",
+      "instructions": "Bring your foreign birth certificate if you have it or can get it within 10 business days. If not, SSA can consider other documents, such as your passport.",
+      "document": {
+        "name": "Foreign birth certificate",
+        "meaning": "SSA's proof of your age.",
+        "where_to_get": "Your own records. If you can't get it within 10 business days, SSA can consider your passport instead."
       },
       "next_step": "Wait 48 hours after reporting to your school.",
       "rule_id": "rule_ssa_f1_ssn_documents"

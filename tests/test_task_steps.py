@@ -1,4 +1,4 @@
-"""Small steps inside each task (rules-file `steps`), the appointment the student records, and
+"""Small steps inside each task (rules-file `steps`, or its guide when it has one), the appointment the student records, and
 the prompt to mark a task done once every step is ticked."""
 
 import json
@@ -74,7 +74,10 @@ def step_boxes(app, task_id):
     return [b for b in app.checkbox if b.key.startswith(f'flyover_step:{task_id}:')]
 
 
-def test_steps_appear_one_at_a_time_in_prepare_book_do_order(live):  # noqa: F811
+def test_steps_appear_one_at_a_time_in_prepare_book_do_order(live, monkeypatch, tmp_path):  # noqa: F811
+    # No guides on file: the rules-file steps are the list (a task with a guide shows the
+    # guide instead, tested in test_flyover_checklist.py).
+    monkeypatch.setenv('GUIDES_PATH', str(tmp_path))
     app = open_checklist(signed_in_app(APP), DMV)
     assert len(step_boxes(app, DMV)) == 1  # only the first step to start with
     seen = []
@@ -115,7 +118,9 @@ def test_ticking_every_step_offers_to_mark_the_task_done(live):  # noqa: F811
     app = open_checklist(signed_in_app(APP), SEVIS)
     assert not [b for b in app.button if b.key == 'fly_steps_done']
     tick_all(app, SEVIS)
-    assert any(v.startswith('3 of 3 steps ticked') for v in values(app.caption))
+    total = len([b for b in app.checkbox if b.key.startswith((f'flyover_step:{SEVIS}:',
+                                                              f'flyover_doc:{SEVIS}:'))])
+    assert any(v.startswith(f'{total} of {total} steps ticked') for v in values(app.caption))
     assert 'Everything here is ticked. Is this step done?' in values(app.success)
     assert shown_status(app, 'flyover_checklist_status') == 'Ready'  # never automatic
     app.button(key='fly_steps_done').click().run()

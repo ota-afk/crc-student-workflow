@@ -376,13 +376,10 @@
   "☰ List": "☰ Lista",
   "📅 Your appointment": "📅 Tu cita",
   "📆 Calendar": "📆 Calendario",
-  "#### How to do it": "#### Cómo hacerlo",
   "Not verified": "No verificado",
   "What is this document?": "¿Qué es este documento?",
   "Where to get it:": "Dónde conseguirlo:",
   "Last checked {date}": "Última revisión: {date}",
-  "{start} · you can read the steps now": "{start} · ya puedes leer los pasos",
-  "{state} · the steps stay here for reference": "{state} · los pasos se quedan aquí como referencia",
   "These steps are in English for now.": "Por ahora, estos pasos están en inglés."
  },
  "tasks": {

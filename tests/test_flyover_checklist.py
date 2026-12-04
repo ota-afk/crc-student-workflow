@@ -210,38 +210,66 @@ def test_a_blocked_task_cannot_change_status_here(live):
     assert not can_change(app, 'flyover_checklist_status')
 
 
-# ---- The task guide (T1) ----
+# ---- The task guide (T1): the one step list ----
 
 def guide_of(app: AppTest, task_id: str) -> list[dict]:
     task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == task_id)
     return task['guide']['steps']
 
 
-def test_the_real_id_guide_shows_every_step_in_order_on_the_page(live):
+def step_boxes(app: AppTest, task_id: str) -> list:
+    return [b for b in app.checkbox if b.key.startswith(f'flyover_step:{task_id}:')]
+
+
+def details(app: AppTest) -> list[str]:
+    """The guide detail blocks on the page (only cards not yet ticked show one)."""
+    return [v for v in values(app.get('html')) if '<div class="fly-guide-step">' in v]
+
+
+def test_done_next_step_moves_the_guide_on(live):
+    # PR #77 review (P1): the guide is the step list, so "Done · next step" moves it.
+    app = open_checklist(signed_in_app(APP), DMV)
+    steps = guide_of(app, DMV)
+    boxes = step_boxes(app, DMV)
+    assert len(boxes) == 1 and boxes[0].label.startswith(steps[0]['title'])
+    assert f'0 of {len(steps)} steps done for this task' in html(app)
+    app.button(key='fly_step_next').click().run()
+    boxes = step_boxes(app, DMV)
+    assert [b.value for b in boxes] == [True, False]
+    assert boxes[1].label.startswith(steps[1]['title'])
+    assert f'1 of {len(steps)} steps done for this task' in html(app)
+    # Only the current card carries its detail; the ticked one stays short.
+    assert [escape(steps[1]['instructions']) in block for block in details(app)] == [True]
+
+
+def test_a_student_can_walk_the_real_id_guide_to_the_dmv_visit(live):
     # Plan T1 "done when": REAL ID from "no documents" to "at the DMV" on this one page.
     app = open_checklist(signed_in_app(APP), DMV)
-    steps, page = guide_of(app, DMV), html(app)
-    places = [page.index(f'<strong>{escape(step["title"])}</strong>') for step in steps]
-    assert len(steps) > 3 and places == sorted(places)
+    steps = guide_of(app, DMV)
+    while [b for b in app.button if b.key == 'fly_step_next']:
+        app.button(key='fly_step_next').click().run()
+    labels = [b.label for b in step_boxes(app, DMV)]
+    assert len(labels) == len(steps) > 3
+    assert all(label.startswith(step['title']) for label, step in zip(labels, steps))
+    assert 'How to do it' not in ' '.join(values(app.markdown))  # no second list
 
 
-def test_each_guide_document_gets_a_what_is_this_expander(live):
+def test_the_current_card_explains_its_document_and_what_comes_next(live):
     app = open_checklist(signed_in_app(APP), DMV)
-    documents = [step for step in guide_of(app, DMV) if step.get('document')]
-    labels = [e.label for e in app.expander if e.label == 'What is this document?']
-    assert documents and len(labels) == len(documents)
-
-
-def test_each_guide_step_has_a_next_line(live):
-    app = open_checklist(signed_in_app(APP), DMV)
-    assert html(app).count('class="fly-guide-next"') == len(guide_of(app, DMV))
+    steps = guide_of(app, DMV)
+    while not steps[len(step_boxes(app, DMV)) - 1].get('document'):
+        app.button(key='fly_step_next').click().run()  # to the first step naming a document
+    step = steps[len(step_boxes(app, DMV)) - 1]
+    assert [e.label for e in app.expander].count('What is this document?') == 1
+    assert escape(step['document']['meaning']) in html(app)
+    assert f'<strong>Next step:</strong> {escape(step["next_step"])}' in html(app)
 
 
 def test_only_unverified_guide_steps_say_not_verified(live):
     # One verified and one unverified step, set here, so the test doesn't depend on which
-    # rules the team has verified so far (Codex review of T1).
-    # The first step's rule is verified with a verification date but no check date, which
-    # a Rule allows; the badge must follow the task's source, not last_checked.
+    # rules the team has verified so far. The first step's rule is verified with a
+    # verification date but no check date, which a Rule allows: the badge must follow the
+    # task's source, not last_checked.
     app = open_checklist(signed_in_app(APP), DMV)
     first, second = guide_of(app, DMV)[:2]
     assert first['rule_id'] != second['rule_id']
@@ -253,45 +281,20 @@ def test_only_unverified_guide_steps_say_not_verified(live):
         elif source['rule_id'] == second['rule_id']:
             source.update(verification_status='needs_verification')
     app.run()
-    blocks = [v for v in values(app.get('html')) if 'fly-guide-step' in v]
-    block = {step['title']: next(b for b in blocks if escape(step['title']) in b)
-             for step in (first, second)}
-    assert 'Not verified' not in block[first['title']]
-    assert '<span class="fly-tag">Not verified</span>' in block[second['title']]
+    assert 'Not verified' not in details(app)[0]
+    app.button(key='fly_step_next').click().run()
+    assert '<span class="fly-tag">Not verified</span>' in details(app)[0]
 
 
-def test_each_guide_step_shows_its_last_checked_date(live):
+def test_the_current_card_shows_its_last_checked_date(live):
     app = open_checklist(signed_in_app(APP), DMV)
-    page = html(app)
-    steps = guide_of(app, DMV)
-    assert all(step['last_checked'] for step in steps)
-    assert page.count('class="fly-guide-date"') == len(steps)
-    assert all(f'Last checked {step["last_checked"]}' in page for step in steps)
-
-
-def test_a_blocked_tasks_guide_says_it_is_a_preview_and_when_it_starts(live):
-    # Codex review of T1: the guide marks where the student is, from status and prerequisites.
-    app = open_checklist(signed_in_app(APP), DMV)
-    line = next(c for c in values(app.caption) if c.endswith('you can read the steps now'))
-    assert line.startswith('🔒 Start')
-
-
-def test_a_ready_tasks_guide_says_start_now(live):
-    app = open_checklist(signed_in_app(APP), RESIDENCY)
-    assert '▶ Start now' in values(app.caption)
-
-
-def test_a_waiting_tasks_guide_does_not_say_start_now(live):
-    # Codex review of T1: "Start now" only for a task that is actually ready.
-    app = set_waiting(open_checklist(signed_in_app(APP), RESIDENCY),
-                      widget='flyover_checklist_status')
-    captions = values(app.caption)
-    assert '▶ Start now' not in captions
-    assert 'Waiting on office · the steps stay here for reference' in captions
+    step = guide_of(app, DMV)[0]
+    assert step['last_checked']
+    assert f'Last checked {step["last_checked"]}' in details(app)[0]
 
 
 def test_a_translated_page_says_the_guide_is_in_english(live):
-    # Codex review of T1 / locale plan: label the English fallback instead of mixing silently.
+    # Locale plan: label the English fallback instead of mixing silently.
     app = signed_in_app(APP)
     app.session_state['flyover_lang'] = 'es'
     app = open_checklist(app, DMV)

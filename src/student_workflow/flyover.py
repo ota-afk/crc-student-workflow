@@ -1439,12 +1439,24 @@ def _step_state(task_id: str) -> dict:
     return st.session_state.setdefault('steps_done', {}).setdefault(task_id, {})
 
 
+def _task_step_list(task: dict) -> list[dict]:
+    """The steps the student ticks: the task's guide when it has one (T1: in doing order,
+    with documents explained), else its rules.json steps. One list, one progress state."""
+    # None/[] = no guide for this task or this student's school: the rules.json steps.
+    if guide := (task.get('guide') or {}).get('steps'):
+        # id from the title, so a tick stays with its step if school scoping drops another;
+        # text is what step_text falls back to (the guide has no translations yet).
+        return [{**step, 'id': 'guide-' + re.sub(r'[^a-z0-9]+', '-', step['title'].lower()).strip('-'),
+                 'kind': None, 'text': step['title']} for step in guide]
+    return task.get('steps') or []
+
+
 def _step_items(task: dict) -> list[tuple[str, str, str]]:
     """(key, kind, label) for every tickable item: the task's steps, and its documents as
     Prepare items, so "what to bring" lives in the same list."""
     guide = task.get('before_you_go') or {}
     # A document a step already covers (same source) is not listed twice.
-    step_rules = {step['rule_id'] for step in task.get('steps') or []}
+    step_rules = {step['rule_id'] for step in _task_step_list(task)}
     items = [(f'flyover_doc:{task["id"]}:{doc}', 'prepare',
               (doc if doc.lower().startswith('bring') else t('Bring: {item}', item=doc))
               + _fact_links(task, 'required_documents', doc))
@@ -1452,7 +1464,7 @@ def _step_items(task: dict) -> list[tuple[str, str, str]]:
              if not set(_fact_rule_ids(task, 'required_documents', doc)) <= step_rules]
     items += [(f'flyover_step:{task["id"]}:{step["id"]}', step['kind'],
                step_text(task['id'], step) + _step_links(task, step['rule_id']))
-              for step in task.get('steps') or []]
+              for step in _task_step_list(task)]
     return items
 
 
@@ -1563,8 +1575,9 @@ KIND_ORDER = {kind: index for index, (kind, _, _) in enumerate(STEP_GROUPS)}
 
 
 def _ordered_steps(task: dict) -> list[dict]:
-    """The task's steps in doing order: Prepare, then Book, then Go and do it."""
-    return sorted(task.get('steps') or [], key=lambda step: KIND_ORDER.get(step['kind'], 9))
+    """The task's steps in doing order: Prepare, then Book, then Go and do it. A guide is
+    already in doing order and has no kinds, so the stable sort keeps it as written."""
+    return sorted(_task_step_list(task), key=lambda step: KIND_ORDER.get(step['kind'], 9))
 
 
 def _finish_step(task_id: str, step_id: str) -> None:
@@ -1575,7 +1588,7 @@ def _finish_step(task_id: str, step_id: str) -> None:
 
 def _step_heading(task: dict) -> str:
     """For task N · Steps, with the low-poly control tower beside it."""
-    steps = task.get('steps') or []
+    steps = _task_step_list(task)
     done = _step_state(task['id'])
     finished = sum(1 for step in steps if done.get(step['id']))
     number, _ = task_number(st.session_state['flyover_data']['workflow'], task['id'])
@@ -1606,6 +1619,9 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
     shown = revealed_steps(ids, done)
     current = next((index for index, step_id in enumerate(ids) if not done.get(step_id)), None)
     with st.container(key='fly_cl_steps'):
+        if task.get('guide') and lang() != 'en':
+            # The guide text is written in English only; say so instead of mixing silently.
+            st.caption(t('These steps are in English for now.'))
         for number, step in enumerate(steps[:shown], start=1):
             key = f'flyover_step:{task["id"]}:{step["id"]}'
             state = 'done' if done.get(step['id']) else ('now' if number - 1 == current else 'open')
@@ -1617,6 +1633,8 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
                 if key not in st.session_state:
                     st.session_state[key] = done.get(step['id'], False)
                 done[step['id']] = st.checkbox(labels[key], key=key)
+                if 'instructions' in step and state != 'done':
+                    _guide_detail(task, step)  # a ticked card stays short
         if current is not None:
             last = current == len(ids) - 1
             st.button(t('Finish this task ({n}/{total})', n=current + 1, total=len(ids)) if last
@@ -1642,51 +1660,25 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
                           on_click=_switch_checklist, args=(following,))
 
 
-def _guide(data: dict, task: dict) -> None:
-    """The task's step-by-step guide (T1): numbered steps, each with its document explained,
-    a Next line and its source. Code shows it as written; no AI picks or rewrites a step."""
-    # None = no guide written for this task, or none for this student's school.
-    steps = (task.get('guide') or {}).get('steps') or []
-    if not steps:
-        return
-    with st.container(key='fly_cl_guide'):
-        st.markdown(t('#### How to do it'))
-        # Where the student is, from the workflow's status and prerequisites (code, not AI):
-        # a locked task's steps are a preview; a skipped, waiting or finished one's stay
-        # for reference; only a ready task says to start.
-        if task.get('skipped') or task['status'] in ('In Progress', 'Completed'):
-            state = t('Skipped') if task.get('skipped') else t(STATUS_LABELS[task['status']])
-            st.caption(t('{state} · the steps stay here for reference', state=state))
-        else:
-            css, words = _start_text(task, {item['id']: item for item in data['workflow']})
-            st.caption(t('{start} · you can read the steps now', start=words)
-                       if css == 'locked' else words)
-        if lang() != 'en':
-            # The guide text is written in English only; say so instead of mixing silently.
-            st.caption(t('These steps are in English for now.'))
-        for number, step in enumerate(steps, start=1):
-            # Verified only when the task's own source for this rule is (URL, verification date
-            # and status), the same check as the rest of the page; last_checked is shown below.
-            verified = any(source_verified(source) for source in task.get('sources') or []
-                           if source.get('rule_id') == step['rule_id'])
-            tag = '' if verified else f' <span class="fly-tag">{esc(t("Not verified"))}</span>'
-            # None = the rule has no check date on file, so no date is shown (never invented).
-            checked = (f' <small class="fly-guide-date">'
-                       f'{esc(t("Last checked {date}", date=day))}</small>'
-                       if (day := step.get('last_checked')) else '')
-            st.html(f'<div class="fly-guide-step"><div class="fly-step-top">'
-                    f'<span class="fly-step-num">{number}</span>'
-                    f'<strong>{esc(step["title"])}</strong>{tag}</div>'
-                    f'<p>{esc(step["instructions"])}{_source_tags([step.get("source_url")])}'
-                    f'{checked}</p>'
-                    '</div>')
-            if doc := step.get('document'):
-                with st.expander(t('What is this document?'), icon=':material/description:'):
-                    st.html(f'<p><strong>{esc(doc["name"])}</strong>: {esc(doc["meaning"])}</p>'
-                            f'<p><strong>{esc(t("Where to get it:"))}</strong> '
-                            f'{esc(doc["where_to_get"])}</p>')
-            st.html(f'<p class="fly-guide-next"><strong>{esc(t("Next step:"))}</strong> '
-                    f'{esc(step["next_step"])}</p>')
+def _guide_detail(task: dict, step: dict) -> None:
+    """A guide step's detail inside its card (T1): what to do, whether its source is
+    verified and when it was checked, its document explained, and what comes next."""
+    # Verified only when the task's own source for this rule is (URL, verification date
+    # and status), the same check as the rest of the page; last_checked is shown beside it.
+    verified = any(source_verified(source) for source in task.get('sources') or []
+                   if source.get('rule_id') == step['rule_id'])
+    tag = '' if verified else f' <span class="fly-tag">{esc(t("Not verified"))}</span>'
+    # None = the rule has no check date on file, so no date is shown (never invented).
+    checked = (f' <small class="fly-guide-date">{esc(t("Last checked {date}", date=day))}</small>'
+               if (day := step.get('last_checked')) else '')
+    st.html(f'<div class="fly-guide-step"><p>{esc(step["instructions"])}{tag}{checked}</p></div>')
+    if doc := step.get('document'):
+        with st.expander(t('What is this document?'), icon=':material/description:'):
+            st.html(f'<p><strong>{esc(doc["name"])}</strong>: {esc(doc["meaning"])}</p>'
+                    f'<p><strong>{esc(t("Where to get it:"))}</strong> '
+                    f'{esc(doc["where_to_get"])}</p>')
+    st.html(f'<p class="fly-guide-next"><strong>{esc(t("Next step:"))}</strong> '
+            f'{esc(step["next_step"])}</p>')
 
 
 def _bag_items(task: dict) -> list[tuple[str, str]]:
@@ -1738,9 +1730,8 @@ def _checklist(data: dict, task: dict, api_url: str) -> None:
                 _before_you_go(task)
         else:
             _task_steps(data, task, api_url)
-        _guide(data, task)
         # Tips that aren't already a step (a step's own source needs no second line).
-        step_rules = {step['rule_id'] for step in task.get('steps') or []}
+        step_rules = {step['rule_id'] for step in _task_step_list(task)}
         tips = [tip for tip in dict.fromkeys(guide.get('warnings') or [])
                 if not set(_fact_rule_ids(task, 'warnings', tip)) <= step_rules]
         if tips:

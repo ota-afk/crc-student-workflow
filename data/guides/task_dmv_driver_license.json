@@ -14,15 +14,26 @@
       "rule_id": "rule_dmv_instruction_permit"
     },
     {
-      "title": "Get your identity documents ready",
+      "title": "Get your passport and visa ready",
       "instructions": "California DMV lists your unexpired foreign passport with a valid U.S. visa and your approved I-94 as one identity option. Follow DMV's original or certified-copy instructions, and bring name-change documents if your name differs.",
       "document": {
+        "name": "Unexpired foreign passport with a valid U.S. visa",
+        "meaning": "One of the identity options DMV lists for non-U.S. citizens. It is used together with your approved I-94.",
+        "where_to_get": "Your own passport and visa. DMV's list includes other accepted identity options."
+      },
+      "next_step": "Print your I-94.",
+      "rule_id": "rule_dmv_real_id_identity"
+    },
+    {
+      "title": "Print your I-94",
+      "instructions": "Retrieve your latest electronic I-94 through CBP's official I-94 service and print it if needed.",
+      "document": {
         "name": "Form I-94",
-        "meaning": "Your record of legal admission to the U.S.",
-        "where_to_get": "CBP's official I-94 service, online."
+        "meaning": "Your record of legal admission to the U.S. It records the dates you arrived in and left the U.S.",
+        "where_to_get": "CBP's official I-94 website."
       },
       "next_step": "Get your instruction permit at a DMV office.",
-      "rule_id": "rule_dmv_real_id_identity"
+      "rule_id": "rule_i94_retrieval_guidance"
     },
     {
       "title": "Get your instruction permit at a DMV office",
