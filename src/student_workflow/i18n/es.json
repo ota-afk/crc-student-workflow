@@ -430,7 +430,12 @@
   "{title} at {time}": "{title} a las {time}",
   "{visits}. Leave time to get between offices, or move one.": "{visits}. Deja tiempo para ir de una oficina a otra, o cambia una.",
   "“{title}” is booked on a day the office is closed. Pick another day.": "«{title}» está reservado un día en que la oficina está cerrada. Elige otro día.",
-  "“{title}” is due {due}, but the visit is booked for {day}.": "«{title}» vence el {due}, pero la visita está reservada para el {day}."
+  "“{title}” is due {due}, but the visit is booked for {day}.": "«{title}» vence el {due}, pero la visita está reservada para el {day}.",
+  "Back to the home page": "Volver a la página de inicio",
+  "Open your route to ask Airshow about a step.": "Abre tu ruta para preguntarle a Airshow sobre un paso.",
+  "Welcome back": "Bienvenido de nuevo",
+  "Your route and progress are right where you left them.": "Tu ruta y tu progreso siguen donde los dejaste.",
+  "Continue to your route": "Continuar a tu ruta"
  },
  "tasks": {
   "task_i94_retrieval": {

@@ -195,6 +195,7 @@ def entered() -> bool:
 def sign_out() -> None:
     """Forget everything from this session (profile, progress, chat, free times, email)."""
     st.session_state.clear()
+    st.query_params.pop('page', None)  # back to the welcome page's own address
 
 
 def render_signin(api_url: str) -> None:
@@ -220,9 +221,27 @@ def render_signin(api_url: str) -> None:
                 language_select('_welcome')
                 st.caption(t('You can switch any time from Settings. Official rule text stays '
                              'in English.'))
-            _signin_card(api_url)
+            if entered():
+                _continue_card()
+            else:
+                _signin_card(api_url)
         with right:
             st.html(desk_html(), unsafe_allow_javascript=True)
+
+
+def _continue(page: str) -> None:
+    st.session_state['flyover_page'] = page
+    st.session_state['flyover_scroll'] = 'top'
+
+
+def _continue_card() -> None:
+    """The welcome page for someone already aboard: back to their route, nothing lost."""
+    with st.container(key='flyover_signin'):
+        st.subheader(t('Welcome back'))
+        st.caption(t('Your route and progress are right where you left them.'))
+        st.button(t('Continue to your route'), key='flyover_welcome_continue', type='primary',
+                  icon=':material/flight_takeoff:', width='stretch', on_click=_continue,
+                  args=('workflow',))
 
 
 def _signin_card(api_url: str) -> None:
@@ -254,6 +273,7 @@ def _start_demo(api_url: str) -> None:
         return
     st.session_state['flyover_demo'] = True
     st.session_state['flyover_data'] = workflow
+    st.session_state['flyover_page'] = 'workflow'  # aboard: the route comes first
     st.session_state['flyover_flash'] = t('Welcome aboard! The demo workflow is ready.')
     st.rerun()
 
@@ -353,5 +373,6 @@ def _sign_in(api_url: str, draft: dict, institution: str, enrolled=None, term=No
         return
     st.session_state['flyover_account'] = {'email': email}
     st.session_state['flyover_data'] = workflow
+    st.session_state['flyover_page'] = 'workflow'  # aboard: the route comes first
     st.session_state['flyover_flash'] = t('Welcome aboard! Your workflow is ready.')
     st.rerun()

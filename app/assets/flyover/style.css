@@ -588,13 +588,16 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 }
 
 /* Source links sit beside the detail they support. */
-.stApp a.fly-source-tag, .st-key-fly_checklist [data-testid="stCheckbox"] a {
+.stApp a.fly-source-tag {
   display:inline-block; padding:2px 8px; margin-left:6px; border:1px solid #C9D3C6;
   border-radius:999px; background:#EEF3ED; color:#3D6350; font-size:.8rem;
   font-weight:600; text-decoration:none; vertical-align:middle;
 }
 .stApp a.fly-source-tag:hover { text-decoration:underline; border-color:#3D6350; }
 .stApp a.fly-source-tag:focus-visible { outline:3px solid #3D6350; outline-offset:2px; }
+/* Beside a checkbox (not in its label, where a click would only tick the box). */
+.fly-tick-src { white-space:nowrap; }
+.fly-tick-src a.fly-source-tag { margin-left:0; }
 
 /* ---- One task (Checklist tab): What to do, Bring with you, Contact and book ---- */
 .st-key-fly_cl_todo, .st-key-fly_cl_contact { padding:0; margin-top:54px; }

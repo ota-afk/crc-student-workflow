@@ -79,19 +79,25 @@ def profile_step_two(app: AppTest) -> AppTest:
     return app
 
 
+def home_then_route(app: AppTest) -> AppTest:
+    """The logo goes home (the welcome page); its Continue button goes back to the route."""
+    app.button(key='flyover_home').click().run()
+    return app.button(key='flyover_welcome_continue').click().run()
+
+
 def go_to(app: AppTest, page: str) -> AppTest:
     """Navigate the way a student does now that there is no Go to menu: the logo for the
     route, Settings for the profile, the footer for Updates, a route stop's View checklist
     for its task, and the task page's button for the office handoff."""
     if page == 'workflow':
-        return app.button(key='flyover_home').click().run()
+        return home_then_route(app)
     if page == 'profile':
         app.button(key='flyover_settings').click().run()
         return app.button(key='flyover_settings_profile').click().run()
     if page == 'updates':
         return app.button(key='flyover_footer_updates').click().run()
     if app.session_state['flyover_page'] != 'checklist':
-        app.button(key='flyover_home').click().run()
+        home_then_route(app)
         if [b for b in app.button if b.key == 'flyover_profile_cancel']:
             app.button(key='flyover_profile_cancel').click().run()
         app.button(key='flyover_checklist').click().run()  # the selected stop's task
