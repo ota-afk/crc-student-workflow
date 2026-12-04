@@ -16,9 +16,15 @@ import requests
 import streamlit as st
 
 from . import flyover_client as client
-from .flyover_art import banner, logo
-from .flyover_i18n import language_picker, long_day, t
+from .flyover_i18n import language_select, long_day, t
 from .flyover_scenario import DEMO_PROFILE, SCENARIO_AS_OF
+from .flyover_welcome import (
+    carousel_html,
+    desk_html,
+    hero_copy_html,
+    rule_html,
+    section_heading_html,
+)
 
 # One @, something before it, a dot after it, no spaces: catches typos, not a full RFC check.
 EMAIL_SHAPE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
@@ -192,27 +198,50 @@ def sign_out() -> None:
 
 
 def render_signin(api_url: str) -> None:
-    """The first screen. On success it stores the first workflow, then reruns."""
-    with st.container(key='flyover_signin_hero'):
-        st.html(banner())
-        left, _ = st.columns([1, 1.15], gap='large')
-        with left, st.container(key='flyover_signin'):
-            st.image(logo(), width=200)
-            language_picker('_signin')
-            st.subheader(t('Welcome aboard'))
-            st.caption(t('See how Flyover plans an international student’s first weeks at '
-                       'Cosumnes River College. No account or password needed.'))
-            # The primary action comes before the school list, so it still works if the
-            # school directory is down.
-            if st.button(t('Try the CRC demo'), key='flyover_try_demo', type='primary',
-                         icon=':material/flight_takeoff:', width='stretch'):
-                _start_demo(api_url)
-            st.caption(t('A sample F-1 student who arrived {arrived} and enrolled {enrolled}, '
-                         'with no steps done yet. Nothing to type.',
-                         arrived=long_day(DEMO_PROFILE['arrival_date']),
-                         enrolled=long_day(DEMO_PROFILE['enrollment_date'])))
-            with st.expander(t('Or use your own details')):
-                _own_details_form(api_url)
+    """The welcome page. On success it stores the first workflow, then reruns.
+
+    Layout (the "Welcome" artboard): a hero with the quote and the landmark carousel, a thin
+    rule, then "Select your language" and the sign-in card on the left and the information
+    desk on the right. The header above it is the same one every page has (flyover.py).
+    """
+    still = bool(st.session_state.get('flyover_reduce_motion'))
+    with st.container(key='flyover_welcome_hero'):
+        copy, art = st.columns([1.05, 1], gap='large', vertical_alignment='center')
+        with copy:
+            st.html(hero_copy_html())
+        with art:
+            st.html(carousel_html(still), unsafe_allow_javascript=True)
+    st.html(rule_html())
+    with st.container(key='flyover_welcome'):
+        left, right = st.columns([1, 1.1], gap='large')
+        with left:
+            with st.container(key='flyover_welcome_lang'):
+                st.html(section_heading_html())
+                language_select('_welcome')
+                st.caption(t('You can switch any time from Settings. Official rule text stays '
+                             'in English.'))
+            _signin_card(api_url)
+        with right:
+            st.html(desk_html())
+
+
+def _signin_card(api_url: str) -> None:
+    """The sign-in card, as it was: try the demo, or start with your own details."""
+    with st.container(key='flyover_signin'):
+        st.subheader(t('Welcome aboard'))
+        st.caption(t('See how Flyover plans an international student’s first weeks at '
+                     'Cosumnes River College. No account or password needed.'))
+        # The primary action comes before the school list, so it still works if the
+        # school directory is down.
+        if st.button(t('Try the CRC demo'), key='flyover_try_demo', type='primary',
+                     icon=':material/flight_takeoff:', width='stretch'):
+            _start_demo(api_url)
+        st.caption(t('A sample F-1 student who arrived {arrived} and enrolled {enrolled}, '
+                     'with no steps done yet. Nothing to type.',
+                     arrived=long_day(DEMO_PROFILE['arrival_date']),
+                     enrolled=long_day(DEMO_PROFILE['enrollment_date'])))
+        with st.expander(t('Or use your own details')):
+            _own_details_form(api_url)
 
 
 def _start_demo(api_url: str) -> None:

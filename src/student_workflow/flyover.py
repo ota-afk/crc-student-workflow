@@ -234,6 +234,11 @@ def _settings_body() -> None:
     if st.button(t('Replay tutorial'), key='flyover_tour_replay_btn', icon=':material/school:',
                  on_click=_replay_tour):
         st.rerun()
+    if not entered():
+        # The welcome page: no profile or account yet, so nothing more to offer here.
+        if st.button(t('Done'), key='flyover_settings_done', type='primary'):
+            st.rerun()
+        return
     account = st.session_state.get('flyover_account')
     st.caption(t('Signed in as {email}', email=masked(account['email'])) if account
                else t('Demo visitor · no account, nothing saved after you leave'))
@@ -2602,7 +2607,10 @@ def render_app() -> None:
     with st.container(key='fly_demo_notice'):
         st.html(notice_html())
     if not entered():
-        # The first screen: "Try the CRC demo", or the visitor's own details.
+        # The welcome page: the same header as every page, then the hero, the language and
+        # the sign-in card ("Try the CRC demo", or the visitor's own details).
+        with _header('signin'):
+            st.caption(t('Airshow can answer once your workflow has loaded.'))
         render_signin(api_url)
         _tour('signin')
         return

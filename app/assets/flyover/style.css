@@ -446,18 +446,92 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   color:var(--flyover-ink); font-size:.92rem; line-height:1.5; }
 .st-key-fly_checklist .fly-card-meta { margin:-4px 0 10px; }
 
-/* ---- Demo sign-in, the first screen (STU-D07-FE-signin): the hero banner with one card ---- */
-.st-key-flyover_signin_hero { position:relative; margin-top:24px; border-radius:28px; overflow:hidden; isolation:isolate;
-  background:#E6CCBE; min-height:640px; }
-.st-key-flyover_signin_hero > [data-testid="stElementContainer"]:has(.flyover-slides) { position:static; height:0; min-height:0; }
-.st-key-flyover_signin { background:rgba(255,253,249,.97); border-radius:24px; margin:30px 0 30px 30px;
-  width:calc(100% - 30px)!important; padding:24px 26px 18px; box-shadow:0 1px 0 #fff inset, 0 18px 44px rgba(40,50,60,.12); }
+/* ---- Welcome page, the first screen (the "Welcome" artboard): hero + carousel, a thin rule,
+   then language, the sign-in card and the information desk ---- */
+@keyframes fly-fadeup { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+.fly-fade-1 { animation:fly-fadeup .8s cubic-bezier(.28,.11,.32,1) .05s both; }
+.fly-fade-2 { animation:fly-fadeup .8s cubic-bezier(.28,.11,.32,1) .25s both; }
+.fly-fade-3 { animation:fly-fadeup .8s cubic-bezier(.28,.11,.32,1) .45s both; }
+.fly-fade-4 { animation:fly-fadeup 1s cubic-bezier(.28,.11,.32,1) .35s both; }
+.fly-sr { position:absolute; left:-9999px; }
+.st-key-flyover_welcome_hero { padding:64px 0 48px; }
+.fly-welcome-eyebrow, .fly-welcome-step { font-size:12.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#57616C; }
+.stApp h1.fly-welcome-quote { margin:14px 0 0; padding:0; font-family:var(--fly-display); font-weight:600; font-size:clamp(38px,4.6vw,60px);
+  line-height:1.04; color:var(--flyover-deep); letter-spacing:-.03em; text-wrap:balance; }
+.fly-welcome-sub { margin:22px 0 0; font-size:clamp(17px,1.6vw,21px); line-height:1.45; color:#57616C; max-width:30ch; }
+.fly-welcome-sub strong { color:var(--flyover-ink); font-weight:700; }
+.fly-welcome-cta { display:inline-flex; align-items:center; gap:8px; min-height:46px; margin-top:30px; padding:0 20px; border-radius:12px;
+  background:var(--flyover-deep); color:#fff!important; font-weight:800; text-decoration:none!important; box-shadow:0 4px 0 #2B4A3B; }
+.fly-welcome-cta:hover { background:#46705B; }
+.fly-welcome-cta:active { transform:translateY(3px); box-shadow:0 1px 0 #2B4A3B; }
+
+.fly-carousel { position:relative; width:520px; max-width:100%; height:500px; margin:0 auto; }
+.fly-orbit-path { position:absolute; left:0; top:0; width:520px; max-width:100%; height:130px; z-index:2; }
+@keyframes fly-orbit {
+  0%{transform:translate(428px,42px) scale(.86,.86);z-index:3;opacity:.8} 12.5%{transform:translate(369px,63px) scale(.96,.96);z-index:3;opacity:.94}
+  25%{transform:translate(228px,72px) scale(1,1);z-index:3;opacity:1} 37.5%{transform:translate(87px,63px) scale(.96,.96);z-index:3;opacity:.94}
+  50%{transform:translate(28px,42px) scale(.86,.86);z-index:3;opacity:.8} 62.5%{transform:translate(87px,21px) scale(-.76,.76);z-index:1;opacity:.66}
+  75%{transform:translate(228px,12px) scale(-.72,.72);z-index:1;opacity:.6} 87.5%{transform:translate(369px,21px) scale(-.76,.76);z-index:1;opacity:.66}
+  100%{transform:translate(428px,42px) scale(.86,.86);z-index:3;opacity:.8} }
+.fly-orbit-plane { position:absolute; left:0; top:0; width:64px; height:auto; transform-origin:32px 16px; animation:fly-orbit 16s linear infinite; }
+.fly-lm-stage { position:absolute; left:0; right:0; top:86px; height:300px; z-index:2; overflow:hidden; }
+.fly-lm { position:absolute; left:50%; bottom:0; width:300px; height:300px; margin:0 0 0 -150px; display:flex; align-items:flex-end;
+  justify-content:center; transform-origin:50% 100%; transition:transform .7s cubic-bezier(.28,.11,.32,1), opacity .7s; opacity:0; }
+.fly-lm[data-i="0"] { opacity:1; }
+.fly-lm img { max-width:100%; max-height:100%; display:block; }
+.fly-lm-caption { position:absolute; left:0; right:0; top:400px; text-align:center; }
+.fly-lm-name { font-weight:800; font-size:16px; color:var(--flyover-ink); }
+.fly-lm-place { font-size:13.5px; color:#57616C; font-weight:700; }
+.fly-lm-controls { position:absolute; left:30px; right:30px; top:452px; display:flex; align-items:center; gap:10px; }
+.fly-lm-controls button { flex:none; width:32px; height:32px; border:1px solid rgba(40,50,60,.12); border-radius:8px; background:#fff;
+  color:var(--flyover-ink); font-size:18px; line-height:1; cursor:pointer; }
+.fly-lm-controls button:hover { background:#EFEBE4; }
+.fly-lm-scroll { flex:1; display:block; }
+.fly-lm-pos { flex:none; width:34px; text-align:right; font-size:12.5px; font-weight:800; color:#57616C; }
+.fly-scroller { -webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; }
+.fly-scroller::-webkit-slider-runnable-track { height:4px; border-radius:2px; background:#E3E0D9; }
+.fly-scroller::-moz-range-track { height:4px; border-radius:2px; background:#E3E0D9; }
+.fly-scroller::-webkit-slider-thumb { -webkit-appearance:none; width:64px; height:10px; margin-top:-3px; border-radius:5px; background:var(--flyover-deep); border:0; }
+.fly-scroller::-moz-range-thumb { width:64px; height:10px; border-radius:5px; background:var(--flyover-deep); border:0; }
+.fly-carousel button:focus-visible, .fly-scroller:focus-visible, .fly-welcome-cta:focus-visible { outline:3px solid #777DA7; outline-offset:3px; }
+
+/* The Linear-style separator: one hairline across the page. */
+.fly-rule { height:1px; background:rgba(40,50,60,.11); margin:0 0 56px; }
+.stApp h2.fly-welcome-h2 { margin:0; padding:0 0 10px; font-size:40px; color:var(--flyover-deep); border-bottom:1px solid rgba(40,50,60,.11); }
+.st-key-flyover_welcome_lang { max-width:520px; }
+.st-key-flyover_welcome_lang [data-testid="stWidgetLabel"] p { font-size:.85rem; font-weight:800; }
+
+/* The sign-in card keeps its look; it now sits under the language choice. */
+.st-key-flyover_signin { background:rgba(255,253,249,.97); border-radius:24px; margin:18px 0 40px; max-width:520px;
+  padding:24px 26px 18px; box-shadow:0 1px 0 #fff inset, 0 18px 44px rgba(40,50,60,.12); }
 .st-key-flyover_signin h3 { padding:0; font-size:2rem; }
 .st-key-flyover_signin [data-testid="stForm"] { padding:0; border:0; }
 .st-key-flyover_signin [data-testid="stWidgetLabel"] p { font-size:.85rem; font-weight:800; }
+
+/* The information desk. Overlay boxes are placed on the render's sign, screen and counter. */
+.fly-desk { position:relative; width:100%; max-width:600px; margin:24px auto 0; }
+.fly-desk img { display:block; width:100%; height:auto; }
+.fly-desk-sign { position:absolute; left:31.69%; top:15.57%; width:37.21%; height:9.63%; display:flex; align-items:center; justify-content:center;
+  font-family:var(--fly-display); font-weight:600; font-size:clamp(16px,2.6vw,30px); letter-spacing:.12em; color:#5E6488;
+  text-shadow:0 0 14px rgba(119,125,167,.35); white-space:nowrap; }
+.fly-desk-brand { position:absolute; left:41.65%; top:32.56%; width:17.29%; height:5.6%; display:flex; align-items:center; justify-content:center;
+  font-family:var(--fly-display); font-weight:600; font-size:clamp(11px,1.5vw,18px); color:#F7F4EF; }
+.fly-desk-hello { position:absolute; right:2%; bottom:3%; max-width:42%; padding:10px 14px; background:#fff; border:1px solid rgba(40,50,60,.1);
+  border-radius:4px 14px 14px 14px; box-shadow:0 8px 22px rgba(40,50,60,.1); font-size:14px; font-weight:700; line-height:1.4; color:var(--flyover-ink); }
+@supports (animation-timeline: view()) {
+  .fly-reveal-on-scroll { animation:fly-fadeup linear both; animation-timeline:view(); animation-range:entry 0% entry 45%; }
+}
+
 @media(max-width:760px) {
-  .st-key-flyover_signin { margin:20px 16px 105px; width:calc(100% - 32px)!important; padding:22px; }
-  .st-key-flyover_signin_hero > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child { display:none; }
+  .st-key-flyover_welcome_hero { padding:32px 0 24px; }
+  .fly-carousel { transform:scale(.8); transform-origin:50% 0; height:420px; }
+  .stApp h2.fly-welcome-h2 { font-size:32px; }
+  .st-key-flyover_signin { padding:22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4, .fly-reveal-on-scroll, .fly-orbit-plane { animation:none!important; }
+  .fly-orbit-plane { transform:translate(228px,72px); }
+  .fly-lm { transition:none; }
 }
 
 /* ---- Profile dashboard (STU-D07-FE-profile-page) ---- */
