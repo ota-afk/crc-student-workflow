@@ -1,0 +1,48 @@
+[
+  {
+    "question": "What documents do I need to bring for a REAL ID?",
+    "task_id": "task_dmv_id",
+    "school_id": "crc",
+    "pages": ["dmv-real-id-checklist", "dmv-real-id-info-non-u-s-citizens"]
+  },
+  {
+    "question": "How do I pay the SEVIS I-901 fee?",
+    "task_id": "task_sevis_fee",
+    "school_id": "crc",
+    "pages": ["ice-faq", "ice-students"]
+  },
+  {
+    "question": "Where can I get my I-94 record?",
+    "task_id": "task_i94_retrieval",
+    "school_id": "crc",
+    "pages": ["usagov-arrival-departure-record", "sits-arriving-in-the-united-states"]
+  },
+  {
+    "question": "What happens if I don't pay my fees by the deadline?",
+    "task_id": "task_crc_fee_payment",
+    "school_id": "crc",
+    "pages": ["crc-fee-payment-deadlines"]
+  },
+  {
+    "question": "What should I bring to open a bank account?",
+    "task_id": "task_bank_account",
+    "school_id": "crc",
+    "pages": ["cfpb-cfpb-adult-fin-ed-checklist-for-opening-an-account"]
+  },
+  {
+    "question": "How do I enroll in classes online?",
+    "task_id": null,
+    "school_id": "crc",
+    "pages": [
+      "crc-enroll-in-classes",
+      "crc-priority-registration-and-enrollment-dates",
+      "archive-priority-registration-and-enrollment-dates"
+    ]
+  },
+  {
+    "question": "What is a good recipe for pancakes?",
+    "task_id": null,
+    "school_id": "crc",
+    "pages": []
+  }
+]
