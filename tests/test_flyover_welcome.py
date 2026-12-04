@@ -80,3 +80,11 @@ def test_the_plane_is_bigger_and_lower_on_the_near_side_of_its_orbit():
     _x, far_y, far_scale, far_frame = _orbit_point(3 * math.pi / 2)
     assert near_y > far_y and near_scale > far_scale
     assert (near_frame, far_frame) == (ORBIT['frames'] // 4, 3 * ORBIT['frames'] // 4)
+
+
+def test_the_desk_scene_is_never_hidden_without_its_script():
+    html = desk_html()
+    # Space kept before the image loads, no lazy loading, and nothing hidden by CSS alone:
+    # only the script adds the waiting class, and only for a desk still below the fold.
+    assert 'width="1200" height="936"' in html and 'loading="lazy"' not in html
+    assert 'fly-desk-waiting' not in html.split('<script>')[0]
