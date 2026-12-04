@@ -22,7 +22,7 @@ Other teammate branches exist and were not touched: `feature/STU-W2-sources`,
 ## What was built
 
 ### Commit 1: View Checklist redesign (`2714e13`)
-- **Task header** (`_task_header` in `flyover.py`): "YOUR CHECKLIST / Task N of M", one
+- **Task header** (`_task_header`, now in `flyover_checklist_page.py`): "YOUR CHECKLIST / Task N of M", one
   status bar per task (`fly_bar_<kind>[_cur]_<n>` buttons; click opens that task), an ⓘ
   popover with a color key (`BAR_LEGEND`), "x of M done", a task dropdown
   (`fly_cl_pick:<lang>`), the existing status buttons, and the note "The steps below finish

@@ -9,14 +9,18 @@ from pathlib import Path
 import pytest
 from test_flyover_app import APP, live, signed_in_app  # noqa: F401  (live is a fixture)
 
-from student_workflow import flyover as f
 from student_workflow import flyover_appointments as a
+from student_workflow import flyover_checklist_page as c
 from student_workflow import flyover_signin as s
+from student_workflow import flyover_ui as u
+from student_workflow import flyover_workflow as w
 from student_workflow.flyover_i18n import LANGUAGES, table
 
 SRC = Path(__file__).resolve().parents[1] / 'src/student_workflow'
 FILES = ['flyover.py', 'flyover_signin.py', 'flyover_state.py', 'flyover_appointments.py',
-         'flyover_scenario.py', 'flyover_i18n.py', 'flyover_welcome.py']
+         'flyover_scenario.py', 'flyover_i18n.py', 'flyover_welcome.py', 'flyover_ui.py',
+         'flyover_workflow.py', 'flyover_checklist_page.py', 'flyover_profile.py',
+         'flyover_handoff.py']
 CODES = [code for code in LANGUAGES if code != 'en']
 
 
@@ -29,15 +33,15 @@ def used_keys() -> set[str]:
                     and node.func.id == 't' and node.args
                     and isinstance(node.args[0], ast.Constant)):
                 keys.add(node.args[0].value)
-    keys |= set(f.STATUS_LABELS.values()) | {label for _, label in f.CATEGORIES.values()}
-    keys |= {text for group in f.ROUTE_GROUPS for text in group[1:] if text}
-    keys |= {heading for _, heading, _ in f.STEP_GROUPS} | {text for _, text in f.CAL_LEGEND}
-    keys |= {text for _, text in f.BAR_LEGEND}
-    keys |= set(f.ROUTE_VIEWS.values()) | {text for _, text in f.ROUTE_LEGEND}
-    keys |= {label for label, _ in f.VISIT_FACTS} | set(f.DUE_NEEDS.values())
+    keys |= set(u.STATUS_LABELS.values()) | {label for _, label in u.CATEGORIES.values()}
+    keys |= {text for group in u.ROUTE_GROUPS for text in group[1:] if text}
+    keys |= {heading for _, heading, _ in c.STEP_GROUPS} | {text for _, text in c.CAL_LEGEND}
+    keys |= {text for _, text in c.BAR_LEGEND}
+    keys |= set(w.ROUTE_VIEWS.values()) | {text for _, text in w.ROUTE_LEGEND}
+    keys |= {label for label, _ in c.VISIT_FACTS} | set(u.DUE_NEEDS.values())
     keys |= set(s.ENROLLMENT_TERMS.values()) | set(s.ENROLLMENT_PRIORITIES.values())
     keys |= set(s.STUDENT_TYPES.values()) | set(s.DMV_GOALS.values())
-    keys |= {f.SAVE_FAILED, f.SKIP_HELP, s.F1_ONLY, a.HOURS_NOT_CONFIRMED}
+    keys |= {u.SAVE_FAILED, w.SKIP_HELP, s.F1_ONLY, a.HOURS_NOT_CONFIRMED}
     keys |= set(a.OTHER_SERVICE.values()) | {'Required', 'Recommended', 'Optional', 'Closed'}
     return keys
 
