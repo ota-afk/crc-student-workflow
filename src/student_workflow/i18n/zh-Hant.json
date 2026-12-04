@@ -384,7 +384,24 @@
   "What is this document?": "這是什麼文件？",
   "Where to get it:": "在哪裡取得：",
   "Last checked {date}": "最後查核：{date}",
-  "These steps are in English for now.": "這些步驟目前只有英文版。"
+  "These steps are in English for now.": "這些步驟目前只有英文版。",
+  "For international students at Cosumnes River College": "為 Cosumnes River College 的國際學生而設",
+  "Flyover turns your arrival in the U.S. into one clear flight plan.": "Flyover 把你抵達美國後的大小事，整理成一份清楚的飛行計畫。",
+  "Visa status, Social Security, your ID and enrollment, in the right order.": "簽證身分、社會安全號碼、身分證件與註冊，依正確順序完成。",
+  "Pursue your studies with certainty.": "安心追求你的學業。",
+  "Get started": "開始",
+  "Step 1": "步驟 1",
+  "Select your language": "選擇你的語言",
+  "Low-poly model of {name}": "{name} 的低多邊形模型",
+  "Landmarks around the world": "世界各地的地標",
+  "Previous landmark": "上一個地標",
+  "Next landmark": "下一個地標",
+  "Choose a landmark": "選擇地標",
+  "Flyover welcome desk": "Flyover 服務台",
+  "A low-poly airport information desk: a welcome sign hangs above a curved desk, two flight screens on the wall, brochure stands on each side, and a receptionist waving hello": "低多邊形風格的機場服務台：弧形櫃台上方掛著歡迎招牌，牆上有兩塊航班螢幕，兩側各有一座簡介架，接待員正揮手打招呼",
+  "WELCOME": "歡迎光臨",
+  "Hi! Let’s get you checked in.": "你好！我們來幫你辦理報到。",
+  "You can switch any time from Settings. Official rule text stays in English.": "你隨時可以在設定中切換。官方規則原文仍以英文顯示。"
  },
  "tasks": {
   "task_i94_retrieval": {

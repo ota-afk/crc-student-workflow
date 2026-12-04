@@ -16,7 +16,7 @@ from student_workflow.flyover_i18n import LANGUAGES, table
 
 SRC = Path(__file__).resolve().parents[1] / 'src/student_workflow'
 FILES = ['flyover.py', 'flyover_signin.py', 'flyover_state.py', 'flyover_appointments.py',
-         'flyover_scenario.py', 'flyover_i18n.py']
+         'flyover_scenario.py', 'flyover_i18n.py', 'flyover_welcome.py']
 CODES = [code for code in LANGUAGES if code != 'en']
 
 

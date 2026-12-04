@@ -79,6 +79,14 @@ def language_picker(key_suffix: str = '') -> None:
                          label_visibility='collapsed', selection_mode='single')
 
 
+def language_select(key_suffix: str = '') -> None:
+    """The same choice as a dropdown, for the welcome page's "Select your language"."""
+    widget = WIDGET_KEY + key_suffix
+    st.session_state[widget] = lang()
+    st.selectbox(t('Language'), list(LANGUAGES), format_func=LANGUAGES.get, key=widget,
+                 on_change=lambda: set_lang(st.session_state[widget]))
+
+
 def translation_note() -> str:
     """One line on a translated page; '' in English."""
     return '' if lang() == 'en' else t('Translated by AI. The English version is the official '
