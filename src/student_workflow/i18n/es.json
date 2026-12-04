@@ -375,7 +375,12 @@
   "Time not set": "Sin hora",
   "☰ List": "☰ Lista",
   "📅 Your appointment": "📅 Tu cita",
-  "📆 Calendar": "📆 Calendario"
+  "📆 Calendar": "📆 Calendario",
+  "Category": "Categoría",
+  "Checklist": "Lista de tareas",
+  "Email me a reminder": "Enviarme un recordatorio por correo",
+  "Priority": "Prioridad",
+  "Last checked: {date}": "Última revisión: {date}"
  },
  "tasks": {
   "task_i94_retrieval": {

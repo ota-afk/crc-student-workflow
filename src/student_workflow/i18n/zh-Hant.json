@@ -375,7 +375,12 @@
   "Time not set": "尚未設定時間",
   "☰ List": "☰ 清單",
   "📅 Your appointment": "📅 你的預約",
-  "📆 Calendar": "📆 月曆"
+  "📆 Calendar": "📆 月曆",
+  "Category": "類別",
+  "Checklist": "待辦清單",
+  "Email me a reminder": "寄送提醒電子郵件給我",
+  "Priority": "優先程度",
+  "Last checked: {date}": "上次查核：{date}"
  },
  "tasks": {
   "task_i94_retrieval": {
