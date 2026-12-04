@@ -207,12 +207,39 @@ CAROUSEL_JS = '''
 
 
 def desk_html() -> str:
-    """The information desk with the receptionist. It fades in as it scrolls into view."""
+    """The information desk with the receptionist. It fades in as it scrolls into view.
+
+    The figure keeps the render's shape before the image loads, so it never collapses to
+    nothing, and it is visible by default: only the script hides it, just before watching
+    for it to come into view. No script, an old browser or Reduce motion: it simply shows.
+    """
     return (
-        f'<figure class="fly-desk fly-reveal-on-scroll" aria-label="{esc(t("Flyover welcome desk"))}">'
-        f'<img src="{art_url("welcome-desk.webp")}" loading="lazy" alt="'
+        f'<figure class="fly-desk" aria-label="{esc(t("Flyover welcome desk"))}">'
+        f'<img src="{art_url("welcome-desk.webp")}" width="1200" height="936" decoding="async" alt="'
         f'{esc(t("A low-poly airport information desk: a welcome sign hangs above a curved desk, two flight screens on the wall, brochure stands on each side, and a receptionist waving hello"))}">'
         f'<div class="fly-desk-sign">{esc(t("WELCOME"))}</div>'
         '<div class="fly-desk-brand" aria-hidden="true">flyover</div>'
         f'<div class="fly-desk-hello">{esc(t("Hi! Let’s get you checked in."))}</div>'
-        '</figure>')
+        f'</figure><script>{DESK_JS}</script>')
+
+
+DESK_JS = '''
+(function () {
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    || document.querySelector('.fly-carousel.fly-still');
+  document.querySelectorAll('.fly-desk').forEach(function (desk) {
+    if (desk.dataset.wired) return;
+    desk.dataset.wired = '1';
+    if (still || !('IntersectionObserver' in window)) return;
+    var box = desk.getBoundingClientRect();
+    if (box.top < window.innerHeight) return;  // already on screen: no fade, just show it
+    desk.classList.add('fly-desk-waiting');
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { desk.classList.remove('fly-desk-waiting'); seen.disconnect(); }
+      });
+    }, { threshold: 0.15 });
+    seen.observe(desk);
+  });
+})();
+'''

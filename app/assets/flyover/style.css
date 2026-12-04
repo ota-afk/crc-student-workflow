@@ -501,7 +501,9 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .st-key-flyover_signin [data-testid="stWidgetLabel"] p { font-size:.85rem; font-weight:800; }
 
 /* The information desk. Overlay boxes are placed on the render's sign, screen and counter. */
-.fly-desk { position:relative; width:100%; max-width:600px; margin:24px auto 0; }
+.fly-desk { position:relative; width:100%; max-width:600px; aspect-ratio:1200/936; margin:24px auto 0;
+  transition:opacity .9s cubic-bezier(.28,.11,.32,1), transform .9s cubic-bezier(.28,.11,.32,1); }
+.fly-desk.fly-desk-waiting { opacity:0; transform:translateY(14px); }
 .fly-desk img { display:block; width:100%; height:auto; }
 .fly-desk-sign { position:absolute; left:31.69%; top:15.57%; width:37.21%; height:9.63%; display:flex; align-items:center; justify-content:center;
   font-family:var(--fly-display); font-weight:600; font-size:clamp(16px,2.6vw,30px); letter-spacing:.12em; color:#5E6488;
@@ -510,9 +512,6 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   font-family:var(--fly-display); font-weight:600; font-size:clamp(11px,1.5vw,18px); color:#F7F4EF; }
 .fly-desk-hello { position:absolute; right:2%; bottom:3%; max-width:42%; padding:10px 14px; background:#fff; border:1px solid rgba(40,50,60,.1);
   border-radius:4px 14px 14px 14px; box-shadow:0 8px 22px rgba(40,50,60,.1); font-size:14px; font-weight:700; line-height:1.4; color:var(--flyover-ink); }
-@supports (animation-timeline: view()) {
-  .fly-reveal-on-scroll { animation:fly-fadeup linear both; animation-timeline:view(); animation-range:entry 0% entry 45%; }
-}
 
 @media(max-width:760px) {
   .st-key-flyover_welcome_hero { padding:32px 0 24px; }
@@ -521,7 +520,8 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   .st-key-flyover_signin { padding:22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4, .fly-reveal-on-scroll { animation:none!important; }
+  .fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4 { animation:none!important; }
+  .fly-desk { transition:none; }
   .fly-lm { transition:none; }
 }
 

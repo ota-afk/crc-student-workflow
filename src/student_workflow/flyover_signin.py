@@ -222,7 +222,7 @@ def render_signin(api_url: str) -> None:
                              'in English.'))
             _signin_card(api_url)
         with right:
-            st.html(desk_html())
+            st.html(desk_html(), unsafe_allow_javascript=True)
 
 
 def _signin_card(api_url: str) -> None:
