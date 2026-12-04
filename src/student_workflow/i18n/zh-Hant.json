@@ -430,7 +430,12 @@
   "{title} at {time}": "{title}，{time}",
   "{visits}. Leave time to get between offices, or move one.": "{visits}。請預留往返各辦公室的時間，或改期其中一個。",
   "“{title}” is booked on a day the office is closed. Pick another day.": "「{title}」預約在辦公室休息的日子。請改選其他日期。",
-  "“{title}” is due {due}, but the visit is booked for {day}.": "「{title}」的截止日期是{due}，但預約在{day}。"
+  "“{title}” is due {due}, but the visit is booked for {day}.": "「{title}」的截止日期是{due}，但預約在{day}。",
+  "Back to the home page": "回到首頁",
+  "Open your route to ask Airshow about a step.": "打開你的路線，就能向 Airshow 詢問某個步驟。",
+  "Welcome back": "歡迎回來",
+  "Your route and progress are right where you left them.": "你的路線和進度都保留在原處。",
+  "Continue to your route": "繼續你的路線"
  },
  "tasks": {
   "task_i94_retrieval": {

@@ -154,6 +154,7 @@ CHAT_LIMIT = 10  # questions kept in the dropdown's history for this session
 
 # ---- Navigation (guide Part 1). Every page id maps to exactly one label; nothing is inferred.
 DESTINATIONS = {
+    'welcome': 'Welcome',
     'workflow': 'Workflow and readiness',
     'checklist': 'Checklist',
     'profile': 'Profile',
@@ -178,6 +179,40 @@ def destination(page: str | None) -> str:
     """The destination id for any page name; unknown names land on Workflow and readiness."""
     page = PAGE_ALIASES.get(page, page)
     return page if page in DESTINATIONS else 'workflow'
+
+
+# ---- Routing. The page is mirrored in the address bar (?page=checklist; the welcome page has
+# no ?page=), and Streamlit adds a browser history entry each time it changes, so Back and
+# Forward move between pages and a reload stays put. The session state is still the app's own
+# record; the address only wins when it changed without us (Back, Forward, a pasted link).
+URL_KEY = 'flyover_url_page'  # what this session last wrote to ?page= (None: no ?page=)
+
+
+def _url_value(page: str) -> str | None:
+    return None if page == 'welcome' else page
+
+
+def route_from_url() -> None:
+    """Follow the address bar when the browser changed it (Back/Forward) or on a first visit."""
+    asked = st.query_params.get('page')
+    if URL_KEY in st.session_state:
+        if asked == st.session_state[URL_KEY]:
+            return
+    elif asked is None:
+        return  # a first visit to the bare address: the usual first page
+    st.session_state['flyover_page'] = destination(asked) if asked else 'welcome'
+    st.session_state['flyover_scroll'] = 'top'
+
+
+def write_url(page: str) -> None:
+    """Put the page in the address bar. A change becomes a new browser history entry."""
+    value = _url_value(page)
+    if st.query_params.get('page') != value:
+        if value is None:
+            st.query_params.pop('page', None)
+        else:
+            st.query_params['page'] = value
+    st.session_state[URL_KEY] = value
 
 
 def go(page: str, task_id: str | None = None) -> None:
@@ -265,7 +300,7 @@ def _settings_body() -> None:
 def _header(page: str):
     """The sticky header. Returns the AI Help dropdown, filled once the workflow has loaded.
 
-    Order: logo (back to the route), AI Help, Settings. Other pages are reached where they
+    Order: logo (home: the welcome page), AI Help, Settings. Other pages are reached where they
     belong: a task from its route stop, the profile from the profile bar or Settings, the
     office handoff from a task, Updates and credits from Settings and the footer.
     """
@@ -273,8 +308,10 @@ def _header(page: str):
         brand, ai, language, gear = st.columns([6.4, 1, 1, 1], vertical_alignment='center')
         with brand, st.container(key='flyover_home_box'):
             st.image(logo(), width=185)
-            # A see-through button over the logo (style.css), named for screen readers.
-            st.button(t('Back to your route'), key='flyover_home', on_click=go, args=('workflow',))
+            # A see-through button over the logo (style.css), named for screen readers. The
+            # logo is the way home: the welcome page, signed in or not.
+            st.button(t('Back to the home page'), key='flyover_home', on_click=go,
+                      args=('welcome',))
         with ai:
             # A dropdown anchored under the logo (not a page jump, not a modal). Its label is the
             # accessible name; CSS shows the AI Help logo in its place.
@@ -1561,9 +1598,21 @@ def _fact_rule_ids(task: dict, field: str, text: str) -> list[str]:
             if c.get('field') == field and c.get('text') == text]
 
 
-def _step_links(task: dict, rule_id: str) -> str:
-    return ''.join(f' [{t("Source")} ↗]({url})' for source in task.get('sources') or []
-                   if source.get('rule_id') == rule_id and (url := safe_url(source.get('url'))))
+def _step_urls(task: dict, rule_id: str) -> list[str]:
+    return list(dict.fromkeys(url for source in task.get('sources') or []
+                              if source.get('rule_id') == rule_id
+                              and (url := safe_url(source.get('url')))))
+
+
+def _tick(label: str, urls: list[str], key: str) -> bool:
+    """A checkbox with its Source chips beside it, outside the label: a link inside a
+    checkbox label only ticks the box, so the chip has to be its own element to open."""
+    if not urls:
+        return st.checkbox(label, key=key)
+    with st.container(horizontal=True, vertical_alignment='center', gap='small'):
+        ticked = st.checkbox(label, key=key)
+        st.html(f'<span class="fly-tick-src">{_source_tags(urls)}</span>', width='content')
+    return ticked
 
 
 def _step_state(task_id: str) -> dict:
@@ -1583,19 +1632,19 @@ def _task_step_list(task: dict) -> list[dict]:
     return task.get('steps') or []
 
 
-def _step_items(task: dict) -> list[tuple[str, str, str]]:
-    """(key, kind, label) for every tickable item: the task's steps, and its documents as
+def _step_items(task: dict) -> list[tuple[str, str, str, list[str]]]:
+    """(key, kind, label, source urls) for every tickable item: the task's steps, and its documents as
     Prepare items, so "what to bring" lives in the same list."""
     guide = task.get('before_you_go') or {}
     # A document a step already covers (same source) is not listed twice.
     step_rules = {step['rule_id'] for step in _task_step_list(task)}
     items = [(f'flyover_doc:{task["id"]}:{doc}', 'prepare',
-              (doc if doc.lower().startswith('bring') else t('Bring: {item}', item=doc))
-              + _fact_links(task, 'required_documents', doc))
+              doc if doc.lower().startswith('bring') else t('Bring: {item}', item=doc),
+              _fact_urls(task, 'required_documents', doc))
              for doc in dict.fromkeys(guide.get('required_documents') or [])
              if not set(_fact_rule_ids(task, 'required_documents', doc)) <= step_rules]
     items += [(f'flyover_step:{task["id"]}:{step["id"]}', step['kind'],
-               step_text(task['id'], step) + _step_links(task, step['rule_id']))
+               step_text(task['id'], step), _step_urls(task, step['rule_id']))
               for step in _task_step_list(task)]
     return items
 
@@ -1606,7 +1655,7 @@ def step_progress(task: dict) -> tuple[int, int]:
     docs = st.session_state.get('documents_on_hand', {}).get(task['id'], {})
     items = _step_items(task)
     ticked = sum(bool(docs.get(key.split(':', 2)[2]) if key.startswith('flyover_doc:')
-                      else done.get(key.rsplit(':', 1)[1])) for key, _, _ in items)
+                      else done.get(key.rsplit(':', 1)[1])) for key, *_ in items)
     return ticked, len(items)
 
 
@@ -1745,7 +1794,7 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
     if not items:
         st.caption(t('No step-by-step guidance on file yet. Check the official page below.'))
         return
-    labels = {key: label for key, _, label in items}
+    labels = {key: (label, urls) for key, _, label, urls in items}
     steps = _ordered_steps(task)
     ids = [step['id'] for step in steps]
     done = _step_state(task['id'])
@@ -1771,7 +1820,7 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
                         f'<span class="fly-step-title">{esc(title or t(kind))}</span></div>')
                 if key not in st.session_state:
                     st.session_state[key] = done.get(step['id'], False)
-                done[step['id']] = st.checkbox(labels[key], key=key)
+                done[step['id']] = _tick(*labels[key], key)
                 if 'instructions' in step and state != 'done':
                     _guide_detail(task, step)  # a ticked card stays short
         if current is not None:
@@ -1820,13 +1869,13 @@ def _guide_detail(task: dict, step: dict) -> None:
             f'{esc(step["next_step"])}</p>')
 
 
-def _bag_items(task: dict) -> list[tuple[str, str]]:
-    """(key, label) for every document to bring. Unlike the steps list, a document a step
+def _bag_items(task: dict) -> list[tuple[str, str, list[str]]]:
+    """(key, label, source urls) for every document to bring. Unlike the steps list, a document a step
     also mentions is listed here too: the steps say what to do, this is what to pack."""
     docs = dict.fromkeys((task.get('before_you_go') or {}).get('required_documents') or [])
     return [(f'flyover_doc:{task["id"]}:{doc}',
-             (doc if doc.lower().startswith('bring') else t('Bring: {item}', item=doc))
-             + _fact_links(task, 'required_documents', doc)) for doc in docs]
+             doc if doc.lower().startswith('bring') else t('Bring: {item}', item=doc),
+             _fact_urls(task, 'required_documents', doc)) for doc in docs]
 
 
 def _before_you_go(task: dict) -> None:
@@ -1838,12 +1887,12 @@ def _before_you_go(task: dict) -> None:
         if not docs:
             st.caption(t('No documents are listed for this task.'))
             return
-        for key, label in docs:
+        for key, label, urls in docs:
             name = key.split(':', 2)[2]
             if key not in st.session_state:
                 st.session_state[key] = store.get(name, False)
-            store[name] = st.checkbox(label, key=key)
-        packed = sum(1 for key, _ in docs if store.get(key.split(':', 2)[2]))
+            store[name] = _tick(label, urls, key)
+        packed = sum(1 for key, *_ in docs if store.get(key.split(':', 2)[2]))
         st.caption(t('{packed} of {total} packed', packed=packed, total=len(docs)))
 
 
@@ -2734,16 +2783,21 @@ def render_app() -> None:
     # historical demo with is_mock false.
     with st.container(key='fly_demo_notice'):
         st.html(notice_html())
-    if not entered():
+    route_from_url()
+    if not entered() or st.session_state.get('flyover_page') == 'welcome':
         # The welcome page: the same header as every page, then the hero, the language and
-        # the sign-in card ("Try the CRC demo", or the visitor's own details).
+        # the sign-in card ("Try the CRC demo", or the visitor's own details). Someone
+        # already aboard (the logo, or Back) gets "Continue to your route" in its place.
+        write_url('welcome')
         with _header('signin'):
-            st.caption(t('Airshow can answer once your workflow has loaded.'))
+            st.caption(t('Open your route to ask Airshow about a step.') if entered()
+                       else t('Airshow can answer once your workflow has loaded.'))
         render_signin(api_url)
         _tour('signin')
         return
     # One page id, normalised once, drives the header and the dispatch below.
     page = st.session_state['flyover_page'] = destination(st.session_state.get('flyover_page'))
+    write_url(page)
     panel = _header(page)
     if 'flyover_data' not in st.session_state:
         try:
