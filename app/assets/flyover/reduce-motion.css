@@ -6,6 +6,5 @@
 .flyover-confetti { display:none!important; }
 .stApp [class*="st-key-fly_step_"], .fly-art-plane { animation:none!important; opacity:1; transform:none!important; }
 .stApp [class*="st-key-fly_step_done_"] { opacity:.78; }
-.fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4, .fly-reveal-on-scroll, .fly-orbit-plane { animation:none!important; opacity:1; }
-.fly-orbit-plane { transform:translate(228px,72px)!important; }
+.fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4, .fly-reveal-on-scroll { animation:none!important; opacity:1; }
 .fly-lm { transition:none!important; }

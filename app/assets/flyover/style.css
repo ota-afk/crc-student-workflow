@@ -460,20 +460,15 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   line-height:1.04; color:var(--flyover-deep); letter-spacing:-.03em; text-wrap:balance; }
 .fly-welcome-sub { margin:22px 0 0; font-size:clamp(17px,1.6vw,21px); line-height:1.45; color:#57616C; max-width:30ch; }
 .fly-welcome-sub strong { color:var(--flyover-ink); font-weight:700; }
-.fly-welcome-cta { display:inline-flex; align-items:center; gap:8px; min-height:46px; margin-top:30px; padding:0 20px; border-radius:12px;
-  background:var(--flyover-deep); color:#fff!important; font-weight:800; text-decoration:none!important; box-shadow:0 4px 0 #2B4A3B; }
-.fly-welcome-cta:hover { background:#46705B; }
-.fly-welcome-cta:active { transform:translateY(3px); box-shadow:0 1px 0 #2B4A3B; }
 
 .fly-carousel { position:relative; width:520px; max-width:100%; height:500px; margin:0 auto; }
-.fly-orbit-path { position:absolute; left:0; top:0; width:520px; max-width:100%; height:130px; z-index:2; }
-@keyframes fly-orbit {
-  0%{transform:translate(428px,42px) scale(.86,.86);z-index:3;opacity:.8} 12.5%{transform:translate(369px,63px) scale(.96,.96);z-index:3;opacity:.94}
-  25%{transform:translate(228px,72px) scale(1,1);z-index:3;opacity:1} 37.5%{transform:translate(87px,63px) scale(.96,.96);z-index:3;opacity:.94}
-  50%{transform:translate(28px,42px) scale(.86,.86);z-index:3;opacity:.8} 62.5%{transform:translate(87px,21px) scale(-.76,.76);z-index:1;opacity:.66}
-  75%{transform:translate(228px,12px) scale(-.72,.72);z-index:1;opacity:.6} 87.5%{transform:translate(369px,21px) scale(-.76,.76);z-index:1;opacity:.66}
-  100%{transform:translate(428px,42px) scale(.86,.86);z-index:3;opacity:.8} }
-.fly-orbit-plane { position:absolute; left:0; top:0; width:64px; height:auto; transform-origin:32px 16px; animation:fly-orbit 16s linear infinite; }
+/* The orbit: the far half of the path and the plane on it sit behind the landmark (z 1),
+   the near half in front (z 3). The script moves the plane and picks its sprite frame. */
+.fly-orbit-ring { position:absolute; box-sizing:border-box; border:2px dotted rgba(98,150,119,.5); border-radius:50%; pointer-events:none; }
+.fly-orbit-back { z-index:1; clip-path:inset(0 0 50% 0); }
+.fly-orbit-front { z-index:3; clip-path:inset(50% 0 0 0); }
+.fly-orbit-plane { position:absolute; left:0; top:0; z-index:3; background-repeat:no-repeat; transform-origin:50% 50%;
+  will-change:transform, background-position; pointer-events:none; }
 .fly-lm-stage { position:absolute; left:0; right:0; top:86px; height:300px; z-index:2; overflow:hidden; }
 .fly-lm { position:absolute; left:50%; bottom:0; width:300px; height:300px; margin:0 0 0 -150px; display:flex; align-items:flex-end;
   justify-content:center; transform-origin:50% 100%; transition:transform .7s cubic-bezier(.28,.11,.32,1), opacity .7s; opacity:0; }
@@ -493,7 +488,7 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
 .fly-scroller::-moz-range-track { height:4px; border-radius:2px; background:#E3E0D9; }
 .fly-scroller::-webkit-slider-thumb { -webkit-appearance:none; width:64px; height:10px; margin-top:-3px; border-radius:5px; background:var(--flyover-deep); border:0; }
 .fly-scroller::-moz-range-thumb { width:64px; height:10px; border-radius:5px; background:var(--flyover-deep); border:0; }
-.fly-carousel button:focus-visible, .fly-scroller:focus-visible, .fly-welcome-cta:focus-visible { outline:3px solid #777DA7; outline-offset:3px; }
+.fly-carousel button:focus-visible, .fly-scroller:focus-visible { outline:3px solid #777DA7; outline-offset:3px; }
 
 /* The Linear-style separator: one hairline across the page. */
 .fly-rule { height:1px; background:rgba(40,50,60,.11); margin:0 0 56px; }
@@ -529,8 +524,7 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   .st-key-flyover_signin { padding:22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4, .fly-reveal-on-scroll, .fly-orbit-plane { animation:none!important; }
-  .fly-orbit-plane { transform:translate(228px,72px); }
+  .fly-fade-1, .fly-fade-2, .fly-fade-3, .fly-fade-4, .fly-reveal-on-scroll { animation:none!important; }
   .fly-lm { transition:none; }
 }
 
