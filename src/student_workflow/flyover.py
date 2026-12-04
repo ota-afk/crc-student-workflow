@@ -1614,7 +1614,6 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
         st.caption(t('No step-by-step guidance on file yet. Check the official page below.'))
         return
     labels = {key: label for key, _, label in items}
-    guide_steps = {step['rule_id']: step for step in (task.get('guide') or {}).get('steps', [])}
     steps = _ordered_steps(task)
     ids = [step['id'] for step in steps]
     done = _step_state(task['id'])
@@ -1632,8 +1631,9 @@ def _task_steps(data: dict, task: dict, api_url: str) -> None:
             state = 'done' if done.get(step['id']) else ('now' if number - 1 == current else 'open')
             with st.container(key=f'fly_step_{state}_{number}'):
                 kind = next((heading for k, heading, _ in STEP_GROUPS if k == step['kind']), '')
-                detail = guide_steps.get(step['rule_id'], {})
-                title = detail.get('title') if lang() == 'en' else None
+                # A guide step heads its card with its own title (English only for now);
+                # a rules.json step has no title, so it shows its kind (Prepare, Book, ...).
+                title = step.get('title') if lang() == 'en' else None
                 st.html(f'<div class="fly-step-top"><span class="fly-step-num">'
                         f'{"✓" if state == "done" else number}</span>'
                         f'<span class="fly-step-title">{esc(title or t(kind))}</span></div>')

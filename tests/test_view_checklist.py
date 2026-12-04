@@ -235,8 +235,9 @@ def test_step_heading_updates_on_the_same_checkbox_rerun(live):  # noqa: F811
     step = next(b for b in app.checkbox if b.key.startswith(f'flyover_step:{DMV}:'))
     step.check().run()
     html = ' '.join(str(e.value) for e in app.get('html'))
-    count = len(next(t for t in app.session_state['flyover_data']['workflow']
-                     if t['id'] == DMV)['steps'])
+    # T1: the task's guide is its step list (rules.json steps only when it has no guide).
+    task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == DMV)
+    count = len(task['guide']['steps'])
     assert f'1 of {count} steps done for this task' in html
     assert not app.exception
 
@@ -246,10 +247,8 @@ def test_step_card_uses_the_matching_guide_title_and_check_date(live):  # noqa: 
 
     app = open_checklist(signed_in_app(APP), DMV)
     task = next(t for t in app.session_state['flyover_data']['workflow'] if t['id'] == DMV)
-    first_rule = next(b.key.rsplit(':', 1)[1] for b in app.checkbox
-                      if b.key.startswith(f'flyover_step:{DMV}:'))
-    rule = next(s['rule_id'] for s in task['steps'] if s['id'] == first_rule)
-    guide_step = next(s for s in task['guide']['steps'] if s['rule_id'] == rule)
+    # T1: the guide is the step list, so the first card is the guide's first step.
+    guide_step = task['guide']['steps'][0]
     html = ' '.join(str(e.value) for e in app.get('html'))
-    assert escape(guide_step['title']) in html
-    assert f'Last checked: {guide_step["last_checked"]}' in values(app.caption)
+    assert f'<span class="fly-step-title">{escape(guide_step["title"])}</span>' in html
+    assert f'Last checked {guide_step["last_checked"]}' in html
