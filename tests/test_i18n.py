@@ -7,15 +7,16 @@ import re
 from pathlib import Path
 
 import pytest
-from test_flyover_app import APP, live, signed_in_app  # noqa: F401  (live is a fixture)
+from test_flyover_app import APP, headings, live, signed_in_app  # noqa: F401  (live is a fixture)
 
 from student_workflow import flyover as f
 from student_workflow import flyover_appointments as a
+from student_workflow import flyover_route as r
 from student_workflow import flyover_signin as s
 from student_workflow.flyover_i18n import LANGUAGES, table
 
 SRC = Path(__file__).resolve().parents[1] / 'src/student_workflow'
-FILES = ['flyover.py', 'flyover_signin.py', 'flyover_state.py', 'flyover_appointments.py',
+FILES = ['flyover.py', 'flyover_route.py', 'flyover_signin.py', 'flyover_state.py', 'flyover_appointments.py',
          'flyover_scenario.py', 'flyover_i18n.py', 'flyover_welcome.py']
 CODES = [code for code in LANGUAGES if code != 'en']
 
@@ -32,7 +33,7 @@ def used_keys() -> set[str]:
     keys |= set(f.STATUS_LABELS.values()) | {label for _, label in f.CATEGORIES.values()}
     keys |= {text for group in f.ROUTE_GROUPS for text in group[1:] if text}
     keys |= {heading for _, heading, _ in f.STEP_GROUPS} | {text for _, text in f.CAL_LEGEND}
-    keys |= {text for _, text in f.BAR_LEGEND}
+    keys |= {text for _, text in f.BAR_LEGEND} | set(r.MARK_WORDS.values())
     keys |= set(f.ROUTE_VIEWS.values()) | {text for _, text in f.ROUTE_LEGEND}
     keys |= {label for label, _ in f.VISIT_FACTS} | set(f.DUE_NEEDS.values())
     keys |= set(s.ENROLLMENT_TERMS.values()) | set(s.ENROLLMENT_PRIORITIES.values())
@@ -78,7 +79,7 @@ def test_choosing_chinese_translates_the_route_and_says_so(live):  # noqa: F811
     assert not app.exception
     assert app.query_params.get('lang') == 'zh-Hant'  # a reload keeps the choice
     html = ' '.join(str(e.value) for e in app.get('html'))
-    assert '你的路線' in [e.value for e in app.subheader]
+    assert '你的路線' in headings(app)
     assert '繳交 CRC 學費和雜費' in html and '今天到期' in html  # a task title and a due badge
     assert any('由 AI 翻譯' in str(e.value) for e in app.caption)
     assert app.button(key='flyover_status:done').label == '標記為完成'

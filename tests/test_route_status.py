@@ -49,15 +49,20 @@ def test_the_open_stop_has_one_row_of_buttons_and_a_waiting_label(live):  # noqa
 def test_the_status_buttons_skip_and_view_checklist_share_one_row(live):  # noqa: F811
     app = choose(signed_in_app(APP), BANK)
     keys = [b.key for b in app.button]
-    wanted = ['flyover_status:done', 'flyover_status:wait', 'flyover_skip', 'flyover_checklist']
+    # View checklist leads (primary); Mark as done sits at the far right, as a secondary button.
+    wanted = ['flyover_checklist', 'flyover_status:wait', 'flyover_skip', 'flyover_status:done']
     assert [k for k in keys if k in wanted] == wanted  # in this order, left to right
+    assert app.button(key='flyover_checklist').proto.type == 'primary'
+    assert app.button(key='flyover_status:done').proto.type == 'secondary'
     assert not any(t.key == 'flyover_status:waiting' for t in app.toggle)  # the old switch
 
 
 def test_every_step_has_a_category_label(live):  # noqa: F811
     html = page(signed_in_app(APP))
-    for label in ('🏫 School', '🛂 Immigration', '🚗 DMV', '🏦 Bank'):
-        assert label in html
+    for category, label in (('school', 'School'), ('immigration', 'Immigration'),
+                            ('dmv', 'DMV'), ('bank', 'Bank')):
+        assert f'fly-cat {category}">{label}</span>' in html  # words only, no emoji
+        assert f'flyover/route/{category}.webp' in html  # the place's 3D icon beside the step
     assert '<span class="hint">To do</span>' not in html  # To do needs no words
 
 
@@ -125,6 +130,10 @@ def test_done_and_skipped_steps_have_no_time_line():
     assert _when_line({'id': 'x', 'status': 'Ready', 'skipped': True}, {}, '2026-08-14') == ''
 
 
-def test_the_map_is_a_banner_under_the_heading_not_behind_the_steps(live):  # noqa: F811
+def test_the_world_map_sits_under_the_steps_and_the_globe_beside_them(live):  # noqa: F811
     html = page(signed_in_app(APP))
-    assert html.index('class="fly-meter"') < html.index('class="flight-map"') < html.index('fly-stop')
+    # The title, meter and steps on the left; the globe in the right column; the map below.
+    assert 'class="fly-globe"' in html and 'fly-appts-head' in html
+    assert html.index('fly-route-title') < html.index('class="fly-meter"')
+    assert html.index('class="fly-meter"') < html.index('fly-stop') < html.index('class="fly-world"')
+    assert 'flight-map' not in html  # the old green banner is gone

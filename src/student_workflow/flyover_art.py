@@ -1,4 +1,4 @@
-"""Local artwork and decorative flight-map markup. No student data is cached."""
+"""Local artwork and decorative markup. No student data is cached."""
 
 import base64
 import json
@@ -65,50 +65,6 @@ def banner() -> str:
         f'style="background-image:url({static_url("flyover/" + name)})">'
         f'<span>{label}</span></div>' for index, (name, label) in enumerate(BANNERS)
     ) + '</div>'
-
-
-def flight_map(pieces: float, animate: bool = True, previous: float = 0) -> str:
-    land = '''<path d="M60 70L105 36 184 26 230 43 270 35 302 65 267 86 242 92 220 121
-      180 113 158 145 122 126 102 99 64 97Z M190 153L230 152 254 185 250 208 223 251
-      207 237 198 203 180 177Z M370 32L415 19 442 38 418 68 386 66Z
-      M500 81L527 48 566 45 595 70 614 82 594 102 557 104 540 124 510 115Z
-      M534 127L572 116 607 141 619 171 598 203 571 230 550 219 535 184 510 158Z
-      M601 58L665 36 726 40 773 24 850 42 898 53 950 44 1022 66 1061 88 1025 114
-      985 113 945 136 917 116 883 149 851 136 832 163 813 144 780 139 755 107
-      718 113 688 97 657 107 622 92Z M737 126L765 134 778 160 759 181 747 165Z
-      M851 171L872 182 881 204 861 199Z M887 211L937 189 988 196 1005 229
-      971 250 918 244 892 232Z M1032 230L1048 243 1040 256 1022 252Z"/>
-      <path d="M206 100 Q470 0 820 105 Q970 150 956 223" fill="none" stroke="#777DA7"
-        stroke-width="2.5" stroke-dasharray="7 9"/>
-      <circle cx="206" cy="100" r="7"/><circle cx="820" cy="105" r="7"/>
-      <circle cx="956" cy="223" r="7"/>'''
-    clips = [
-        'M0 0H400V95C430 75 442 105 426 117C415 126 405 121 400 119V280H0Z',
-        'M400 0H800V174C830 154 841 185 826 197C815 206 805 201 800 199V280H400V119C405 121 415 126 426 117C442 105 430 75 400 95Z',
-        'M800 0H1200V280H800V199C805 201 815 206 826 197C841 185 830 154 800 174Z',
-    ]
-    groups = []
-    for index in range(3):
-        fraction = max(0, min(1, pieces - index))
-        before = max(0, min(1, previous - index))
-        # Clip the visible portion within each interlocking puzzle silhouette.
-        right = 100 - ((index * 400 + fraction * 440) / 1200 * 100)
-        old_right = 100 - ((index * 400 + before * 440) / 1200 * 100)
-        moving = animate and fraction > before
-        shape = f'<path d="{clips[index]}" fill="#E5EDDF" stroke="#629677" stroke-width="2"/>{land}'
-        groups.append(f'<g clip-path="url(#piece-{index})" opacity=".10">{shape}</g>')
-        if fraction:
-            groups.append(f'<g clip-path="url(#piece-{index})"><g class="reveal-{index}" '
-                          f'style="clip-path:inset(0 {right}% 0 0);opacity:.68;'
-                          f'animation:{"reveal" + str(index) + " .9s ease-out both" if moving else "none"}">{shape}</g></g>')
-        groups.append(f'<style>@keyframes reveal{index}{{from{{clip-path:inset(0 {old_right}% 0 0)}}'
-                      f'to{{clip-path:inset(0 {right}% 0 0)}}}}</style>')
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" fill="#629677">
-      <style>@media(prefers-reduced-motion:reduce){{g{{animation:none!important}}}}</style>
-      <defs>{"".join(f'<clipPath id="piece-{i}"><path d="{path}"/></clipPath>' for i, path in enumerate(clips))}</defs>
-      {"".join(groups)}</svg>'''
-    encoded = base64.b64encode(svg.encode()).decode()
-    return f'<div class="flight-map" style="background-image:url(data:image/svg+xml;base64,{encoded})" aria-hidden="true"></div>'
 
 
 # ---- Low-poly airplane for the scroll-over scene (flat facets, Flyover palette) ----

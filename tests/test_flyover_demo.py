@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import go_to, open_checklist, profile_step_two
+from test_flyover_app import go_to, headings, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -70,7 +70,7 @@ def test_try_the_crc_demo_needs_no_email_or_password(live):
     assert (profile['school_id'], profile['arrival_date'], profile['enrollment_date'],
             profile['enrollment_term']) == ('crc', '2026-08-11', '2026-08-13', 'fall_2026')
     assert profile['completed_tasks'] == [] and profile['awaiting_reply'] == []
-    assert 'Your route' in values(app.subheader)  # Profile setup opens only on Edit profile
+    assert 'Your route' in headings(app)  # Profile setup opens only on Edit profile
 
 
 def test_the_demo_sends_its_scenario_date_explicitly(live):

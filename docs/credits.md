@@ -328,3 +328,11 @@
   `src/student_workflow/knowledge.py` and their tests, added pypdf to read the CFPB PDF, and
   ran the script to fetch and clean the official pages in `data/knowledge/` (all marked
   needs_verification until a person reviews them). No rules data changed.
+- Your route redesign (Dec 4 2026): AI assistance (Claude Code) built the low-poly models in
+  Blender (Python `bpy`, rendered with Cycles): the five place icons in
+  `app/static/flyover/route/` and the eight-piece world map (`map-gray.webp`,
+  `map-colour.webp`, and `map-shards.json`, each piece's triangles for the shard animation).
+  The continent outlines (`app/assets/flyover/route-land.json`) are hand-drawn coarse
+  polygons, not a third-party dataset. It also wrote `flyover_route.py`, `route.js` (the
+  globe and the shards, plain canvas code), the page changes in `flyover.py` and `style.css`,
+  the new tour stops, the `es`/`zh-Hant` strings and the tests.

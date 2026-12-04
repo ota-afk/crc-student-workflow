@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from test_flyover_app import choose, open_checklist, profile_step_two
+from test_flyover_app import choose, headings, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
@@ -98,7 +98,7 @@ def test_sign_in_answers_carry_into_the_workflow(live):
     assert (profile['school_id'], profile['arrival_date'], profile['has_ssn']) == (
         'crc', '2026-08-20', True)
     assert profile['completed_tasks'] == []
-    assert 'Your route' in values(app.subheader)  # straight to the route; profile in the bar
+    assert 'Your route' in headings(app)  # straight to the route; profile in the bar
 
 
 def test_the_email_is_never_sent_to_the_api(live):

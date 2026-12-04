@@ -29,7 +29,6 @@ from .flyover_appointments import (
 from .flyover_art import (
     banner,
     clouds_html,
-    flight_map,
     flight_scene,
     logo,
     lowpoly_img,
@@ -65,6 +64,16 @@ from .flyover_i18n import (
     translation_note,
     weekday,
 )
+from .flyover_route import (
+    agenda_html,
+    conflicts,
+    conflicts_html,
+    globe_html,
+    icon_img,
+    month_grid_html,
+    world_map_html,
+    world_pieces,
+)
 from .flyover_scenario import (
     DEMO_PROFILE,
     SCENARIO_AS_OF,
@@ -93,8 +102,6 @@ from .flyover_signin import (
 from .flyover_state import (
     active_task,
     due_note,
-    map_piece_count,
-    map_progress,
     task_queue,
 )
 from .flyover_tour import tour_script
@@ -646,22 +653,31 @@ def _record_update(task: dict, result: dict, api_url: str | None = None) -> dict
 
 def _status_control(data: dict, task: dict, api_url: str, widget: str, *,
                     resolve: bool = False, checklist_link: bool = False,
-                    trailing=None) -> None:
+                    leading=None, trailing=None, done_last: bool = False) -> None:
     """The status buttons every surface uses (the open stop and the Checklist tab), in one
     row, each surface with its own widget keys. The status itself is shown as a label beside
-    the title (_state_chip), not here; `trailing` adds the surface's own buttons at the end.
+    the title (_state_chip), not here; `leading` and `trailing` add the surface's own buttons
+    before and after. done_last (the open stop on the route): Mark as done is a secondary
+    button at the far right of the row, after the surface's own buttons.
 
     To do / Waiting on office: "Mark as done" and "Waiting on office" (or "Waiting · Undo").
     Locked: which step comes first (and the blocker action when resolve=True).
     Done: Undo, which reopens the step.
     """
     status = task['status']
+
+    def mark_done() -> None:
+        st.button(t('Mark as done'), key=widget + ':done', type='secondary' if done_last else 'primary',
+                  icon=':material/check:', on_click=_set_status,
+                  args=(api_url, task['id'], 'Completed'),
+                  help=t('Completion is self-reported; prerequisites are enforced by the API.'))
+
     with st.container(key=widget + '_row', horizontal=True, vertical_alignment='center'):
+        if leading:
+            leading()
         if status in ('Ready', 'In Progress'):
-            st.button(t('Mark as done'), key=widget + ':done', type='primary',
-                      icon=':material/check:', on_click=_set_status,
-                      args=(api_url, task['id'], 'Completed'),
-                      help=t('Completion is self-reported; prerequisites are enforced by the API.'))
+            if not done_last:
+                mark_done()
             waiting = status == 'In Progress'
             st.button(t('Waiting · Undo') if waiting else t('Waiting on office'), key=widget + ':wait',
                       icon=':material/undo:' if waiting else ':material/hourglass_top:',
@@ -684,6 +700,9 @@ def _status_control(data: dict, task: dict, api_url: str, widget: str, *,
                       help=t('Moves this step back out of your completed list.'))
         if trailing:
             trailing()
+        if done_last and status in ('Ready', 'In Progress'):
+            st.space('stretch')
+            mark_done()
     if resolve and status == 'Blocked':
         _resolve_section(task, api_url, where=':' + widget)
 
@@ -935,6 +954,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
                 st.html(f'<div class="fly-stop" {marker}>'
+                        f'{icon_img(task.get("category"), "fly-stop-icon")}'
                         f'<div><b>{esc(task_title(task))}</b><div class="meta">'
                         f'{_category_chip(task)}{_priority_chip(task)}'
                         f'<span class="hint">{esc(t("Skipped · not counted in your progress"))}</span>'
@@ -948,6 +968,7 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
             text, action = st.columns([5, 1], vertical_alignment='center')
             with text:
                 st.html(f'<div class="fly-stop" {marker}>'
+                        f'{icon_img(task.get("category"), "fly-stop-icon")}'
                         f'<div><b>{esc(task_title(task))}</b><div class="meta">'
                         f'{_category_chip(task)}{_priority_chip(task)}{_state_chip(task)}'
                         f'{_stop_extras(task)}</div>'
@@ -960,12 +981,14 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
         # the student merely opened another stop.
         changing = bool(boarding) and boarding.get('next_id') == task['id']
         with st.container(key='flyover_gate'):
-            st.html(f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
+            st.html('<div class="fly-gate-top"><div class="fly-gate-text">'
+                    + f'<div class="gate-step" {marker}>{esc(_step_label(task, tasks))}</div>'
                     + _board(task_title(task), changing)
                     + f'<div class="fly-gate-meta">{_category_chip(task)}{_priority_chip(task)}'
                     + f'{_state_chip(task)}{_stop_extras(task)}'
                     + f'{_status_mark(task, "flyover_status")}</div>'
-                    + _when_line(task, by_id, data['as_of']))
+                    + _when_line(task, by_id, data['as_of'])
+                    + '</div>' + icon_img(task.get('category'), 'fly-gate-icon') + '</div>')
             with st.container(key='fly_gate_notes'):
                 if note := due_note(task, data['as_of']):
                     getattr(st, note[0])(note[1] + _due_links(task))
@@ -982,6 +1005,12 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                 if task['status'] == 'Blocked':
                     _resolve_section(task, api_url)
 
+            # The checklist is where a step gets done, so it leads, in the primary colour;
+            # Mark as done waits at the far end of the row.
+            def gate_leading() -> None:
+                st.button(t('View checklist'), key='flyover_checklist', on_click=go, type='primary',
+                          args=('checklist', task['id']), icon=':material/checklist:')
+
             def gate_trailing() -> None:
                 if task['priority'] != 'Required' and task['status'] != 'Completed':
                     reason = client.skip_blocker(data, task['id'])
@@ -990,53 +1019,25 @@ def _route_stop(data: dict, task: dict, api_url: str, boarding: dict | None) -> 
                               help=t(reason) if reason else t(SKIP_HELP), on_click=_skip,
                               args=(api_url, task['id'], True))
                 _calendar_button([task], 'fly_ics_task', t('Add to calendar'), f'{task["id"]}.ics')
-                st.space('stretch')
-                st.button(t('View checklist'), key='flyover_checklist', on_click=go, type='tertiary',
-                          args=('checklist', task['id']), icon=':material/checklist:')
 
-            _status_control(data, task, api_url, 'flyover_status', trailing=gate_trailing)
+            _status_control(data, task, api_url, 'flyover_status', leading=gate_leading,
+                            trailing=gate_trailing, done_last=True)
 
 
-def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
-    """Your route: every step once, in order. The open stop has its status and details."""
-    tasks = data['workflow']
-    counted = _counted(tasks)
-    done = sum(task['status'] == 'Completed' for task in counted)
-    pieces = map_piece_count(done, len(counted))
-    progress = map_progress(done, len(counted))
-    previous_done = st.session_state.get('flyover_map_done', done)
-    st.session_state['flyover_map_done'] = done
-    with st.container(key='flyover_workflow'):
-        # The API's answer is already in `data`; the feedback below only describes it.
-        _status_feedback(data, boarding)
-        head, meter = st.columns([2, 1], vertical_alignment='bottom')
-        with head:
-            st.subheader(t('Your route'))
-            st.caption(t('{pieces} of 3 route pieces assembled · Open any stop to see what it '
-                         'needs. A step that another one needs always comes before it.',
-                         pieces=pieces))
-            # List (the route as it was) or Calendar (your own dates across every task).
-            if st.session_state.get(ROUTE_VIEW) not in ROUTE_VIEWS:
-                st.session_state[ROUTE_VIEW] = 'list'
-            st.segmented_control(t('Show your route as'), list(ROUTE_VIEWS), key=ROUTE_VIEW,
-                                 format_func=lambda key: t(ROUTE_VIEWS[key]),
-                                 label_visibility='collapsed', selection_mode='single')
-        with meter:
-            width = 100 * done / len(counted) if counted else 0
-            skipped = len(tasks) - len(counted)
-            meter_text = t('{done} of {total} steps complete · {ahead} still ahead', done=done,
-                           total=len(counted), ahead=len(counted) - done)
-            st.html(f'<div class="fly-meter" role="status"><b>{esc(meter_text)}</b>'
-                    + (f'<small>{esc(t("{count} skipped", count=skipped))}</small>' if skipped else '')
-                    + f'<div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
-        # The assembling map: a banner under the heading, never behind the steps' text.
-        st.html(flight_map(progress, animate=done > previous_done and not st.session_state.get('flyover_reduce_motion'),
-                           previous=map_progress(previous_done, len(counted))))
-        if not tasks:
-            st.info(t('No workflow steps are available. Generate a profile or try again.'))
-            return
-        if active_task(tasks) is None:
-            st.success(t('Your checklist is complete. Confirm requirements with the relevant offices before your visit.'))
+def _route_header(data: dict, counted: list[dict], skipped: int, done: int) -> None:
+    """The big "Your route" title, what the route is, and how far along it the student is."""
+    st.html(f'<header class="fly-route-head"><div class="fly-eyebrow">'
+            f'{esc(t("Today is {date}", date=day_heading(data["as_of"])))}</div>'
+            f'<h1 class="fly-route-title">{esc(t("Your route"))}</h1>'
+            f'<p class="fly-route-intro">{esc(t("Every step between landing and your first week of class, in order. A step that another one needs always comes before it."))}</p>'
+            '</header>')
+    with st.container(key='fly_route_meter', horizontal=True, vertical_alignment='bottom'):
+        width = 100 * done / len(counted) if counted else 0
+        meter_text = t('{done} of {total} steps complete · {ahead} still ahead', done=done,
+                       total=len(counted), ahead=len(counted) - done)
+        st.html(f'<div class="fly-meter" role="status"><div><b>{esc(meter_text)}</b>'
+                + (f'<small>{esc(t("{count} skipped", count=skipped))}</small>' if skipped else '')
+                + f'</div><div class="bar"><span style="width:{width:.0f}%"></span></div></div>')
         days = [d for item in counted if (d := _days_left(item, data['as_of'])) is not None]
         overdue, soon = sum(d < 0 for d in days), sum(0 <= d <= 7 for d in days)
         if overdue or soon:
@@ -1046,27 +1047,153 @@ def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
                 if soon else [])
             st.html(f'<div class="fly-due-summary">{"".join(parts)}</div>')
         _calendar_button(counted, 'fly_ics_all', t('Add all dates to calendar'), 'flyover-dates.ics')
-        if st.session_state.get(ROUTE_VIEW) == 'calendar':
-            _route_calendar(data)
-            return
-        selected = selected_task_id(tasks)
-        with st.container(key='fly_route'):
-            for heading, note, items in _route_groups(tasks):
-                if heading == 'Done':
-                    # History stays folded away, unless the open step is one of them.
-                    with st.expander(t('Done · {count}', count=len(items)), icon=':material/check_circle:',
-                                     expanded=selected in {item['id'] for item in items}):
-                        for task in items:
-                            _route_stop(data, task, api_url, boarding)
-                    continue
-                st.html(f'<div class="fly-route-label">{esc(t(heading))} '
-                        f'<span class="count">{len(items)}</span></div>'
-                        + (f'<p class="fly-route-note">{esc(t(note))}</p>' if note else ''))
-                for task in items:
-                    _route_stop(data, task, api_url, boarding)
+
+
+def _blocker(tasks: list[dict]) -> tuple[dict, int] | None:
+    """The unfinished step that holds back the most "Not yet" steps, and how many it holds."""
+    by_id = {task['id']: task for task in tasks}
+    counts: dict[str, int] = {}
+    for task in task_queue(tasks):
+        if task['status'] != 'Blocked':
+            continue
+        for key in task.get('missing_prerequisites') or []:
+            if key in by_id and by_id[key]['status'] != 'Completed':
+                counts[key] = counts.get(key, 0) + 1
+    if not counts:
+        return None
+    key = max(counts, key=lambda k: counts[k])  # first in route order wins a tie
+    return by_id[key], counts[key]
+
+
+def _blocked_note(tasks: list[dict]) -> None:
+    """A warning over "Not yet": which step the locked ones are waiting for, and a way there."""
+    found = _blocker(tasks)
+    if not found:
+        return
+    task, count = found
+    text = (t('The step below opens after “{title}”. Finish that one first.', title=task_title(task))
+            if count == 1 else
+            t('The {count} steps below open after “{title}”. Finish that one first.', count=count,
+              title=task_title(task)))
+    with st.container(key='fly_blocked_note', horizontal=True, vertical_alignment='center'):
+        st.html(f'<div class="fly-blocked-note" role="note"><b>{esc(t("Blocked:"))}</b> '
+                f'{esc(text)}</div>')
+        st.button(t('Go to that step'), key='fly_blocker_go', type='tertiary',
+                  icon=':material/arrow_upward:', on_click=_select_task, args=(task['id'],))
+
+
+APPTS_MONTH = 'fly_appts_month'
+
+
+def _appointments_card(data: dict) -> None:
+    """Under the globe: the student's own appointments and due dates, a month at a time, what
+    comes next, and anything that clashes. Open office times stay on each task's checklist."""
+    tasks = data['workflow']
+    by_id = {task['id']: task for task in tasks}
+    offices = {office['office_id']: office['name'] for task in tasks
+               for office in task.get('offices') or [] if office.get('office_id')}
+    dated = route_dates(tasks, st.session_state.get('appointments', {}))
+    as_of = date.fromisoformat(data['as_of'])
+    _, months = SEMESTERS[_semester(data['student_profile'], data['as_of'])]
+    if st.session_state.get(APPTS_MONTH) not in range(len(months)):
+        here = (as_of.year, as_of.month)
+        st.session_state[APPTS_MONTH] = months.index(here) if here in months else 0
+    index = st.session_state[APPTS_MONTH]
+    year, month = months[index]
+    clashes = conflicts(dated, by_id, offices)
+    with st.container(key='fly_appts'):
+        st.html(f'<div class="fly-appts-head"><div class="fly-eyebrow">{esc(t("Calendar"))}</div>'
+                f'<h2>{esc(t("Your appointments"))}</h2></div>'
+                f'<p class="fly-appts-note">{esc(t("What you have booked and when things are due. To find open times, use View checklist."))}</p>')
+        with st.container(key='fly_appts_nav', horizontal=True, vertical_alignment='center'):
+            st.button(t('Previous month'), key='fly_appts_prev', icon=':material/chevron_left:',
+                      type='tertiary', disabled=index == 0,
+                      on_click=_cal_pick, args=(APPTS_MONTH, index - 1))
+            st.html(f'<div class="fly-appts-month">{esc(month_year(month, year))}</div>')
+            st.button(t('Next month'), key='fly_appts_next', icon=':material/chevron_right:',
+                      type='tertiary', disabled=index == len(months) - 1,
+                      on_click=_cal_pick, args=(APPTS_MONTH, index + 1))
+        weeks = calendar.Calendar(firstweekday=6).monthdatescalendar(year, month)
+        st.html(month_grid_html(year, month, dated, clashes, as_of, weeks)
+                + f'<h3 class="fly-appts-h3">{esc(t("Coming up"))}</h3>'
+                + agenda_html(dated, by_id, offices, clashes, as_of)
+                + f'<h3 class="fly-appts-h3 clash">{esc(t("Conflicts · {count}", count=len(clashes)))}</h3>'
+                + conflicts_html(clashes))
+
+
+def _world_map(done: int, total: int, previous_done: int) -> None:
+    """The bottom of the page: a gray world that a finished step builds one eighth of."""
+    pieces = world_pieces(done, total)
+    with st.container(key='fly_world'):
+        st.html(f'<div class="fly-eyebrow">{esc(t("Your progress"))}</div>'
+                f'<h2 class="fly-world-title">{esc(t("Your world, piece by piece"))}</h2>'
+                f'<p class="fly-world-note">{esc(t("The world starts gray. Every step you finish pulls part of it together, shard by shard. {pieces} of 8 pieces built.", pieces=pieces))}</p>')
+        st.html(world_map_html(pieces, world_pieces(previous_done, total),
+                               bool(st.session_state.get('flyover_reduce_motion'))),
+                unsafe_allow_javascript=True)
+
+
+def _workflow(data: dict, api_url: str, boarding: dict | None = None) -> None:
+    """Your route: the big title and the steps on the left, the globe and the student's
+    appointments on the right, and the world map they build at the bottom."""
+    tasks = data['workflow']
+    counted = _counted(tasks)
+    done = sum(task['status'] == 'Completed' for task in counted)
+    previous_done = st.session_state.get('flyover_map_done', done)
+    st.session_state['flyover_map_done'] = done
+    with st.container(key='flyover_workflow'):
+        # The API's answer is already in `data`; the feedback below only describes it.
+        _status_feedback(data, boarding)
+        left, right = st.columns([1.55, 1], gap='large')
+        with right:
+            st.html(globe_html(bool(st.session_state.get('flyover_reduce_motion'))),
+                    unsafe_allow_javascript=True)
+            if tasks:
+                _appointments_card(data)
+        with left:
+            _route_header(data, counted, len(tasks) - len(counted), done)
+            _route_list(data, api_url, boarding)
+        if tasks:
+            _world_map(done, len(counted), previous_done)
     by_id = {task['id']: task for task in tasks}
     if (opened := st.session_state.pop('flyover_prereq_open', None)) in by_id:
         _prereq_dialog(by_id[opened], by_id)
+
+
+def _route_list(data: dict, api_url: str, boarding: dict | None) -> None:
+    """The steps in their groups (or, in Calendar view, every date across them)."""
+    tasks = data['workflow']
+    if not tasks:
+        st.info(t('No workflow steps are available. Generate a profile or try again.'))
+        return
+    # List (the route as it was) or Calendar (your own dates across every task).
+    if st.session_state.get(ROUTE_VIEW) not in ROUTE_VIEWS:
+        st.session_state[ROUTE_VIEW] = 'list'
+    st.segmented_control(t('Show your route as'), list(ROUTE_VIEWS), key=ROUTE_VIEW,
+                         format_func=lambda key: t(ROUTE_VIEWS[key]),
+                         label_visibility='collapsed', selection_mode='single')
+    if active_task(tasks) is None:
+        st.success(t('Your checklist is complete. Confirm requirements with the relevant offices before your visit.'))
+    if st.session_state.get(ROUTE_VIEW) == 'calendar':
+        _route_calendar(data)
+        return
+    selected = selected_task_id(tasks)
+    with st.container(key='fly_route'):
+        for heading, note, items in _route_groups(tasks):
+            if heading == 'Done':
+                # History stays folded away, unless the open step is one of them.
+                with st.expander(t('Done · {count}', count=len(items)), icon=':material/check_circle:',
+                                 expanded=selected in {item['id'] for item in items}):
+                    for task in items:
+                        _route_stop(data, task, api_url, boarding)
+                continue
+            if heading == 'Not yet':
+                _blocked_note(tasks)
+            st.html(f'<div class="fly-route-label">{esc(t(heading))} '
+                    f'<span class="count">{len(items)}</span></div>'
+                    + (f'<p class="fly-route-note">{esc(t(note))}</p>' if note else ''))
+            for task in items:
+                _route_stop(data, task, api_url, boarding)
 
 
 ROUTE_VIEW = 'fly_route_view'
@@ -1975,12 +2102,13 @@ def _priority_chip(task: dict) -> str:
 
 
 def _category_chip(task: dict) -> str:
-    """🏫 School, 🛂 Immigration, 🚗 DMV, 🏦 Bank or 💼 SSN & work; '' = no category."""
+    """School, Immigration, DMV, Bank or SSN & work; '' = no category. No emoji: on the route
+    the place's 3D icon sits beside the step (flyover_route.icon_img)."""
     category = task.get('category') or ''
     if category not in CATEGORIES:
         return ''
-    icon, label = CATEGORIES[category]
-    return f'<span class="fly-cat {category}">{icon} {esc(t(label))}</span>'
+    _, label = CATEGORIES[category]
+    return f'<span class="fly-cat {category}">{esc(t(label))}</span>'
 
 
 def _state_chip(task: dict) -> str:
