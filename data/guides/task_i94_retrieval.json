@@ -1,0 +1,22 @@
+{
+  "task_id": "task_i94_retrieval",
+  "steps": [
+    {
+      "title": "Look up your I-94",
+      "instructions": "Open CBP's official I-94 service and find your most recent I-94 record.",
+      "document": {
+        "name": "Form I-94",
+        "meaning": "Your record of legal admission to the U.S. It records the dates you arrived in and left the U.S.",
+        "where_to_get": "CBP's official I-94 website."
+      },
+      "next_step": "Print your I-94 or save a copy.",
+      "rule_id": "rule_i94_retrieval_guidance"
+    },
+    {
+      "title": "Print your I-94 or save a copy",
+      "instructions": "Print your I-94 in case you need your record of legal admission to the U.S. Other tasks, such as the DMV visit, ask for it.",
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_i94_retrieval_guidance"
+    }
+  ]
+}

@@ -189,8 +189,9 @@ remains a separate FE integration step.
 
 ### Guide
 
-**Status: proposed (W3).** A task's step-by-step guide; `null` when no guide is written for
-the task yet, or when a step cites a rule that this student's school doesn't use.
+**Status: proposed (W3).** A task's step-by-step guide. Steps citing a rule this student's
+school doesn't use are left out; `null` when no guide is written for the task yet, or no
+step is left.
 
 | Field | JSON type | Required or default |
 | --- | --- | --- |
@@ -980,7 +981,7 @@ decides on that profile field (see open questions).
 
 Unknown keys are rejected, `steps` needs at least one step, and every field except
 `document` is required, so no step exists without a source. Each `rule_id` must be one the
-task already cites (in `rule_ids` or its `before_you_go` facts). `GUIDES_PATH` overrides the
+task already cites (in `rule_ids`, its `before_you_go` facts or its checklist `steps`). `GUIDES_PATH` overrides the
 folder. A broken guide file makes `/workflow` answer 503, like a broken rules file.
 
 ## School search
@@ -1100,6 +1101,10 @@ unreadable rules file raises the corresponding file error.
 
 ## Changelog
 
+- 2026-12-03, STU-T1-guides: guides for every task; a guide step may also cite a rule its
+  task cites only in its checklist `steps` (the same set the engine already used). The
+  dashboard shows the guide on the Checklist page. A step whose rule doesn't apply to this
+  student is now left out, instead of the whole guide becoming `null`. No field changes.
 - 2026-12-02, STU-W3-guides: optional `guide` on each task (ordered steps, each with its
   source rule's URL, check date and verification status) from `data/guides/<task_id>.json`.
   First guide: `task_dmv_id`. Additive.

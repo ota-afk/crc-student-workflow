@@ -431,7 +431,10 @@ def test_phone_links_to_its_exact_official_source_without_a_separate_panel(live)
     expected = {s['url'] for s in task['sources'] if s['rule_id'] in phone_rules}
     assert expected and all(url in phone for url in expected)
     assert not any('Where this information comes from' in value for value in shown)
-    assert 'Not verified' not in ' '.join(shown + values(app.caption) + values(app.get('html')))
+    # The guide's step detail (T1 plan) labels unverified steps on purpose; the rest of the
+    # page shows inline source links only (#71), so only those detail blocks are left out.
+    page_html = [v for v in values(app.get('html')) if '<div class="fly-guide-step">' not in v]
+    assert 'Not verified' not in ' '.join(shown + values(app.caption) + page_html)
     assert any(c['verification_status'] == 'needs_verification'
                for c in task['before_you_go']['citations'])
 

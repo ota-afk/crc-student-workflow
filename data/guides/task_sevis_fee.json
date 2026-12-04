@@ -1,0 +1,27 @@
+{
+  "task_id": "task_sevis_fee",
+  "steps": [
+    {
+      "title": "Find your SEVIS ID",
+      "instructions": "Have the SEVIS ID from your Form I-20 ready. You need it to look up your payment.",
+      "document": {
+        "name": "SEVIS ID",
+        "meaning": "The number that identifies your student record in SEVIS, the government's student database.",
+        "where_to_get": "It is printed on your Form I-20."
+      },
+      "next_step": "Print your payment confirmation.",
+      "rule_id": "rule_i901_payment_record"
+    },
+    {
+      "title": "Print your payment confirmation",
+      "instructions": "Go to www.fmjfee.com and select Check I-901 Status/Print Payment Confirmation. This checks a payment you already made; it is not a new payment. Continuing-student and transfer exceptions may apply.",
+      "document": {
+        "name": "I-901 SEVIS fee payment confirmation",
+        "meaning": "Your receipt showing the I-901 SEVIS fee was paid for your SEVIS ID.",
+        "where_to_get": "www.fmjfee.com, under Check I-901 Status/Print Payment Confirmation."
+      },
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_i901_payment_record"
+    }
+  ]
+}

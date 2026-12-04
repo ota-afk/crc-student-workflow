@@ -671,6 +671,10 @@ html, body, #root, .stApp, [data-testid="stAppViewContainer"] { overflow:clip!im
   background:#E3ECE4; color:#2F5040; font-weight:800; font-size:.85rem; }
 .stApp [class*="st-key-fly_step_done_"] .fly-step-num { background:var(--flyover-deep); color:#fff; }
 .fly-step-kind { font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--flyover-soft); }
+/* T1 guide detail inside a step card, lined up with the checkbox label. */
+.fly-guide-step p { margin:2px 0 0 28px; }
+.fly-guide-next { margin:2px 0 4px 28px; color:var(--flyover-soft); }
+.fly-guide-date { color:var(--flyover-soft); white-space:nowrap; }
 .st-key-fly_cl_bag { background:#FFFDF9; border:1px solid var(--flyover-line); border-radius:16px; padding:14px 16px; }
 .st-key-fly_cl_bag h4 { padding-top:0; color:var(--flyover-ink); font-size:1rem; }
 .st-key-fly_cl_bag [data-testid="stCheckbox"] label p { font-size:.85rem; line-height:1.5; }

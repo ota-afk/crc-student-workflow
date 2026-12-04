@@ -5,6 +5,7 @@ rules its task already cites. The REAL ID guide test checks the committed file i
 """
 
 import json
+import re
 from datetime import date
 
 import pytest
@@ -81,6 +82,20 @@ def test_a_guide_for_an_unknown_task_is_rejected(tmp_path):
         load_guides(load_rules(), tmp_path)
 
 
+def test_a_step_may_cite_a_rule_its_task_cites_only_in_its_checklist_steps(tmp_path):
+    # rule_crc_fee_payment_methods is cited only by the fee task's tickable steps; the
+    # engine counts it as cited, so the loader must too (T1).
+    step = {**STEP, "rule_id": "rule_crc_fee_payment_methods"}
+    write_guide(tmp_path, "task_crc_fee_payment",
+                {"task_id": "task_crc_fee_payment", "steps": [step]})
+    assert "task_crc_fee_payment" in load_guides(load_rules(), tmp_path)
+
+
+def test_every_committed_guide_loads_and_passes_validation():
+    # T1: one guide per task; each file must load against the real rules.
+    assert set(load_guides(load_rules())) == {task.id for task in load_rules().tasks}
+
+
 def test_each_step_carries_its_rules_source_url_date_and_status():
     rules = load_rules()
     workflow = resolve(rules, profile("crc"), AS_OF, load_guides(rules))
@@ -93,8 +108,28 @@ def test_each_step_carries_its_rules_source_url_date_and_status():
 
 def test_a_task_without_a_guide_has_none():
     rules = load_rules()
-    workflow = resolve(rules, profile("crc"), AS_OF, load_guides(rules))
+    # T1 gave every task a guide, so leave one out to stand for "not written yet".
+    guides = {k: v for k, v in load_guides(rules).items() if k != "task_bank_account"}
+    workflow = resolve(rules, profile("crc"), AS_OF, guides)
     assert next(t for t in workflow.workflow if t.id == "task_bank_account").guide is None
+
+
+def test_a_mixed_guide_keeps_only_the_steps_for_this_students_school():
+    # Codex review of T1: one check-in guide holds CRC steps and generic steps; each
+    # student sees only the steps whose rule applies to them, never another school's.
+    rules = load_rules()
+    crc = {**STEP, "title": "CRC step", "rule_id": "rule_crc_arrival_reporting"}
+    generic = {**STEP, "title": "Generic step", "rule_id": "rule_generic_f1_arrival_reporting"}
+    guides = {"task_school_checkin": RuleGuide(task_id="task_school_checkin",
+                                               steps=[crc, generic])}
+
+    def titles(school_id):
+        workflow = resolve(rules, profile(school_id), AS_OF, guides)
+        task = next(t for t in workflow.workflow if t.id == "task_school_checkin")
+        return [step.title for step in task.guide.steps]
+
+    assert titles("crc") == ["CRC step"]
+    assert titles(None) == ["Generic step"]
 
 
 def test_a_guide_citing_a_rule_the_school_replaced_is_left_out():
@@ -131,3 +166,24 @@ def test_a_broken_guide_file_is_503(monkeypatch, tmp_path):
     response = client.get("/workflow")
     assert response.status_code == 503
     assert response.json() == {"detail": "Workflow is temporarily unavailable"}
+
+
+@pytest.mark.parametrize("school_id", ["crc", None])
+@pytest.mark.parametrize("student_type", ["new", "transfer"])
+@pytest.mark.parametrize("term", ["fall_2026", "spring_2027", None])
+def test_every_task_keeps_a_guide_for_each_school_student_type_and_term(
+        school_id, student_type, term):
+    # Codex review of T1: transfer students, other schools and Spring 2027 lost guides.
+    rules = load_rules()
+    student = profile(school_id).model_copy(
+        update={"student_type": student_type, "enrollment_term": term, "has_campus_job": True})
+    workflow = resolve(rules, student, AS_OF, load_guides(rules))
+    assert [t.id for t in workflow.workflow if t.guide is None] == []
+
+
+def test_each_guides_step_titles_are_distinct():
+    # The dashboard keys a step's tick on its title (PR #77 review: one step list), so two
+    # steps with the same title in one guide would tick together.
+    for task_id, guide in load_guides(load_rules()).items():
+        keys = [re.sub(r"[^a-z0-9]+", "-", step.title.lower()).strip("-") for step in guide.steps]
+        assert len(keys) == len(set(keys)), task_id

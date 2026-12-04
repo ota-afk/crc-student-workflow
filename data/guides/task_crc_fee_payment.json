@@ -1,0 +1,22 @@
+{
+  "task_id": "task_crc_fee_payment",
+  "steps": [
+    {
+      "title": "Choose how to pay",
+      "instructions": "You can pay online in eServices with a credit card, in person at Business Services (check, cash or credit card), or with the student payment plan. The payment plan has a non-refundable $15 fee each semester. To pay by mail, make the check payable to Los Rios Community College District, write your student ID number and \"enrollment fees\" on the check's subject line, and mail it to the Business Services office.",
+      "document": {
+        "name": "eServices",
+        "meaning": "Los Rios's online student system, where you enroll in classes and can pay fees with a credit card.",
+        "where_to_get": "Sign in to eServices from the CRC website."
+      },
+      "next_step": "Pay by your due date.",
+      "rule_id": "rule_crc_fee_payment_methods"
+    },
+    {
+      "title": "Pay by your due date",
+      "instructions": "Your due date depends on your term and when you enroll. Add your enrollment term and enrollment date in Profile, and Flyover shows your due date at the top of this task.",
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_crc_fee_payment_methods"
+    }
+  ]
+}

@@ -342,6 +342,10 @@
   "Search for a location here: office name, city or ZIP": "Busca una ubicación aquí: nombre de la oficina, ciudad o código postal",
   "Steps": "Pasos",
   "Task": "Tarea",
+  "Checklist": "Lista",
+  "Category": "Categoría",
+  "Priority": "Prioridad",
+  "Email me a reminder": "Envíame un recordatorio por email",
   "Task {n} complete · go to the next task": "Tarea {n} terminada · ir a la siguiente tarea",
   "Task {n} of {total}": "Tarea {n} de {total}",
   "Task {n}: {title} ({status})": "Tarea {n}: {title} ({status})",
@@ -376,11 +380,11 @@
   "☰ List": "☰ Lista",
   "📅 Your appointment": "📅 Tu cita",
   "📆 Calendar": "📆 Calendario",
-  "Category": "Categoría",
-  "Checklist": "Lista de tareas",
-  "Email me a reminder": "Enviarme un recordatorio por correo",
-  "Priority": "Prioridad",
-  "Last checked: {date}": "Última revisión: {date}"
+  "Not verified": "No verificado",
+  "What is this document?": "¿Qué es este documento?",
+  "Where to get it:": "Dónde conseguirlo:",
+  "Last checked {date}": "Última revisión: {date}",
+  "These steps are in English for now.": "Por ahora, estos pasos están en inglés."
  },
  "tasks": {
   "task_i94_retrieval": {

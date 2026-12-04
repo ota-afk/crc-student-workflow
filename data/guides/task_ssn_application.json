@@ -1,0 +1,95 @@
+{
+  "task_id": "task_ssn_application",
+  "steps": [
+    {
+      "title": "Check that you can apply",
+      "instructions": "SSA generally gives SSNs to people who are allowed to work in the U.S. An F-1 student with an on-campus job can apply. An SSN is not issued just to enroll in a school. SSA cannot process your application if your on-campus job begins more than 30 days after you apply.",
+      "next_step": "Get a letter from your DSO.",
+      "rule_id": "rule_ssa_f1_ssn_eligibility"
+    },
+    {
+      "title": "Get a letter from your DSO",
+      "instructions": "Ask your designated school official (DSO) for a letter that identifies you, confirms your current F-1 status, and names your on-campus employer and type of work.",
+      "document": {
+        "name": "DSO letter",
+        "meaning": "A letter from your school that tells SSA you are allowed to work on campus.",
+        "where_to_get": "Your school's international student office."
+      },
+      "next_step": "Get a letter from your employer.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Get a letter from your employer",
+      "instructions": "SSA also needs evidence of the job, such as a letter from your employer. Your supervisor must sign and date it.",
+      "document": {
+        "name": "Employment letter",
+        "meaning": "Proof of your on-campus job. It describes your job, your start date, your hours, and your supervisor's name and phone number.",
+        "where_to_get": "Your on-campus supervisor."
+      },
+      "next_step": "Gather your original documents.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring your passport",
+      "instructions": "SSA needs original documents, or copies certified by the agency that issued them, that prove your immigration status, age and identity. It does not accept photocopies or notarized copies. After you start online, you have 45 calendar days to bring them to a Social Security office or Card Center.",
+      "document": {
+        "name": "Unexpired foreign passport with your admission stamp",
+        "meaning": "SSA can use the admission stamp in your passport as proof of your immigration status and of your identity.",
+        "where_to_get": "Your own passport."
+      },
+      "next_step": "Bring your I-94.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring your I-94",
+      "instructions": "SSA also asks for your Arrival/Departure Record (Form I-94), if you have it.",
+      "document": {
+        "name": "Form I-94",
+        "meaning": "Your arrival and departure record. SSA uses it with your passport to check your immigration status.",
+        "where_to_get": "CBP's official I-94 website."
+      },
+      "next_step": "Bring your Form I-20.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring your Form I-20",
+      "instructions": "F-1 students must also show SSA their Form I-20.",
+      "document": {
+        "name": "Form I-20",
+        "meaning": "Your \"Certificate of Eligibility for Nonimmigrant Student Status\". F-1 students must show it to SSA to prove their immigration status.",
+        "where_to_get": "Your school's designated school official (DSO) sends it to you."
+      },
+      "next_step": "Bring proof of your age.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Bring proof of your age",
+      "instructions": "Bring your foreign birth certificate if you have it or can get it within 10 business days. If not, SSA can consider other documents, such as your passport.",
+      "document": {
+        "name": "Foreign birth certificate",
+        "meaning": "SSA's proof of your age.",
+        "where_to_get": "Your own records. If you can't get it within 10 business days, SSA can consider your passport instead."
+      },
+      "next_step": "Wait 48 hours after reporting to your school.",
+      "rule_id": "rule_ssa_f1_ssn_documents"
+    },
+    {
+      "title": "Wait 48 hours after reporting to your school",
+      "instructions": "SSA suggests waiting 48 hours after you report to your school before you apply.",
+      "next_step": "Start your application online.",
+      "rule_id": "rule_ssa_f1_ssn_wait"
+    },
+    {
+      "title": "Start your application online",
+      "instructions": "Start your first SSN application online. Then you show your documents at a local Social Security office or Card Center. If you cannot start the application online, go to a Social Security office or Card Center to apply.",
+      "next_step": "Schedule your office visit.",
+      "rule_id": "rule_ssa_f1_ssn_eligibility"
+    },
+    {
+      "title": "Schedule your office visit",
+      "instructions": "SSA offers online and phone appointment help. To schedule online, open SSA's appointment page and select Get started. Or call 1-800-772-1213 (TTY 1-800-325-0778), Monday through Friday, 8 a.m. to 7 p.m.",
+      "next_step": "After your visit, mark this task done in Flyover.",
+      "rule_id": "rule_ssa_appointment_contact"
+    }
+  ]
+}

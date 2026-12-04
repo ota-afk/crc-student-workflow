@@ -1,0 +1,80 @@
+{
+  "task_id": "task_school_checkin",
+  "steps": [
+    {
+      "title": "Transferring from another U.S. school? Report within 15 days",
+      "instructions": "If you are transferring from another U.S. school, contact your new school's DSO and register for classes within 15 days of the program start date on your new Form I-20.",
+      "next_step": "Then follow the steps below for your school.",
+      "rule_id": "rule_f1_transfer_report_within_15_days"
+    },
+    {
+      "title": "New F-1 student? Report by your program start date",
+      "instructions": "New F-1 students must report to their school by the program start date on the Form I-20. If you do not report by then, your DSO may terminate your SEVIS record.",
+      "next_step": "Then follow the steps below for your school.",
+      "rule_id": "rule_f1_initial_report_by_program_start"
+    },
+    {
+      "title": "Read your Welcome Packet",
+      "instructions": "CRC sends a Welcome Packet with your admission letter. It has your arrival information.",
+      "next_step": "Get your entry documents together.",
+      "rule_id": "rule_crc_international_appointment"
+    },
+    {
+      "title": "Entering the U.S.? Have your passport and F-1 visa",
+      "instructions": "If you are entering the U.S.: CRC tells new international students to have a valid passport and a valid F-1 visa. If you are transferring from another U.S. school, ask the International Student Advisor which documents to bring.",
+      "document": {
+        "name": "Passport and U.S. visa",
+        "meaning": "You must have a valid passport while you are in the U.S. The visa is a stamp in your passport that is used to enter the U.S. You can stay on an expired visa, but you need a new one the next time you leave and come back.",
+        "where_to_get": "Your own passport. You apply for the F-1 visa at a U.S. consulate, using your Form I-20."
+      },
+      "next_step": "Have your Form I-20 with you.",
+      "rule_id": "rule_crc_entry_documents"
+    },
+    {
+      "title": "Have your Form I-20 with you",
+      "instructions": "CRC tells new international students to have their Form I-20 when they enter the U.S. If any information on it changes, contact the International Student Advisor.",
+      "document": {
+        "name": "Form I-20",
+        "meaning": "The \"Certificate of Eligibility for Nonimmigrant Student Status\". It is a record of your information in SEVIS, the government's student database.",
+        "where_to_get": "Your school's designated school official (DSO) sends it to you after you are accepted."
+      },
+      "next_step": "Keep your I-94.",
+      "rule_id": "rule_crc_entry_documents"
+    },
+    {
+      "title": "Keep your I-94",
+      "instructions": "The port of entry admits you on your I-20 and I-94.",
+      "document": {
+        "name": "Form I-94",
+        "meaning": "Your record of legal admission to the U.S. It records the dates you arrived in and left the U.S.",
+        "where_to_get": "CBP's official I-94 website."
+      },
+      "next_step": "Book a time with the International Student Advisor.",
+      "rule_id": "rule_crc_entry_documents"
+    },
+    {
+      "title": "Book a time with the International Student Advisor",
+      "instructions": "Call (916) 691-7411 if you would like an in-person or phone appointment, or email crc-internationalstudents@crc.losrios.edu with questions.",
+      "next_step": "Report to the advisor as soon as you arrive.",
+      "rule_id": "rule_crc_international_appointment"
+    },
+    {
+      "title": "Report to the advisor as soon as you arrive",
+      "instructions": "Report to CRC's International Student Advisor as soon as you arrive. Checking in does not by itself confirm that your SEVIS record is Active.",
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_crc_arrival_reporting"
+    },
+    {
+      "title": "Contact your school's DSO",
+      "instructions": "If you are entering the United States, contact your school's designated school official (DSO) as soon as you enter.",
+      "next_step": "Follow your school's arrival-reporting instructions.",
+      "rule_id": "rule_generic_f1_arrival_reporting"
+    },
+    {
+      "title": "Follow your school's arrival-reporting instructions",
+      "instructions": "Each school has its own check-in steps. Follow the arrival-reporting instructions your school gives you.",
+      "next_step": "Mark this task done in Flyover.",
+      "rule_id": "rule_generic_f1_arrival_reporting"
+    }
+  ]
+}
