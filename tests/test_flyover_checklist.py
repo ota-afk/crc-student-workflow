@@ -22,11 +22,6 @@ from test_live_api import KEY, Bridge
 from test_streamlit import values
 
 from student_workflow.api import app as api_app
-from student_workflow.flyover import (
-    _office_link,
-    _source_rows,
-    source_label,
-)
 from student_workflow.flyover_checklist import (
     document_groups,
     fact_sources,
@@ -34,6 +29,11 @@ from student_workflow.flyover_checklist import (
     task_actions,
 )
 from student_workflow.flyover_scenario import DEMO_PROFILE
+from student_workflow.flyover_ui import (
+    _office_link,
+    _source_rows,
+    source_label,
+)
 
 APP = Path(__file__).resolve().parents[1] / 'app/flyover_app.py'
 DMV, RESIDENCY, CHECKIN, FEE = ('task_dmv_id', 'task_proof_of_residency', 'task_school_checkin',

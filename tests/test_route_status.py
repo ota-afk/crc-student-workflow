@@ -15,7 +15,7 @@ from test_flyover_app import (  # noqa: F401  (live is a fixture)
 )
 from test_flyover_signin import first_screen, sign_in
 
-from student_workflow.flyover import STATUS_LABELS, _due_badge
+from student_workflow.flyover_ui import STATUS_LABELS, _due_badge
 
 FEE, BANK = 'task_crc_fee_payment', 'task_bank_account'
 
@@ -62,7 +62,7 @@ def test_every_step_has_a_category_label(live):  # noqa: F811
 
 
 def test_a_step_already_waiting_shows_no_date():
-    from student_workflow.flyover import _state_chip
+    from student_workflow.flyover_ui import _state_chip
     assert '⏳ Waiting on office' in _state_chip({'id': 'x', 'status': 'In Progress'})
     assert _state_chip({'id': 'x', 'status': 'Ready'}) == ''
 
@@ -103,7 +103,7 @@ def test_every_open_step_says_when_it_can_start_and_when_it_is_due(live):  # noq
 
 
 def test_start_text_comes_from_blockers_prerequisites_and_waits():
-    from student_workflow.flyover import _start_text
+    from student_workflow.flyover_ui import _start_text
     checkin = {'id': 'task_school_checkin', 'title': 'Report to school', 'status': 'Ready'}
     by_id = {'task_school_checkin': checkin}
     ssn = {'id': 'task_ssn_application', 'status': 'Blocked',
@@ -120,7 +120,7 @@ def test_start_text_comes_from_blockers_prerequisites_and_waits():
 
 
 def test_done_and_skipped_steps_have_no_time_line():
-    from student_workflow.flyover import _when_line
+    from student_workflow.flyover_ui import _when_line
     assert _when_line({'id': 'x', 'status': 'Completed'}, {}, '2026-08-14') == ''
     assert _when_line({'id': 'x', 'status': 'Ready', 'skipped': True}, {}, '2026-08-14') == ''
 

@@ -327,6 +327,11 @@
   `api.py`/`config.py` wiring, the chat's "Not verified" and date per source (`flyover.py`,
   FE's file), the contract text and the tests. The saved vectors (`data/knowledge/embeddings.json`) come from
   OpenAI's embeddings API, run by the repo owner.
+- STU-T3-split-flyover (Dec 4 2026): AI assistance (Claude Code) split `flyover.py` (FE's
+  file, about 2,680 lines) into the app shell (`flyover.py`) and `flyover_ui.py`,
+  `flyover_workflow.py`, `flyover_checklist_page.py`, `flyover_profile.py` and
+  `flyover_handoff.py`, with a script that moved each function unchanged (checked: all 158
+  definitions identical), and pointed the tests' imports at the new modules.
 - STU-W3-guides (Dec 2 2026): AI assistance (Claude Code) wrote the guide format (`rules.py`,
   `contract.py`, `engine.py`, `api.py`, `config.py`), the REAL ID guide
   (`data/guides/task_dmv_id.json`, worded only from rules already in `rules.json`), the mock

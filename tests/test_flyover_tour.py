@@ -17,7 +17,9 @@ from test_flyover_app import app_with, go_to
 from student_workflow import flyover
 from student_workflow.flyover_tour import TOUR_STEPS, tour_code, tour_script
 
-FLYOVER = (Path(__file__).resolve().parents[1] / 'src/student_workflow/flyover.py').read_text()
+# Every Flyover module, since T3 split flyover.py into page modules.
+FLYOVER = ''.join(path.read_text() for path in sorted(
+    (Path(__file__).resolve().parents[1] / 'src/student_workflow').glob('flyover*.py')))
 
 
 def test_every_step_has_a_selector_title_text_and_shape():
@@ -30,7 +32,7 @@ def test_every_step_has_a_selector_title_text_and_shape():
 def test_every_target_is_a_keyed_flyover_element():
     for selector, *_ in TOUR_STEPS:
         key = re.match(r'\.st-key-(\w+)', selector).group(1)
-        assert f"key='{key}'" in FLYOVER, f'{key} is not a key in flyover.py'
+        assert f"key='{key}'" in FLYOVER, f'{key} is not a key in any flyover*.py'
 
 
 def test_the_tour_starts_with_the_profile_and_ends_on_settings():

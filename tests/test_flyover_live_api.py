@@ -320,7 +320,7 @@ def test_step_number_counts_progress_not_file_position(live):
 
 
 def test_last_task_board_says_arrived():
-    from student_workflow.flyover import _boarding_board
+    from student_workflow.flyover_ui import _boarding_board
     html = _boarding_board({'done': 'Open a bank account', 'next': None, 'next_id': None})
     assert 'aria-label="Open a bank account completed. All steps completed."' in html
     assert '>Arrived<' in html and 'Now boarding' not in html
@@ -440,7 +440,7 @@ def test_phone_links_to_its_exact_official_source_without_a_separate_panel(live)
 
 
 def test_source_links_match_the_field_and_text_and_reject_unsafe_urls():
-    from student_workflow.flyover import _fact_tags
+    from student_workflow.flyover_ui import _fact_tags
     task = {'before_you_go': {'citations': [
         {'field': 'phone', 'text': '123', 'rule_id': 'phone'},
         {'field': 'phone', 'text': '456', 'rule_id': 'other'},
@@ -479,5 +479,5 @@ def test_an_office_without_hours_gets_no_calendar_and_says_why(live):
     (None, 'Official source'),
 ])
 def test_source_labels(url, label):
-    from student_workflow.flyover import source_label
+    from student_workflow.flyover_ui import source_label
     assert source_label(url) == label
