@@ -241,6 +241,60 @@ def test_more_immigration_questions_get_dso_referral(question):
 @pytest.mark.parametrize(
     'question',
     [
+        'How long can I stay in the country after graduation?',
+        'When do I have to leave the United States?',
+        'Is there a grace period after my program ends?',
+        'Can I travel home for winter break and re-enter?',
+        'What happens once I finish my program?',
+    ],
+)
+def test_stay_and_travel_questions_get_dso_referral(question):
+    # The official pages answer these in detail (T2), so they never reach retrieval either.
+    client = FakeClient('task_dmv_id')
+    result = map_intent(question, TASKS, client=client, model='x')
+    assert result.outcome == 'dso_referral'
+    assert client.calls == []
+
+
+@pytest.mark.parametrize(
+    'question',
+    [
+        'How early can I enter the United States?',
+        'Can I arrive more than 30 days before my program starts?',
+        'Am I allowed to enter the US before my I-20 start date?',
+        'Can I take fewer than 12 units if I get sick?',
+    ],
+)
+def test_entry_and_course_load_questions_get_dso_referral(question):
+    client = FakeClient('task_dmv_id')
+    result = map_intent(question, TASKS, client=client, model='x')
+    assert result.outcome == 'dso_referral'
+    assert client.calls == []
+
+
+@pytest.mark.parametrize(
+    'question',
+    [
+        'Where can I stay before classes start?',
+        'How long does the DMV visit take?',
+        'Can you tell us when the fee deadline is?',
+        'How do I get my I-94 after I arrive in the United States?',
+        'When can I enter my classes in eServices?',
+        'Am I allowed to enter a class code?',
+        'How early can I arrive at the DMV?',
+        'Can I re-enter my password?',
+    ],
+)
+def test_everyday_stay_and_leave_words_are_not_status_questions(question):
+    client = FakeClient('none')
+    result = map_intent(question, TASKS, client=client, model='x')
+    assert result.outcome == 'no_match'
+    assert len(client.calls) == 1
+
+
+@pytest.mark.parametrize(
+    'question',
+    [
         'Where do I pick up a job fair pass?',
         'What time is the campus job fair?',
     ],
@@ -381,3 +435,13 @@ def test_status_and_work_questions_refer_even_if_model_would_choose_safe_task(qu
     assert result.outcome == 'dso_referral'
     assert result.task_id is None
     assert client.calls == []
+
+
+def test_every_cited_passage_must_be_quoted():
+    from student_workflow.ai_assistant import PageAnswer, _quotes_hold
+    passages = {'a': 'Bring your passport to the DMV office.', 'b': 'Fees are paid online.'}
+    quoted = PageAnswer(quotes=['bring your passport to the DMV office.'], chunk_ids=['a'],
+                        could_answer=True)
+    padded = quoted.model_copy(update={'chunk_ids': ['a', 'b']})  # b is cited, not quoted
+    assert _quotes_hold(quoted, passages)  # case and spacing may differ, words may not
+    assert not _quotes_hold(padded, passages)

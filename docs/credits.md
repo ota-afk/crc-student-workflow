@@ -320,6 +320,13 @@
   `es`/`zh-Hant` strings), the guide loader fix in `rules.py`, per-step school scoping in
   `engine.py`, and the tests. Guide text
   needs a team read before it counts as reviewed.
+- STU-T2-rag (Dec 4 2026): AI assistance (Claude Code) wrote the assistant's retrieval over the
+  cleaned pages (`retrieval.py`, `scripts/build_embeddings.py`, `data/knowledge/
+  sample_questions.json`), the answer-from-passages call (`ai_assistant.py`), its place in
+  `assistant.py` after the guardrails and task match, the stay/travel referral patterns,
+  `api.py`/`config.py` wiring, the chat's "Not verified" and date per source (`flyover.py`,
+  FE's file), the contract text and the tests. The saved vectors (`data/knowledge/embeddings.json`) come from
+  OpenAI's embeddings API, run by the repo owner.
 - STU-W3-guides (Dec 2 2026): AI assistance (Claude Code) wrote the guide format (`rules.py`,
   `contract.py`, `engine.py`, `api.py`, `config.py`), the REAL ID guide
   (`data/guides/task_dmv_id.json`, worded only from rules already in `rules.json`), the mock

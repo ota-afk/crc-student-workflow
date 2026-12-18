@@ -34,6 +34,13 @@ def knowledge_path() -> Path:
     return Path(os.getenv('KNOWLEDGE_PATH', str(default)))
 
 
+def embeddings_path() -> Path:
+    # The saved vectors for those pages (T2), made once by scripts/build_embeddings.py. Kept
+    # beside the pages they came from, so another KNOWLEDGE_PATH never overwrites these.
+    default = knowledge_path() / 'embeddings.json'
+    return Path(os.getenv('EMBEDDINGS_PATH', str(default)))
+
+
 def schools_path() -> Path:
     default = ROOT / 'data' / 'schools' / 'sevp_schools_ca.csv'
     return Path(os.getenv('SCHOOLS_PATH', str(default)))

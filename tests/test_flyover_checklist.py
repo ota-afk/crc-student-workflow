@@ -129,6 +129,17 @@ def test_source_rows_keep_verified_dates_and_say_when_to_confirm():
     assert _source_rows([]) == ''
 
 
+def test_source_rows_label_unverified_pages_with_their_oldest_date():
+    page = 'https://www.dmv.ca.gov/portal/real-id/'
+    html = _source_rows([
+        {'rule_id': 'dmv#1', 'url': page, 'last_verified': '2026-12-02',
+         'verification_status': 'needs_verification'},
+        {'rule_id': 'dmv#2', 'url': page, 'last_verified': '2026-11-30',
+         'verification_status': 'needs_verification'}])
+    assert html.count('fly-source-tag') == 1  # two chunks of one page: one link
+    assert 'Not verified' in html and 'Last checked 2026-11-30' in html
+
+
 # ---- Actions from the real API data ----
 
 def test_actions_are_named_for_their_real_destinations(live):

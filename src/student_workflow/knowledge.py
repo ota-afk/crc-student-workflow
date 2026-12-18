@@ -15,7 +15,7 @@ Each file is a short header, then the page's main text split at its headings:
     ...
 
 scripts/ingest_sources.py writes them. The same files feed the checklist guides' wording and,
-later, the AI's retrieval (T2): one cleaned data set, no second copy.
+the AI's retrieval (T2, retrieval.py): one cleaned data set, no second copy.
 """
 
 from datetime import date
