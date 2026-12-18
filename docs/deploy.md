@@ -156,10 +156,10 @@ fresh one. `/health` is never limited.
 
 - **Deploy fails at "health check".** Open the service's **Logs**. An invalid `RATE_LIMIT`
   stops the API at startup with a message naming it.
-- **Dashboard shows "Could not load your workflow".** Most often the API was asleep: the
-  dashboard gives up after 10 seconds, and waking takes about a minute. Wait a minute and click
-  Retry, or run `scripts/warm_up.py` first. If it keeps failing, check `API_URL` on the
-  dashboard (https, no trailing path) and that the API's `/health` answers.
+- **Dashboard shows "Flyover could not wake up".** On a first visit the dashboard waits up to
+  about 2 minutes for a sleeping API, behind a "Waking up Flyover" spinner, so this error
+  means the API did not answer in that time. Check `API_URL` on the dashboard (https, no
+  trailing path) and that the API's `/health` answers, then click Retry.
 - **Smoke test says `no key gave 200, not 401`.** `API_KEY` is empty on the API: set it.
 - **Smoke test says `GET /workflow returned mock data`.** Set `USE_MOCK=false` on the API.
 - **A service won't start after a `render.yaml` change.** Check its log: the API should show

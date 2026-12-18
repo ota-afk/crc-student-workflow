@@ -15,7 +15,7 @@ from test_flyover_app import go_to, headings, open_checklist, profile_step_two
 from test_live_api import KEY, Bridge
 from test_streamlit import values
 
-from student_workflow import assistant
+from student_workflow import assistant, flyover_client
 from student_workflow.ai_assistant import IntentResult
 
 APP = Path(__file__).resolve().parents[1] / 'app/flyover_app.py'
@@ -143,6 +143,9 @@ def _api_down(monkeypatch):
         raise requests.ConnectionError('API unavailable (test)')
     monkeypatch.setattr(requests, 'get', refuse)
     monkeypatch.setattr(requests, 'post', refuse)
+    # Down after it woke: these tests are about the later errors, not the wake-up check
+    # (an API that never wakes is tested in test_flyover_wake.py).
+    monkeypatch.setattr(flyover_client, 'wait_for_api', lambda api_url: True)
 
 
 def test_the_demo_notice_survives_an_unavailable_api(live, monkeypatch):

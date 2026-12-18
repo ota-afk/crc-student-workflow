@@ -158,6 +158,8 @@
   "No": "否",
   "Could not load your workflow. Check that the API is running and try again.": "無法載入你的路線。請確認 API 正在執行，再試一次。",
   "Retry": "重試",
+  "Waking up Flyover, about a minute…": "正在喚醒 Flyover，大約需要一分鐘…",
+  "Flyover could not wake up. Try again in a minute.": "Flyover 無法喚醒，請一分鐘後再試。",
   "Sample data. Do not rely on it.": "範例資料，請勿依賴。",
   "Flyover · A little preparation. A world of possibility.": "Flyover · 一點準備，無限可能。",
   "My school is not listed": "我的學校不在清單上",

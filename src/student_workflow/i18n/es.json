@@ -158,6 +158,8 @@
   "No": "No",
   "Could not load your workflow. Check that the API is running and try again.": "No se pudo cargar tu ruta. Verifica que la API esté funcionando e inténtalo de nuevo.",
   "Retry": "Reintentar",
+  "Waking up Flyover, about a minute…": "Despertando Flyover, tarda cerca de un minuto…",
+  "Flyover could not wake up. Try again in a minute.": "Flyover no pudo despertar. Inténtalo de nuevo en un minuto.",
   "Sample data. Do not rely on it.": "Datos de ejemplo. No te bases en ellos.",
   "Flyover · A little preparation. A world of possibility.": "Flyover · Un poco de preparación. Un mundo de posibilidades.",
   "My school is not listed": "Mi escuela no está en la lista",
