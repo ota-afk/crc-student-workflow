@@ -131,6 +131,8 @@ class SchoolsApi:
         self.failures = failures
 
     def get(self, url, **kw):
+        if url.endswith('/health'):  # the app's wake-up check (#89); not a directory call
+            return FakeResponse({'status': 'ok'})
         assert url.endswith('/schools')
         self.calls += 1
         if self.calls <= self.failures:

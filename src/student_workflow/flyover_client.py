@@ -1,5 +1,6 @@
 """HTTP boundary for Flyover. Only validated backend responses become app state."""
 
+import time
 from copy import deepcopy
 from urllib.parse import quote
 
@@ -18,6 +19,11 @@ ASSISTANT_PROFILE_FIELDS = ('institution', 'visa_type', 'arrival_date', 'has_ssn
                             'enrollment_term', 'enrollment_priority', 'program_start_date',
                             'student_type', 'has_campus_job', 'dmv_goal', 'skipped_tasks')
 
+# A free Render service sleeps after 15 idle minutes and took about 67 s to wake (#87, #88).
+WAKE_UP_SECONDS = 120  # generous, so a slow wake still loads instead of failing
+HEALTH_TIMEOUT_SECONDS = 10  # per try: Render holds a request while the service wakes
+MAX_PAUSE_SECONDS = 8  # backoff cap, so a woken API is noticed within a few seconds
+
 
 def _headers() -> dict[str, str]:
     return {'X-API-Key': key} if (key := api_key()) else {}
@@ -26,6 +32,26 @@ def _headers() -> dict[str, str]:
 def _validated(response) -> dict:
     response.raise_for_status()
     return Workflow.model_validate(response.json()).model_dump(mode='json')
+
+
+def wait_for_api(api_url: str) -> bool:
+    """True once GET /health answers; False after about WAKE_UP_SECONDS (#89, #90).
+
+    A refused connection fails at once, so the pause between tries doubles (1, 2, 4, 8 s)
+    instead of hammering the service. /health needs no key and is never rate limited.
+    """
+    started, pause = time.monotonic(), 1
+    while True:
+        try:
+            requests.get(f'{api_url.rstrip("/")}/health',
+                         timeout=HEALTH_TIMEOUT_SECONDS).raise_for_status()
+            return True
+        except requests.RequestException:
+            pass  # still waking up: try again after the pause
+        if time.monotonic() - started + pause > WAKE_UP_SECONDS:
+            return False
+        time.sleep(pause)
+        pause = min(pause * 2, MAX_PAUSE_SECONDS)
 
 
 def fetch_workflow(api_url: str) -> dict:

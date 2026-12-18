@@ -2783,6 +2783,17 @@ def render_app() -> None:
     # historical demo with is_mock false.
     with st.container(key='fly_demo_notice'):
         st.html(notice_html())
+    if not st.session_state.get('flyover_api_awake'):
+        # The free API sleeps when idle and takes about a minute to wake (#87), longer than any
+        # single call waits. Wait for it once per session, before any page calls it (#89).
+        with st.spinner(t('Waking up Flyover, about a minute…')):
+            awake = client.wait_for_api(api_url)
+        if not awake:
+            # Not remembered, so the next run (Retry, or a reload) asks the API again (#91).
+            st.error(t('Flyover could not wake up. Try again in a minute.'))
+            st.button(t('Retry'), key='flyover_wake_retry')
+            st.stop()
+        st.session_state['flyover_api_awake'] = True
     route_from_url()
     if not entered() or st.session_state.get('flyover_page') == 'welcome':
         # The welcome page: the same header as every page, then the hero, the language and
